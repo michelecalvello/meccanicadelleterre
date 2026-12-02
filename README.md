@@ -6,12 +6,21 @@ Pagina del gioco: https://michelecalvello.github.io/meccanicadelleterre/cheatshe
 
 Visualizzazioni interattive sulla consolidazione monodimensionale: https://michelecalvello.github.io/meccanicadelleterre/consolidazione1d.html
 
+Simulatori delle prove di laboratorio:
+
+- Prova edometrica: https://michelecalvello.github.io/meccanicadelleterre/prova-edometrica.html
+- Prova di taglio diretto: https://michelecalvello.github.io/meccanicadelleterre/prova-taglio-diretto.html
+- Prove triassiali: https://michelecalvello.github.io/meccanicadelleterre/prove-triassiali.html
+
 ## Contenuto del repository
 
 | Percorso | Descrizione |
 |---|---|
 | `cheatsheet.html` | Il gioco: una sola pagina HTML, senza dipendenze da installare |
 | `consolidazione1d.html` | Consolidazione monodimensionale di Terzaghi: isocrone, flusso, deformazioni e cedimenti; c<sub>v</sub> dalla prova edometrica (Casagrande e Taylor); carico graduale e terreno stratificato alle differenze finite |
+| `prova-edometrica.html` | Simulatore della prova edometrica: curve di consolidazione (Casagrande e Taylor), curva di compressibilità e–log σ'<sub>v</sub>, isocrone, modulo edometrico |
+| `prova-taglio-diretto.html` | Simulatore della prova di taglio diretto: curve τ–δ<sub>h</sub> e dilatanza, inviluppo di Mohr-Coulomb, stima di Δu e cerchi di Mohr |
+| `prove-triassiali.html` | Simulatore delle prove triassiali (CD, CU, UU) con modelli Cam Clay (MCC e OCC): percorsi di sforzo p'–q, piano e–ln p', q–ε<sub>a</sub> e ε<sub>v</sub>–ε<sub>a</sub> |
 | `fogli/modello-sondaggio.xlsx` | Modello vuoto per scrivere un nuovo sondaggio |
 | `fogli/sondaggio-per-iniziare-terreni-saturi.xlsx` | "Terreni saturi" (Per iniziare) |
 | `fogli/sondaggio-per-iniziare-compressibilita.xlsx` | "Compressibilità" (Per iniziare) |

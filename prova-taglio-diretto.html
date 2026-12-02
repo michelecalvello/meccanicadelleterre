@@ -1,0 +1,2977 @@
+<!doctype html><html><head><meta charset=utf8><meta name=viewport content="width=device-width,initial-scale=1,viewport-fit=cover"><style>:root{color-scheme:light;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}html{scroll-padding-top:env(safe-area-inset-top,0px)}body{margin:0;padding:0;font:14px -apple-system,BlinkMacSystemFont,sans-serif;background:#fff;color:#000}img{max-width:100%}[hidden]:not([hidden=until-found i]){display:none!important}</style></head><body>
+<!DOCTYPE html>
+<html lang="it">
+<head>
+<meta charset="UTF-8">
+<title>Prova di Taglio Diretto</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500&family=IBM+Plex+Sans:ital,wght@0,400;0,500;0,600;1,400&display=swap">
+<style>
+/* ===== DESIGN TOKENS =====
+   Layout: header | sidebar-left | chart-area-right
+   chart-area: [consol log-t] [mohr] | [tau-dh] | [dv-dh] | [delta-u (advanced)]
+*/
+:root {
+  --bg:        #F5F4F0;
+  --bg-panel:  #FFFFFF;
+  --bg-ctrl:   #EDEBE6;
+  --bg-active: #E3EEF5;
+  --fg:        #18171A;
+  --fg-sec:    #56535E;
+  --fg-muted:  #9893A0;
+  --border:    #DDDAD4;
+  --accent:    #2460A7;
+  --accent2:   #7040A0;
+  --c1:        #2460A7;   /* τ peak */
+  --c2:        #B84C10;   /* δv / dilatanza */
+  --c3:        #1E7A52;   /* consolidazione */
+  --c4-pk:     #2460A7;   /* Mohr picco */
+  --c4-rs:     #9B3060;   /* Mohr residuo */
+  --cu:        #B07010;   /* pressioni neutre */
+  --warn:      #B84C10;
+  --ok:        #1E7A52;
+  --adv:       #7040A0;   /* advanced mode accent */
+  --radius:    5px;
+  --font-b: 'IBM Plex Sans', system-ui, sans-serif;
+  --font-m: 'IBM Plex Mono', monospace;
+  color-scheme: light;
+}
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]) {
+    --bg:        #131215;
+    --bg-panel:  #1C1B1F;
+    --bg-ctrl:   #242228;
+    --bg-active: #1A2535;
+    --fg:        #E8E6EC;
+    --fg-sec:    #A09CB0;
+    --fg-muted:  #625E72;
+    --border:    #302D38;
+    --accent:    #5B92D8;
+    --accent2:   #A07AE0;
+    --c1:        #5B92D8;
+    --c2:        #E07848;
+    --c3:        #3CB87A;
+    --c4-pk:     #5B92D8;
+    --c4-rs:     #D86098;
+    --cu:        #D8A848;
+    --warn:      #E07848;
+    --ok:        #3CB87A;
+    --adv:       #A07AE0;
+    color-scheme: dark;
+  }
+}
+:root[data-theme="dark"] {
+  --bg:        #131215;
+  --bg-panel:  #1C1B1F;
+  --bg-ctrl:   #242228;
+  --bg-active: #1A2535;
+  --fg:        #E8E6EC;
+  --fg-sec:    #A09CB0;
+  --fg-muted:  #625E72;
+  --border:    #302D38;
+  --accent:    #5B92D8;
+  --accent2:   #A07AE0;
+  --c1:        #5B92D8;
+  --c2:        #E07848;
+  --c3:        #3CB87A;
+  --c4-pk:     #5B92D8;
+  --c4-rs:     #D86098;
+  --cu:        #D8A848;
+  --warn:      #E07848;
+  --ok:        #3CB87A;
+  --adv:       #A07AE0;
+  color-scheme: dark;
+}
+
+*, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+[hidden] { display: none !important; }
+html, body { height: 100%; background: var(--bg); color: var(--fg); font-family: var(--font-b); font-size: 13px; }
+
+body {
+  display: flex; flex-direction: column;
+  padding-left: max(0px, env(safe-area-inset-left,0px));
+  padding-right: max(0px, env(safe-area-inset-right,0px));
+  padding-block: 0;
+  min-height: 100%;
+}
+
+/* ── HEADER ── */
+.hdr {
+  display: flex; align-items: center; justify-content: space-between; gap: 10px;
+  padding: 8px max(16px,env(safe-area-inset-right,0px)) 8px max(16px,env(safe-area-inset-left,0px));
+  background: var(--bg-panel); border-bottom: 1px solid var(--border);
+  position: sticky; top: env(safe-area-inset-top,0px); z-index: 20; flex-shrink:0;
+}
+.hdr-left { display:flex; flex-direction:column; gap:1px; }
+.hdr-title { font-size:14px; font-weight:600; letter-spacing:-.01em; }
+.hdr-sub { font-size:10px; color:var(--fg-muted); font-family:var(--font-m); }
+.hdr-right { display:flex; align-items:center; gap:8px; flex-shrink:0; }
+
+/* Mode toggle */
+.mode-toggle {
+  display:flex; align-items:center; border:1px solid var(--border); border-radius:20px; overflow:hidden;
+}
+.mode-btn {
+  padding:4px 11px; font-size:11px; font-family:var(--font-b); font-weight:500;
+  background:transparent; border:none; color:var(--fg-muted); cursor:pointer; transition:all .15s;
+  white-space:nowrap;
+}
+.mode-btn.active-trad { background:var(--accent); color:#fff; }
+.mode-btn.active-adv  { background:var(--adv);    color:#fff; }
+
+/* Phase badges */
+.phase-badges { display:flex; gap:5px; }
+.pbadge {
+  font-size:10px; font-family:var(--font-m); font-weight:500; padding:2px 8px; border-radius:20px;
+  border:1px solid var(--border); color:var(--fg-muted); background:var(--bg-ctrl); transition:all .2s;
+}
+.pbadge.p1 { background:var(--accent); color:#fff; border-color:var(--accent); }
+.pbadge.p2 { background:var(--accent2); color:#fff; border-color:var(--accent2); }
+
+/* ── MAIN ── */
+.main { display:flex; flex:1; min-height:0; overflow:hidden; }
+
+/* ── SIDEBAR ── */
+.sb {
+  width:238px; flex-shrink:0; background:var(--bg-panel);
+  border-right:1px solid var(--border); overflow-y:auto; display:flex; flex-direction:column;
+}
+.sb-sec { padding:12px 14px; border-bottom:1px solid var(--border); }
+.sb-sec:last-child { border-bottom:none; flex:1; }
+/* Pulsanti di simulazione sempre raggiungibili: restano in fondo alla barra laterale */
+.sb-sec.sb-sim {
+  position:sticky; bottom:0; z-index:5; flex:none; margin-top:auto;
+  background:var(--bg-panel); border-top:1px solid var(--border);
+  box-shadow:0 -8px 14px -10px rgba(0,0,0,.35);
+}
+.sec-lbl {
+  font-size:9.5px; font-family:var(--font-m); font-weight:500; letter-spacing:.08em;
+  text-transform:uppercase; color:var(--fg-muted); margin-bottom:9px;
+}
+
+/* Soil buttons */
+.soil-grid { display:grid; grid-template-columns:1fr 1fr; gap:5px; }
+.soil-btn {
+  padding:6px 5px; border-radius:var(--radius); border:1px solid var(--border);
+  background:var(--bg-ctrl); color:var(--fg-sec); font-size:10.5px; font-family:var(--font-b);
+  cursor:pointer; text-align:center; transition:all .15s; line-height:1.3;
+}
+.soil-btn:hover { border-color:var(--accent); color:var(--accent); }
+.soil-btn.active { background:var(--accent); border-color:var(--accent); color:#fff; }
+
+/* Range controls */
+.ctrls { display:flex; flex-direction:column; gap:7px; }
+.ctrl { display:flex; flex-direction:column; gap:2px; }
+.ctrl-lbl {
+  display:flex; justify-content:space-between; align-items:center;
+  font-size:11px; color:var(--fg-sec);
+}
+.ctrl-lbl span { font-family:var(--font-m); font-size:11px; font-variant-numeric:tabular-nums; color:var(--fg); }
+input[type=range] { width:100%; height:4px; accent-color:var(--accent); cursor:pointer; }
+
+/* Skempton controls (advanced only) */
+.adv-ctrl input[type=range] { accent-color:var(--adv); }
+.adv-ctrl .ctrl-lbl span { color:var(--adv); }
+
+/* Info box */
+.infobox {
+  font-size:10.5px; color:var(--fg-sec); line-height:1.55;
+  background:var(--bg-ctrl); border:1px solid var(--border);
+  border-radius:var(--radius); padding:7px 9px; margin-top:7px;
+}
+.infobox.warn { border-color:var(--warn); background:color-mix(in srgb,var(--warn) 8%,var(--bg-ctrl)); color:var(--warn); }
+.infobox.adv-note { border-color:var(--adv); background:color-mix(in srgb,var(--adv) 8%,var(--bg-ctrl)); color:var(--adv); }
+
+/* Stats grid */
+.stats { display:grid; grid-template-columns:1fr 1fr; gap:5px; }
+.stat { background:var(--bg-ctrl); border:1px solid var(--border); border-radius:var(--radius); padding:6px 8px; }
+.stat-lbl { font-size:9.5px; color:var(--fg-muted); font-family:var(--font-m); margin-bottom:1px; }
+.stat-val { font-size:12.5px; font-family:var(--font-m); font-variant-numeric:tabular-nums; font-weight:500; color:var(--fg); }
+
+/* Phase buttons */
+.phase-btns { display:flex; flex-direction:column; gap:5px; }
+.pbtn {
+  padding:8px 11px; border-radius:var(--radius); border:1px solid var(--border);
+  background:var(--bg-ctrl); color:var(--fg-sec); font-size:11.5px; font-family:var(--font-b);
+  cursor:pointer; text-align:left; transition:all .15s; font-weight:500;
+}
+.pbtn:hover { border-color:var(--accent); color:var(--accent); }
+.pbtn.p1 { border-left:3px solid var(--accent); }
+.pbtn.p2 { border-left:3px solid var(--accent2); }
+.pbtn.running.p1 { background:color-mix(in srgb,var(--accent) 12%,var(--bg-ctrl)); }
+.pbtn.running.p2 { background:color-mix(in srgb,var(--accent2) 12%,var(--bg-ctrl)); }
+.pbtn:disabled { opacity:.38; cursor:not-allowed; }
+.sbtn {
+  padding:6px 11px; border-radius:var(--radius); border:1px solid var(--border);
+  background:var(--bg-ctrl); font-size:11px; font-family:var(--font-b); cursor:pointer; transition:all .15s;
+}
+.sbtn.stop  { color:var(--warn); }
+.sbtn.reset { color:var(--fg-sec); }
+.sbtn.stop:hover  { border-color:var(--warn); background:color-mix(in srgb,var(--warn) 10%,var(--bg-ctrl)); }
+.sbtn.reset:hover { border-color:var(--fg-muted); color:var(--fg); }
+.sbtn:disabled { opacity:.3; cursor:not-allowed; }
+
+.prog-wrap { margin-top:7px; background:var(--bg-ctrl); border-radius:20px; height:4px; overflow:hidden; }
+.prog-bar { height:100%; border-radius:20px; width:0%; transition:width .08s; }
+.prog-bar.p1 { background:var(--accent); }
+.prog-bar.p2 { background:var(--accent2); }
+
+/* ── CHECKBOX ── */
+.chk {
+  display:flex; align-items:flex-start; gap:6px; margin-top:5px;
+  font-size:10.5px; color:var(--fg-sec); line-height:1.35; cursor:pointer;
+}
+.chk input { margin:1px 0 0; accent-color:var(--accent); flex-shrink:0; }
+
+/* ── NOTE DIDATTICHE ── */
+.notes {
+  margin-top:10px; border:1px solid var(--adv); border-radius:var(--radius);
+  background:color-mix(in srgb,var(--adv) 6%,var(--bg-panel));
+}
+.notes summary {
+  cursor:pointer; padding:6px 9px; font-size:10.5px; font-weight:600; color:var(--adv);
+  list-style-position:inside;
+}
+.notes summary:focus-visible { outline:2px solid var(--adv); outline-offset:2px; }
+.notes ul { margin:0; padding:0 10px 8px 22px; display:flex; flex-direction:column; gap:5px; }
+.notes li { font-size:10.5px; line-height:1.5; color:var(--fg-sec); }
+.notes li strong { color:var(--fg); font-weight:600; }
+
+/* ── PARAMETRI TIPICI TABLE ── */
+.ref-table {
+  width:100%; border-collapse:collapse; margin-top:7px;
+  font-size:9.5px; font-family:var(--font-m);
+}
+.ref-table th {
+  font-size:8.5px; text-transform:uppercase; letter-spacing:.05em;
+  color:var(--fg-muted); font-weight:500; text-align:left;
+  padding:2px 4px; border-bottom:1px solid var(--border);
+}
+.ref-table td {
+  padding:2px 4px; color:var(--fg-sec); border-bottom:1px solid var(--border);
+  font-variant-numeric:tabular-nums;
+}
+.ref-table tr.typical td { color:var(--fg); font-weight:600; }
+.ref-table tr.typical td:first-child::before {
+  content:'▶ '; color:var(--accent); font-size:7px;
+}
+.ref-label {
+  font-size:9px; color:var(--fg-muted); font-family:var(--font-m);
+  margin-top:5px; display:block;
+}
+
+/* ── SHEAR BOX SVG ── */
+.sb-schematic {
+  padding: 12px 14px 10px;
+  border-bottom: 1px solid var(--border);
+  background: var(--bg-panel);
+}
+.schematic-title {
+  font-size: 9.5px; font-family: var(--font-m); font-weight:500;
+  letter-spacing:.08em; text-transform:uppercase;
+  color: var(--fg-muted); margin-bottom:8px;
+}
+#shear-box-svg {
+  width:100%; height:auto; display:block;
+}
+/* SVG theme tokens via currentColor */
+.sb-frame   { fill: none; stroke: var(--fg-sec); stroke-width:2; }
+.sb-box-top { fill: var(--bg-ctrl); stroke: var(--fg); stroke-width:1.5; }
+.sb-box-bot { fill: var(--bg-ctrl); stroke: var(--fg); stroke-width:1.5; }
+.sb-soil    { fill: var(--border); stroke:none; }
+.sb-piston  { fill: var(--bg-ctrl); stroke: var(--fg); stroke-width:1.5; }
+.sb-arrow   { fill: var(--accent); stroke:none; }
+.sb-arrow2  { fill: var(--accent2); stroke:none; }
+.sb-roller  { fill: var(--bg-panel); stroke:var(--fg-sec); stroke-width:1; }
+.sb-label   { font-size:7px; font-family: 'IBM Plex Mono',monospace;
+              fill:var(--fg-muted); text-anchor:middle; }
+.sb-label-l { font-size:7px; font-family: 'IBM Plex Mono',monospace;
+              fill:var(--accent); text-anchor:middle; font-weight:500; }
+.sb-label-r { font-size:7px; font-family: 'IBM Plex Mono',monospace;
+              fill:var(--accent2); text-anchor:middle; font-weight:500; }
+.sb-dashed  { fill:none; stroke:var(--fg-muted); stroke-width:.8;
+              stroke-dasharray:3 2; }
+/* Phase-specific visibility */
+.show-idle    { display:none; }
+.show-consol  { display:none; }
+.show-shear   { display:none; }
+body[data-phase="idle"]   .show-idle   { display:block; }
+body[data-phase="consol"] .show-consol { display:block; }
+body[data-phase="shear"]  .show-shear  { display:block; }
+body[data-phase="idle"]   .hide-idle   { display:none; }
+
+/* Results */
+.mc-result { display:grid; grid-template-columns:1fr 1fr; gap:5px; }
+.mc-row { font-size:11px; font-family:var(--font-m); color:var(--fg-sec); display:block; line-height:1.6; }
+.mc-row span { font-size:13px; font-weight:500; color:var(--fg); font-variant-numeric:tabular-nums; }
+
+/* ── ZOOM MODAL ── */
+.zoom-modal {
+  display:none; position:fixed; inset:0; z-index:200;
+  background:rgba(0,0,0,.55); backdrop-filter:blur(3px);
+  align-items:center; justify-content:center;
+  padding:24px;
+}
+.zoom-modal.open { display:flex; }
+.zoom-inner {
+  background:var(--bg-panel); border:1px solid var(--border);
+  border-radius:10px; box-shadow:0 8px 40px rgba(0,0,0,.35);
+  display:flex; flex-direction:column;
+  width:min(900px,96vw); height:min(600px,90vh);
+  overflow:hidden;
+}
+.zoom-header {
+  display:flex; align-items:center; justify-content:space-between;
+  padding:10px 16px 8px; border-bottom:1px solid var(--border); flex-shrink:0;
+}
+.zoom-title { font-size:12px; font-weight:600; color:var(--fg-sec); }
+.zoom-hint  { font-size:10px; color:var(--fg-muted); font-family:var(--font-m); }
+.zoom-close {
+  background:none; border:none; cursor:pointer;
+  color:var(--fg-muted); font-size:18px; line-height:1; padding:2px 6px;
+  border-radius:4px; transition:color .15s;
+}
+.zoom-close:hover { color:var(--fg); }
+.zoom-body { flex:1; position:relative; min-height:0; padding:12px; }
+.zoom-body canvas { position:absolute; inset:12px; width:calc(100% - 24px) !important; height:calc(100% - 24px) !important; }
+.chart-wrap { cursor:zoom-in; }
+
+/* ── CHART AREA ── */
+/* Due colonne: sinistra ① ④ (⑥ in avanzata), destra ② ③ (⑤ in avanzata).
+   Ogni grafico ha un'altezza minima leggibile: se lo schermo è basso l'area
+   dei grafici scorre in verticale invece di schiacciarli. */
+.charts {
+  flex:1; display:grid;
+  grid-template-columns: 1fr 1fr;
+  gap:1px; background:var(--border);
+  overflow-y:auto; overflow-x:hidden; min-width:0;
+}
+.col-left, .col-right {
+  display:flex; flex-direction:column; gap:1px; background:var(--border);
+  min-height:100%; min-width:0;
+}
+.chart-panel {
+  background:var(--bg-panel); display:flex; flex-direction:column;
+  padding:12px 14px 9px; min-height:260px; min-width:0; flex:1;
+}
+.chart-panel.u-panel { display:none; }
+.chart-panel.u-panel.visible { display:flex; }
+.cp-title { font-size:10.5px; font-weight:600; color:var(--fg-sec); margin-bottom:1px;
+  min-height:20px; display:flex; align-items:center; justify-content:space-between; gap:8px; }
+.cp-sub { font-size:9.5px; color:var(--fg-muted); font-family:var(--font-m); margin-bottom:8px; }
+.chart-wrap { flex:1; position:relative; min-height:0; }
+canvas { position:absolute; inset:0; width:100%; height:100%; }
+
+.legend { display:flex; gap:10px; margin-top:5px; flex-wrap:wrap; }
+.leg-item { display:flex; align-items:center; gap:5px; font-size:9.5px; color:var(--fg-sec); font-family:var(--font-m); }
+.leg-line { width:16px; height:2.5px; border-radius:2px; flex-shrink:0; }
+.leg-dash { width:16px; height:0; border-top:2px dashed; flex-shrink:0; }
+.leg-dot { width:8px; height:8px; border-radius:50%; border:2px solid; flex-shrink:0; }
+
+@media (max-width:720px) {
+  .hdr { flex-wrap:wrap; }
+  .hdr-left { flex:1 1 100%; }
+  .hdr-right { flex-wrap:wrap; flex-shrink:1; }
+  .main { flex-direction:column; overflow-y:auto; overflow-x:hidden; }
+  .sb { width:100%; border-right:none; border-bottom:1px solid var(--border); overflow:visible; }
+  .sb-sec.sb-sim { position:static; box-shadow:none; }
+  .charts { grid-template-columns:1fr; overflow:visible; }
+  .col-left,.col-right { min-height:0; }
+  .chart-panel { min-height:300px; }
+}
+</style>
+</head>
+<body>
+
+<header class="hdr">
+  <div class="hdr-left">
+    <div class="hdr-title">Prova di Taglio Diretto</div>
+    <div class="hdr-sub">Direct Shear Test · Mohr-Coulomb</div>
+  </div>
+  <div class="hdr-right">
+    <div class="mode-toggle">
+      <button class="mode-btn active-trad" id="btn-mode-trad" onclick="setMode('trad')">Tradizionale</button>
+      <button class="mode-btn" id="btn-mode-adv"  onclick="setMode('adv')">Avanzata</button>
+    </div>
+    <div class="phase-badges">
+      <div class="pbadge" id="bdg1">① Consolidazione</div>
+      <div class="pbadge" id="bdg2">② Taglio</div>
+    </div>
+  </div>
+</header>
+
+<div class="main">
+<!-- ═══════════ SIDEBAR ═══════════ -->
+<aside class="sb">
+
+  <!-- Schematic shear box -->
+  <div class="sb-schematic">
+    <div class="schematic-title" style="display:flex;flex-direction:column;gap:2px">
+      <span>Schema apparecchiatura</span>
+      <span style="font-size:9px;color:var(--fg-muted);font-family:var(--font-m);text-transform:none;letter-spacing:0">doppio clic per ingrandire</span>
+    </div>
+    <!--
+      Viewbox: 200 × 130
+      Coordinate fisse:
+        Piastra di carico:  y=10..22  (si abbassa in consolidazione)
+        Semi-scatola sup:   y=22..62  (si sposta in taglio)
+        Semi-scatola inf:   y=62..102
+        Campione terreno:   split line y=62
+        Rullo separ.:       tra le due semi-scatole
+    -->
+    <!--
+      Shearmatic (Controls / Wykeham Farrance) — schema strumentazione
+      Viewbox 220 × 160  (px virtuali)
+
+      Layout verticale (dall'alto al basso):
+        y  0-10   : attuatore verticale EmS + cella di carico verticale (LC-V)
+        y 10-18   : stelo punzone
+        y 18-26   : piastra di carico con sfera
+        y 26-34   : pietrina porosa superiore
+        y 34-72   : semi-scatola superiore FISSA + suolo sup
+        y 72-76   : gap di separazione (piano di taglio)
+        y 76-110  : semi-scatola inferiore MOBILE + suolo inf + pietrina porosa inf
+        y 110-120 : carrello/vasca + rulli
+        y 120-127 : base telaio
+
+      Strumentazione Shearmatic:
+        LC-V  : cella di carico verticale (10 kN) — nello stelo, sopra la piastra
+        LC-H  : cella di carico orizzontale (10 kN) — tra martinetto e scatola inf
+        LVDT-V: trasduttore verticale (10 mm) — agganciato al telaio, asta sul punzone
+        LVDT-H: trasduttore orizzontale (25 mm) — fisso al telaio, asta sulla scatola inf
+    -->
+    <svg id="shear-box-svg" style="cursor:zoom-in" viewBox="0 0 220 160" xmlns="http://www.w3.org/2000/svg">
+      <defs>
+        <pattern id="soil-hatch" x="0" y="0" width="5" height="5" patternUnits="userSpaceOnUse">
+          <line x1="0" y1="5" x2="5" y2="0" stroke="var(--fg-sec)" stroke-width=".7" opacity=".45"/>
+        </pattern>
+        <pattern id="stone-hatch" x="0" y="0" width="4" height="4" patternUnits="userSpaceOnUse">
+          <circle cx="2" cy="2" r=".7" fill="var(--fg-muted)" opacity=".5"/>
+        </pattern>
+        <marker id="arr-d" markerWidth="7" markerHeight="7" refX="3.5" refY="6" orient="auto">
+          <path d="M0,0 L7,0 L3.5,7 Z" fill="var(--accent)"/>
+        </marker>
+        <marker id="arr-r" markerWidth="7" markerHeight="7" refX="6" refY="3.5" orient="auto">
+          <path d="M0,0 L7,3.5 L0,7 Z" fill="var(--accent2)"/>
+        </marker>
+      </defs>
+
+      <!-- ══ TELAIO FISSO ══ -->
+      <rect x="20" y="2"   width="180" height="6"  fill="var(--fg-sec)" rx="1" opacity=".5"/><!-- traversa sup -->
+      <rect x="20" y="121" width="180" height="6"  fill="var(--fg-sec)" rx="1" opacity=".5"/><!-- base -->
+      <rect x="20" y="2"   width="7"   height="125" fill="var(--fg-sec)" rx="1" opacity=".45"/><!-- colonna sx -->
+      <rect x="193" y="2"  width="7"   height="125" fill="var(--fg-sec)" rx="1" opacity=".45"/><!-- colonna dx -->
+
+      <!-- ══ ATTUATORE VERTICALE EmS (sopra la traversa) ══ -->
+      <!-- Corpo attuatore -->
+      <rect x="94" y="2" width="32" height="10" fill="var(--bg-ctrl)" stroke="var(--fg-sec)"
+            stroke-width="1" rx="2"/>
+      <text x="110" y="9.5" class="sb-label" font-size="6" text-anchor="middle"
+            fill="var(--fg-sec)">EmS</text>
+
+      <!-- ══ CELLA DI CARICO VERTICALE LC-V ══ -->
+      <!-- Montata nello stelo tra l'attuatore e la piastra: corpo esagonale -->
+      <g id="lc-v-grp">
+        <rect x="101" y="12" width="18" height="8" fill="var(--bg-panel)"
+              stroke="var(--accent)" stroke-width="1.5" rx="1" id="lc-v-body"/>
+        <text x="110" y="18" class="sb-label" fill="var(--accent)" font-size="6"
+              text-anchor="middle" font-weight="500">LC-V</text>
+        <!-- Stelo sopra e sotto la cella -->
+        <rect x="107" y="8"  width="6" height="4"  fill="var(--fg-sec)" rx="0" id="piston-rod"/>
+        <!-- Stelo inferiore: si ferma a y=24, sopra la piastra a y=26 -->
+        <rect x="107" y="20" width="6" height="4"  fill="var(--fg-sec)" rx="0" id="piston-rod2"/>
+      </g>
+
+      <!-- ══ PIASTRA DI CARICO + SFERA ══ -->
+      <!-- La piastra è larga quanto la scatola superiore (x:40-174),
+           così non deborda e può scendere liberamente durante la consolidazione -->
+      <g id="load-grp">
+        <circle cx="110" cy="30" r="4" fill="var(--fg-sec)" stroke="var(--fg)"
+                stroke-width=".8" id="steel-ball" opacity=".9"/>
+        <rect x="43" y="26" width="128" height="6" fill="var(--bg-ctrl)" stroke="var(--fg)"
+              stroke-width="1.5" rx="1" id="piston-plate"/>
+      </g>
+
+      <!-- ══ FRECCIA CARICO N ══ -->
+      <g id="arrow-N">
+        <!-- Freccia N senza marker per evitare triangolo sovrapposto alla LC-V -->
+        <line x1="110" y1="1" x2="110" y2="10" stroke="var(--accent)" stroke-width="2"/>
+        <polygon points="106,9 114,9 110,14" fill="var(--accent)"/>
+        <text x="110" y="0" font-family="IBM Plex Mono,monospace" font-size="7"
+              fill="var(--accent)" text-anchor="middle" dominant-baseline="auto">N</text>
+      </g>
+
+      <!-- ══ PIANO DI TAGLIO ══ -->
+      <line x1="27" y1="75" x2="193" y2="75" stroke="var(--warn)" stroke-width=".8"
+            stroke-dasharray="4 2" id="split-line" opacity=".7"/>
+
+      <!-- ══ VASCA / CARRELLO (fisso al telaio) ══ -->
+      <rect x="27" y="110" width="7"   height="13" fill="var(--fg-sec)" rx="0" opacity=".45"/>
+      <rect x="186" y="110" width="7"  height="13" fill="var(--fg-sec)" rx="0" opacity=".45"/>
+      <rect x="27" y="121" width="166" height="4"  fill="var(--fg-sec)" rx="0" opacity=".45"/>
+
+      <!-- ══ CUSCINETTO LINEARE (guida prismatica su cui scorre la scatola inf) ══ -->
+      <!-- Rotaia inferiore fissa -->
+      <rect x="34" y="119" width="152" height="4" fill="var(--fg-sec)" rx="1" opacity=".6"/>
+      <!-- Pattino scorrevole (si muove con la scatola inf) — parte del gruppo mobile -->
+      <!-- Disegnato dentro box-bot-grp per seguire la traslazione -->
+      <!-- Etichetta cuscinetto lineare (fissa) -->
+      <text x="110" y="109" class="sb-label" font-size="5.5" text-anchor="middle"
+            fill="var(--fg-muted)">cuscinetto lineare</text>
+
+      <!-- ══ SEMI-SCATOLA INFERIORE — gruppo mobile ══ -->
+      <g id="box-bot-grp">
+        <!-- Corpo scatola inferiore -->
+        <rect x="40" y="76" width="134" height="34" fill="none"
+              stroke="var(--fg)" stroke-width="2" rx="1" id="box-bot"/>
+        <!-- Suolo inferiore -->
+        <rect x="43" y="77" width="128" height="25" fill="url(#soil-hatch)" id="soil-bot"/>
+        <!-- Pietrina porosa inferiore -->
+        <rect x="43" y="102" width="128" height="6" fill="url(#stone-hatch)"
+              stroke="var(--fg-muted)" stroke-width=".8" id="pstone-bot"/>
+        <!-- Pattino del cuscinetto lineare (si muove con la scatola) -->
+        <rect x="50" y="111" width="120" height="8" fill="var(--bg-ctrl)"
+              stroke="var(--fg-muted)" stroke-width="1" rx="1"/>
+        <!-- Serie di sfere del cuscinetto lineare -->
+        <circle cx="58"  cy="115" r="1.6" fill="none" stroke="var(--fg-muted)" stroke-width=".8"/>
+        <circle cx="67"  cy="115" r="1.6" fill="none" stroke="var(--fg-muted)" stroke-width=".8"/>
+        <circle cx="76"  cy="115" r="1.6" fill="none" stroke="var(--fg-muted)" stroke-width=".8"/>
+        <circle cx="85"  cy="115" r="1.6" fill="none" stroke="var(--fg-muted)" stroke-width=".8"/>
+        <circle cx="94"  cy="115" r="1.6" fill="none" stroke="var(--fg-muted)" stroke-width=".8"/>
+        <circle cx="103" cy="115" r="1.6" fill="none" stroke="var(--fg-muted)" stroke-width=".8"/>
+        <circle cx="112" cy="115" r="1.6" fill="none" stroke="var(--fg-muted)" stroke-width=".8"/>
+        <circle cx="121" cy="115" r="1.6" fill="none" stroke="var(--fg-muted)" stroke-width=".8"/>
+        <circle cx="130" cy="115" r="1.6" fill="none" stroke="var(--fg-muted)" stroke-width=".8"/>
+        <circle cx="139" cy="115" r="1.6" fill="none" stroke="var(--fg-muted)" stroke-width=".8"/>
+        <circle cx="148" cy="115" r="1.6" fill="none" stroke="var(--fg-muted)" stroke-width=".8"/>
+        <circle cx="157" cy="115" r="1.6" fill="none" stroke="var(--fg-muted)" stroke-width=".8"/>
+
+        <!-- Martinetto/motore — spinge la scatola inferiore da sinistra -->
+        <rect x="-4" y="86" width="10" height="14" fill="var(--bg-ctrl)"
+              stroke="var(--fg-muted)" stroke-width="1" rx="1" id="jack-body"/>
+        <text x="1" y="93.5" class="sb-label" font-size="5.5" text-anchor="middle">M</text>
+        <!-- Stelo martinetto → parete sinistra scatola inf -->
+        <line x1="6" y1="93" x2="40" y2="93" stroke="var(--fg-muted)" stroke-width="3"
+              id="jack-line"/>
+      </g>
+
+      <!-- ══ SEMI-SCATOLA SUPERIORE — fissa al telaio ══ -->
+      <g id="box-top-grp">
+        <!-- Corpo scatola superiore -->
+        <rect x="40" y="34" width="134" height="40" fill="none"
+              stroke="var(--fg)" stroke-width="2" rx="1" id="box-top"/>
+        <!-- Alette di ancoraggio al telaio -->
+        <rect x="27" y="46" width="13" height="5" fill="var(--fg-sec)" rx="0" opacity=".65"/>
+        <rect x="180" y="46" width="13" height="5" fill="var(--fg-sec)" rx="0" opacity=".65"/>
+        <!-- Suolo superiore -->
+        <rect x="43" y="35" width="128" height="27" fill="url(#soil-hatch)" id="soil-top"/>
+        <!-- Pietrina porosa superiore -->
+        <rect x="43" y="27" width="128" height="7" fill="url(#stone-hatch)"
+              stroke="var(--fg-muted)" stroke-width=".8" id="pstone-top"/>
+        <!-- viti di separazione rimosse: non visibili in sezione frontale -->
+
+        <!-- ══ CELLA DI CARICO ORIZZONTALE LC-H ══ -->
+        <!-- Collegata tra la parete DESTRA della semi-scatola sup e il telaio fisso.
+             Quando la scatola inf trasla, trascina il suolo → genera sforzo di taglio
+             sulla scatola sup → LC-H misura questa reazione. -->
+        <rect x="174" y="49" width="16" height="10" fill="var(--bg-panel)"
+              stroke="var(--accent2)" stroke-width="1.5" rx="1" id="lc-h-body"/>
+        <text x="182" y="56.5" class="sb-label" fill="var(--accent2)" font-size="5.8"
+              text-anchor="middle" font-weight="500">LC-H</text>
+        <!-- Collegamento LC-H → telaio fisso dx -->
+        <line x1="190" y1="54" x2="193" y2="54" stroke="var(--accent2)" stroke-width="1.5"/>
+        <!-- Freccia reazione (indica la misura della forza) -->
+        <!-- etichetta: LC-H misura la forza di taglio T -->
+        <text x="176" y="43" font-family="IBM Plex Mono,monospace" font-size="6"
+              fill="var(--accent2)" text-anchor="middle" font-weight="600">← misura T</text>
+      </g>
+
+      <!-- ══ LVDT VERTICALE ══ -->
+      <!-- Corpo fisso alla traversa superiore del telaio tramite staffa a sbalzo.
+           Asta verticale centrata sul punzone (x=110): punta batte sulla piastra di
+           carico e si comprime mentre la piastra scende durante la consolidazione. -->
+      <g id="lvdt-v">
+        <!-- Staffa orizzontale dalla traversa (y=8) fino a x=152 -->
+        <line x1="152" y1="8" x2="193" y2="8" stroke="var(--c3)" stroke-width="1.2"/>
+        <!-- Corpo LVDT — verticale, fisso alla staffa -->
+        <rect x="148" y="2" width="8" height="16" fill="var(--bg-panel)"
+              stroke="var(--c3)" stroke-width="1.5" rx="1" id="lvdt-v-body"/>
+        <!-- Asta: dal fondo del corpo scende fino alla piastra -->
+        <line x1="152" y1="18" x2="152" y2="32" stroke="var(--c3)" stroke-width="1.8"
+              id="lvdt-v-stem"/>
+        <!-- Punta di contatto sulla piastra di carico -->
+        <circle cx="152" cy="32" r="1.5" fill="var(--c3)" id="lvdt-v-tip"/>
+        <!-- Etichetta LVDT-V in verde brillante, spostata in alto a destra del corpo -->
+        <text x="162" y="4"  font-family="IBM Plex Mono,monospace" font-size="6.5"
+              fill="var(--c3)" text-anchor="start" font-weight="700">LVDT-V</text>
+        <text x="162" y="12" font-family="IBM Plex Mono,monospace" font-size="5.5"
+              fill="var(--c3)" text-anchor="start">δv</text>
+      </g>
+
+      <!-- ══ LVDT ORIZZONTALE ══ -->
+      <!-- Montato sulla colonna DESTRA del telaio, ad altezza della vasca (y≈117).
+           Una linguetta (tab) è saldata alla parete destra della scatola inferiore
+           e sporge verso destra oltre il bordo della vasca: l'asta del trasduttore
+           preme su questa linguetta. Quando la scatola si sposta a destra la
+           linguetta spinge l'asta verso destra → l'asta si COMPRIME nel corpo.
+           Il corpo è posizionato abbastanza a destra da non essere mai raggiunto
+           dalla scatola stessa (solo dalla linguetta). -->
+      <g id="lvdt-h">
+        <!-- Staffa verticale dalla colonna destra fino all'altezza del trasduttore -->
+        <line x1="200" y1="119" x2="200" y2="110" stroke="var(--c1)" stroke-width="1.2"/>
+        <!-- Corpo LVDT fisso — centrato a x=200, fuori dalla vasca -->
+        <rect x="196" y="104" width="16" height="8" fill="var(--bg-panel)"
+              stroke="var(--c1)" stroke-width="1.3" rx="1"/>
+        <!-- Asta: dal bordo sinistro del corpo (x=196) verso la linguetta -->
+        <line x1="196" y1="108" x2="178" y2="108" stroke="var(--c1)" stroke-width="1.5"
+              id="lvdt-h-stem"/>
+        <!-- Punta di contatto sulla linguetta (a riposo: x=178, in contatto) -->
+        <circle cx="178" cy="108" r="2" fill="var(--c1)" id="lvdt-h-tip"/>
+        <!-- Linguetta fissa alla scatola inferiore (parte del gruppo mobile) -->
+        <!-- Disegnata nel box-bot-grp per seguire la traslazione -->
+        <text x="204" y="103" class="sb-label" fill="var(--c1)" font-size="6"
+              text-anchor="start" font-weight="500">LVDT-H  δh</text>
+      </g>
+
+      <!-- ══ LABEL FASE ══ -->
+      <text id="phase-label" x="110" y="155" class="sb-label" font-size="7.5"
+            text-anchor="middle">Idle — imposta parametri</text>
+    </svg>
+  </div>
+
+  <!-- Tipo terreno -->
+  <div class="sb-sec">
+    <div class="sec-lbl">Tipo di Terreno</div>
+    <div class="soil-grid">
+      <button class="soil-btn active" id="sb-dense_sand" onclick="setSoil('dense_sand')">Sabbia<br>densa</button>
+      <button class="soil-btn" id="sb-loose_sand" onclick="setSoil('loose_sand')">Sabbia<br>sciolta</button>
+      <button class="soil-btn" id="sb-stiff_clay" onclick="setSoil('stiff_clay')">Argilla OC</button>
+      <button class="soil-btn" id="sb-soft_clay"  onclick="setSoil('soft_clay')">Argilla NC</button>
+    </div>
+    <div class="infobox" id="soil-info"></div>
+  </div>
+
+  <!-- Consolidazione -->
+  <div class="sb-sec">
+    <div class="sec-lbl">① Consolidazione</div>
+    <div class="ctrls">
+      <div class="ctrl">
+        <div class="ctrl-lbl">σ_n (kPa) <span id="v-sigma">100</span></div>
+        <input type="range" id="r-sigma" min="50" max="400" step="10" value="100" oninput="setP('sigma',this.value)">
+      </div>
+      <!-- Sabbie: lo stato si fissa con la densità relativa -->
+      <div class="ctrl" id="dr-ctrl" hidden>
+        <div class="ctrl-lbl"><span id="dr-lbl">D_r iniziale (%)</span> <span id="v-dr">85</span></div>
+        <input type="range" id="r-dr" min="0" max="100" step="1" value="85" oninput="setDr(this.value)">
+        <label class="chk" for="chk-drafter">
+          <input type="checkbox" id="chk-drafter" onchange="setDrAfter(this.checked)">
+          D_r riferita a fine consolidazione: stessa densità al taglio per tutte le σ_n (e₀ calcolato)
+        </label>
+        <div class="infobox" id="dr-info" style="margin-top:4px"></div>
+      </div>
+      <!-- Argille: lo stato si fissa con la storia tensionale -->
+      <div class="ctrl" id="ocr-ctrl">
+        <div class="ctrl-lbl">OCR (grado di sovraconsolidazione) <span id="v-ocr">1.0</span></div>
+        <!-- Cursore logaritmico: valore = log10(OCR), OCR da 1 a 10 -->
+        <input type="range" id="r-ocr" min="0" max="1" step="0.01" value="0" oninput="setOCR(Math.pow(10,this.value))">
+        <label class="chk" for="chk-sigmap">
+          <input type="checkbox" id="chk-sigmap" onchange="setLockSigmaP(this.checked)">
+          σ'_p costante (deposito naturale): l'OCR segue σ_n
+        </label>
+        <div class="infobox" id="ocr-info" style="margin-top:4px"></div>
+      </div>
+      <div class="ctrl">
+        <div class="ctrl-lbl">e₀ <span id="v-e0">0.65</span></div>
+        <input type="range" id="r-e0" min="0.3" max="1.5" step="0.05" value="0.65" oninput="setP('e0',this.value)">
+        <table class="ref-table" id="ref-e0">
+          <thead><tr><th>Terreno</th><th>e₀ tipico</th><th>Range</th></tr></thead>
+          <tbody id="ref-e0-body"></tbody>
+        </table>
+      </div>
+      <div class="ctrl">
+        <div class="ctrl-lbl">c_v (m²/anno) <span id="v-cv">2.0</span></div>
+        <input type="range" id="r-cv" min="0.1" max="10" step="0.1" value="2.0" oninput="setP('cv',this.value)">
+        <table class="ref-table" id="ref-cv">
+          <thead><tr><th>Terreno</th><th>c_v tipico</th><th>Range</th></tr></thead>
+          <tbody id="ref-cv-body"></tbody>
+        </table>
+        <span class="ref-label">▲ riga evidenziata = terreno corrente</span>
+      </div>
+    </div>
+  </div>
+
+  <!-- Taglio -->
+  <div class="sb-sec">
+    <div class="sec-lbl">② Taglio</div>
+    <div class="ctrls">
+      <div class="ctrl">
+        <div class="ctrl-lbl">v (mm/min) <span id="v-vrate">0.100</span></div>
+        <!-- Cursore logaritmico: valore = log10(v), v da 0.0001 a 2 mm/min -->
+        <input type="range" id="r-vrate" min="-4" max="0.3" step="0.01" value="-1" oninput="setP('vrate',Math.pow(10,this.value))">
+      </div>
+    </div>
+    <div class="infobox" id="speed-info"></div>
+    <!-- Skempton — solo modalità avanzata -->
+    <div id="skempton-ctrls" style="display:none; margin-top:10px;">
+      <!-- Obiettivo dello studio -->
+      <div class="ctrl-lbl" style="margin-bottom:4px">Obiettivo dello studio</div>
+      <div class="mode-toggle" style="display:flex;margin-bottom:6px">
+        <button class="mode-btn active-adv" id="btn-study-env" onclick="setStudy('envelope')" style="flex:1;font-size:10px;padding:4px 6px">Inviluppo</button>
+        <button class="mode-btn" id="btn-study-vel" onclick="setStudy('velocity')" style="flex:1;font-size:10px;padding:4px 6px">Effetto velocità</button>
+      </div>
+      <div class="infobox" id="study-note" style="margin-top:0;margin-bottom:8px">Prove a σ_n diverse (almeno 3) per costruire l'inviluppo di rottura.</div>
+      <div class="infobox adv-note" style="margin-bottom:8px">
+        Parametri di Skempton (stimati, non misurabili in taglio diretto)
+      </div>
+      <div class="ctrls">
+        <div class="ctrl adv-ctrl">
+          <div class="ctrl-lbl">B (saturazione) <span id="v-skB">1.00</span></div>
+          <input type="range" id="r-skB" min="0" max="1" step="0.05" value="1.0" oninput="setP('skB',this.value)">
+        </div>
+        <div class="ctrl adv-ctrl">
+          <div class="ctrl-lbl">A (Skempton) <span id="v-skA">0.50</span></div>
+          <input type="range" id="r-skA" min="-0.5" max="1.5" step="0.05" value="0.5" oninput="setP('skA',this.value)">
+        </div>
+        <!-- Drenaggio: calcolato automaticamente da v e cv — non modificabile -->
+        <div class="ctrl adv-ctrl">
+          <div class="ctrl-lbl">Drenaggio stimato durante taglio
+            <span id="v-drain-pct" style="font-weight:700">0%</span>
+          </div>
+          <!-- Barra visiva (read-only) -->
+          <div style="height:6px;border-radius:3px;background:var(--border);margin-top:3px;overflow:hidden">
+            <div id="drain-bar" style="height:100%;width:0%;border-radius:3px;background:var(--ok);transition:width .3s,background .3s"></div>
+          </div>
+          <div style="font-size:9px;color:var(--fg-muted);font-family:var(--font-m);margin-top:2px">
+            calcolato da v e c_v — modificare la velocità per variarlo
+          </div>
+        </div>
+      </div>
+      <div class="infobox" id="drain-info" style="margin-top:7px"></div>
+
+      <!-- Note didattiche (solo modalità avanzata) -->
+      <details class="notes" open>
+        <summary>Note didattiche</summary>
+        <ul>
+          <li><strong>La prova deve essere drenata.</strong> La scatola di taglio non misura u: le Δu possono solo essere stimate. La velocità va quindi scelta a partire da c_v, ricavato dalla fase di consolidazione.</li>
+          <li><strong>Materiale contraente, v troppo alta:</strong> Δu &gt; 0, σ' &lt; σ<sub>n</sub>. In tensioni totali si sottostimano c' e φ'. L'errore è a favore di sicurezza ma penalizza il progetto.</li>
+          <li><strong>Materiale dilatante, v troppo alta:</strong> Δu &lt; 0, σ' &gt; σ<sub>n</sub>. Si sovrastima la resistenza: errore <em>contro</em> la sicurezza, il caso più insidioso.</li>
+          <li><strong>Limiti della stima con Skempton.</strong> A non è una costante: dipende da deformazione, OCR e percorso di carico. Il valore da triassiale non drenata (A<sub>f</sub>) si riferisce a uno stato assialsimmetrico con direzioni principali fisse.</li>
+          <li><strong>Stato rispetto allo stato critico (ψ = e − e<sub>cs</sub>).</strong> Governa il comportamento volumetrico: ψ &gt; 0 contraente, ψ &lt; 0 dilatante. Nelle argille NC la NCL è parallela alla CSL, quindi ψ non dipende da σ' (comportamento normalizzato). Nelle argille OC ψ diminuisce con l'OCR. Nelle sabbie, a parità di densità, ψ cresce con σ': la stessa sabbia diventa meno dilatante, e il picco si riduce, all'aumentare del confinamento. Conta lo stato <em>a fine consolidazione</em>: la consolidazione addensa il campione (e<sub>c</sub> &lt; e₀), e se tutti i provini partono dalla stessa D<sub>r</sub> quelli consolidati a σ' maggiore arrivano al taglio più densi, mascherando in parte l'effetto del confinamento. Per isolarlo si confrontano provini con la stessa D<sub>r</sub> a fine consolidazione.</li>
+          <li><strong>Storia tensionale (OCR).</strong> Picco e dilatanza crescono con l'OCR; la resistenza a volume costante (φ'_cv) non cambia, perché lo stato critico non "ricorda" la storia tensionale. Con σ'_p costante l'inviluppo dei picchi è <em>bilineare</em> (Hvorslev): tratto OC con coesione apparente c'_e e φ'_e &lt; φ'_cv, tratto NC che coincide con l'inviluppo a volume costante. I due tratti si raccordano in corrispondenza di σ'_p.</li>
+          <li><strong>Rotazione delle tensioni principali</strong> (grafico ⑥). Nella scatola lo stato tensionale non è uniforme e σ<sub>1</sub> ruota durante il taglio, a differenza della triassiale. σ'<sub>h</sub> non è misurata, quindi il cerchio di Mohr completo resta un'interpretazione.</li>
+          <li><strong>Quale piano è "a rottura"?</strong> Qui si assume che il piano orizzontale sia il piano di rottura: τ<sub>f</sub>/σ'<sub>n</sub> = tanφ'. Un'interpretazione alternativa (Hill; Davis, 1968) lo considera un piano a estensione nulla: τ<sub>f</sub>/σ'<sub>n</sub> = sinφ'·cosψ/(1 − sinφ'·sinψ), che coincide con tanφ' solo se ψ = φ'.</li>
+        </ul>
+      </details>
+    </div>
+  </div>
+
+  <!-- Letture -->
+  <div class="sb-sec">
+    <div class="sec-lbl">Letture correnti</div>
+    <div class="stats">
+      <div class="stat"><div class="stat-lbl">τ (kPa)</div><div class="stat-val" id="st-tau">0.0</div></div>
+      <div class="stat"><div class="stat-lbl">δh (mm)</div><div class="stat-val" id="st-dh">0.0</div></div>
+      <div class="stat"><div class="stat-lbl">δv (mm)</div><div class="stat-val" id="st-dv">0.0</div></div>
+      <div class="stat"><div class="stat-lbl">τ_max (kPa)</div><div class="stat-val" id="st-tmax">—</div></div>
+      <div class="stat"><div class="stat-lbl">τ_cv (kPa)</div><div class="stat-val" id="st-tres">—</div></div>
+      <div class="stat" id="st-du-box" style="display:none"><div class="stat-lbl">Δu (kPa)</div><div class="stat-val" id="st-du">—</div></div>
+      <div class="stat"><div class="stat-lbl">U% cons.</div><div class="stat-val" id="st-U">0%</div></div>
+      <div class="stat"><div class="stat-lbl">s_fin (mm)</div><div class="stat-val" id="st-sfin">—</div></div>
+    </div>
+  </div>
+
+  <!-- Risultati MC -->
+  <div class="sb-sec" id="mc-sec" style="display:none">
+    <div class="sec-lbl">Inviluppo Mohr-Coulomb</div>
+    <div class="mc-result">
+      <div class="mc-row" id="mc-pk-row" style="color:var(--c4-pk)">Picco<br><span id="mc-pk-c">—</span> kPa / <span id="mc-pk-phi">—</span>°</div>
+      <div class="mc-row" style="color:var(--c4-rs)">Vol. costante (CS)<br><span id="mc-rs-c">—</span> kPa / <span id="mc-rs-phi">—</span>°</div>
+    </div>
+    <div class="infobox" style="margin-top:7px;font-size:10px">
+      τ = c + σ·tan φ &nbsp;(da regressione lineare sui punti)
+    </div>
+  </div>
+
+  <!-- Simulazione (fissata in fondo alla barra laterale) -->
+  <div class="sb-sec sb-sim">
+    <div class="sec-lbl">Simulazione</div>
+    <div class="phase-btns">
+      <button class="pbtn p1" id="btn-p1" onclick="runP1()">▶ Applica carico &amp; consolida</button>
+      <button class="pbtn p2" id="btn-p2" onclick="runP2()" disabled>▶ Esegui taglio</button>
+      <div style="display:flex;gap:5px">
+        <button class="sbtn stop"  id="btn-stop"  onclick="stopSim()" disabled style="flex:1">■ Stop</button>
+        <button class="sbtn reset" onclick="resetAll()" style="flex:1">↺ Reset</button>
+      </div>
+    </div>
+    <div class="prog-wrap"><div class="prog-bar" id="prog"></div></div>
+    <div class="infobox" id="sim-msg" style="margin-top:7px">
+      Seleziona il terreno e imposta i parametri, poi avvia la consolidazione.
+    </div>
+  </div>
+
+</aside>
+
+<!-- ═══════════ CHARTS ═══════════ -->
+<div class="charts" id="chart-grid">
+  <div class="col-left">
+    <!-- Consolidazione log-t / sqrt-t -->
+    <div class="chart-panel">
+      <div class="cp-title" style="display:flex;justify-content:space-between;align-items:center">
+        <span>① Cedimento di consolidazione</span>
+        <div class="mode-toggle" style="border-radius:14px;overflow:hidden;border:1px solid var(--border)">
+          <button class="mode-btn active-trad" id="btn-cas" onclick="setConsolMethod('casagrande')" style="padding:2px 8px;font-size:9.5px">Casagrande</button>
+          <button class="mode-btn" id="btn-tay" onclick="setConsolMethod('taylor')" style="padding:2px 8px;font-size:9.5px">Taylor</button>
+        </div>
+      </div>
+      <div class="cp-sub" id="consol-sub">s (mm) vs log t (min) — metodo di Casagrande</div>
+      <div class="chart-wrap"><canvas id="cv-consol"></canvas></div>
+      <div class="legend">
+        <div class="leg-item"><div class="leg-line" style="background:var(--c3)"></div><span id="consol-leg-cur">s(log t)</span></div>
+        <div class="leg-item"><div class="leg-dash" style="border-color:var(--c3);opacity:.4"></div>Teorica</div>
+        <div class="leg-item" id="leg-t50" style="display:none"><div class="leg-dash" style="border-color:var(--c3);opacity:.6"></div>t₅₀</div>
+      </div>
+    </div>
+    <!-- Mohr-Coulomb -->
+    <div class="chart-panel">
+      <div class="cp-title">④ Piano di rottura — Inviluppo Mohr-Coulomb</div>
+      <div class="cp-sub" id="mohr-sub">τ_f (kPa) vs σ_n (kPa)</div>
+      <div class="chart-wrap"><canvas id="cv-mohr"></canvas></div>
+      <div class="legend">
+        <div class="leg-item"><div class="leg-line" style="background:var(--c4-pk)"></div>Env. picco tot.</div>
+        <div class="leg-item"><div class="leg-dash" style="border-color:var(--c4-rs)"></div>Env. vol. costante (CS)</div>
+        <div class="leg-item" id="leg-mohr-eff" style="display:none"><div class="leg-dash" style="border-color:var(--cu)"></div>Env. eff. (stim.)</div>
+        <div class="leg-item"><div class="leg-dot" style="border-color:var(--fg-muted)"></div>Punti prova</div>
+      </div>
+    </div>
+    <!-- Cerchi di Mohr e rotazione delle tensioni principali (solo adv) -->
+    <div class="chart-panel u-panel" id="circ-panel">
+      <div class="cp-title" style="color:var(--accent2)">⑥ Cerchi di Mohr (σ') e rotazione delle tensioni principali</div>
+      <div class="cp-sub">ipotesi: K₀ iniziale, piano orizzontale = piano di rottura · σ'_h non misurata</div>
+      <div class="chart-wrap"><canvas id="cv-circ"></canvas></div>
+      <div class="legend">
+        <div class="leg-item"><div class="leg-dash" style="border-color:var(--fg-muted)"></div>Inizio (K₀)</div>
+        <div class="leg-item"><div class="leg-line" style="background:var(--c4-pk);opacity:.5"></div>Picco</div>
+        <div class="leg-item"><div class="leg-line" style="background:var(--accent2)"></div>Stato corrente</div>
+        <div class="leg-item"><div class="leg-dot" style="border-color:var(--warn)"></div>P = polo</div>
+      </div>
+    </div>
+  </div>
+
+  <div class="col-right">
+    <!-- tau vs dh -->
+    <div class="chart-panel">
+      <div class="cp-title">② Tensione tangenziale vs spostamento</div>
+      <div class="cp-sub">τ (kPa) vs δh (mm)</div>
+      <div class="chart-wrap"><canvas id="cv-shear"></canvas></div>
+      <div class="legend">
+        <div class="leg-item"><div class="leg-line" style="background:var(--c1)"></div>τ totale</div>
+        <div class="leg-item"><div class="leg-dash" style="border-color:var(--warn)"></div>τ_cv (vol. costante)</div>
+      </div>
+    </div>
+    <!-- dv vs dh -->
+    <div class="chart-panel">
+      <div class="cp-title">③ Spostamento verticale (dilatanza)</div>
+      <div class="cp-sub">δv (mm) vs δh (mm)</div>
+      <div class="chart-wrap"><canvas id="cv-dilat"></canvas></div>
+      <div class="legend">
+        <div class="leg-item"><div class="leg-line" style="background:var(--c2)"></div>δv</div>
+      </div>
+    </div>
+    <!-- delta-u vs dh (advanced) -->
+    <div class="chart-panel u-panel" id="u-panel">
+      <div class="cp-title" style="color:var(--cu)">⑤ Pressioni neutre stimate (Δu)</div>
+      <div class="cp-sub">Δu (kPa) vs δh (mm) — Skempton; non misurabile con scatola di taglio</div>
+      <div class="chart-wrap"><canvas id="cv-du"></canvas></div>
+      <div class="legend">
+        <div class="leg-item"><div class="leg-line" style="background:var(--cu)"></div>Δu (Skempton)</div>
+        <div class="leg-item"><div class="leg-dash" style="border-color:var(--cu);opacity:.5"></div>Δu_max</div>
+      </div>
+    </div>
+  </div>
+</div>
+</div><!-- .main -->
+
+<!-- ═══════════ ZOOM MODAL ═══════════ -->
+<div class="zoom-modal" id="zoom-modal" onclick="handleZoomClick(event)">
+  <div class="zoom-inner" id="zoom-inner">
+    <div class="zoom-header">
+      <span class="zoom-title" id="zoom-title"></span>
+      <span class="zoom-hint">doppio clic · ESC · clic fuori per chiudere</span>
+      <button class="zoom-close" onclick="closeZoom()">✕</button>
+    </div>
+    <div class="zoom-body" id="zoom-body">
+      <canvas id="zoom-canvas"></canvas>
+    </div>
+  </div>
+</div>
+
+<script>
+// ════════════════════════════════════════════════════════
+// SOIL LIBRARY
+// ════════════════════════════════════════════════════════
+// Valori tipici per le tabelle di riferimento
+const SOIL_REF = {
+  dense_sand: { e0_typ:0.56, e0_min:0.50, e0_max:0.64, cv_typ:5.0,  cv_min:1.0,  cv_max:10.0 },  // D_r 65–100 %
+  loose_sand: { e0_typ:0.80, e0_min:0.76, e0_max:0.90, cv_typ:5.0,  cv_min:1.0,  cv_max:10.0 },  // D_r 0–35 %
+  stiff_clay: { e0_typ:0.70, e0_min:0.50, e0_max:1.00, cv_typ:0.5,  cv_min:0.05, cv_max:2.0  },
+  soft_clay:  { e0_typ:1.10, e0_min:0.80, e0_max:2.00, cv_typ:0.05, cv_min:0.01, cv_max:0.3  },
+};
+const SOIL_NAMES = {
+  dense_sand:'Sabbia densa', loose_sand:'Sabbia sciolta',
+  stiff_clay:'Argilla OC',   soft_clay:'Argilla NC',
+};
+
+const SOILS = {
+  dense_sand: {
+    name:'Sabbia densa', phi:38, c:0, phi_res:32, c_res:0,
+    dilatancy:0.30, cc:0.025, cs:0.008, kv:5e-4,
+    peak_ratio:1.45, peak_dh:3.5, ult_dh:10,
+    skA_ref: -0.1,   // typical A at peak for dense sand
+    ocr0:1, ocrSens:0.4,   // parametri tarati a OCR=1; nelle sabbie conta soprattutto la densità
+    kind:'sand', eG:0.95, lam10:0.08,   // CSL: e_cs = e_Γ − λ·log10(σ'/1 kPa)
+    emax:0.90, emin:0.50,
+    info:'Sabbia medio-fine ben gradata. Forte dilatanza, picco netto con softening verso τ_cv (resistenza a volume costante ≈ stato critico).',
+  },
+  loose_sand: {
+    name:'Sabbia sciolta', phi:32, c:0, phi_res:32, c_res:0,   // φ'_cv: proprietà del materiale, non della densità
+    dilatancy:-0.08, cc:0.045, cs:0.012, kv:3e-4,
+    peak_ratio:1.0, peak_dh:6, ult_dh:12,
+    skA_ref:0.33,
+    ocr0:1, ocrSens:0.4,
+    kind:'sand', eG:0.95, lam10:0.08,   // stessa sabbia, stato più sciolto
+    emax:0.90, emin:0.50,
+    info:'Sabbia sciolta. Nessun picco, lieve contrazione volumetrica. φ_pic ≈ φ_res.',
+  },
+  stiff_clay: {
+    name:'Argilla OC', phi:25, c:15, phi_res:22, c_res:0,
+    dilatancy:0.15, cc:0.18, cs:0.05, kv:1e-9,
+    peak_ratio:1.35, peak_dh:4, ult_dh:14,
+    skA_ref: -0.05,
+    ocr0:4, ocrSens:1,     // parametri tarati a OCR=4
+    kind:'clay',
+    info:'Argilla di bassa plasticità, sovraconsolidata (OCR tipico 4). Picco seguito da softening verso τ_cv; l\'intercetta di coesione dell\'inviluppo di picco è apparente e nasce dalla sovraconsolidazione. La vera resistenza residua richiede cicli di taglio ripetuti.',
+  },
+  soft_clay: {
+    name:'Argilla NC', phi:20, c:2, phi_res:20, c_res:0,
+    dilatancy:-0.22, cc:0.35, cs:0.07, kv:1e-10,
+    peak_ratio:1.0, peak_dh:7, ult_dh:15,
+    skA_ref:0.7,
+    ocr0:1, ocrSens:1,
+    kind:'clay',
+    info:'Argilla normalconsolidata, alta plasticità. Nessun picco; compressione volumetrica durante il taglio.',
+  },
+};
+
+// ── Effetto della storia tensionale (OCR) sui parametri del legame ──
+// I parametri di ogni terreno sono tarati al suo OCR di riferimento (ocr0).
+// Con L = ocrSens·ln(OCR/ocr0):
+//   • φ'_cv, c'_cv           invariati  (lo stato critico non "ricorda" la storia tensionale)
+//   • τ_picco/τ_cv           + 0.25·L   (≥ 1)
+//   • dilatanza              + 0.16·L   (da contraente a dilatante)
+//   • δh al picco            × (1 − 0.15·L)  (picco più "fragile" negli OC)
+//   • A di Skempton (A_f)    − 0.28·L
+//   • compressibilità        C_c per OCR = 1, tende a C_s (ricompressione) al crescere di OCR
+function applyOCR(base, ocr){
+  const L = (base.ocrSens ?? 1) * Math.log(ocr / (base.ocr0 ?? 1));
+  let pr;
+  if(base.kind === 'clay'){
+    // Hvorslev: con σ'_p fissato i picchi OC stanno sulla retta τ = c'_e + σ'·tanφ'_e
+    // che passa per il punto NC (σ'_p, σ'_p·tanφ'_cv)  ⇒  τ_picco/τ_cv = 1 + h·(OCR − 1),
+    // con h = 1 − tanφ'_e/tanφ'_cv, tarato sul rapporto di picco all'OCR di riferimento.
+    const h = (base.ocr0 ?? 1) > 1 ? (base.peak_ratio - 1)/((base.ocr0) - 1) : 0.15;
+    pr = Math.min(2, 1 + h*(ocr - 1));
+  } else {
+    pr = Math.max(1, base.peak_ratio + 0.25*L);   // sabbie: il picco è poi governato da ψ (stateOf)
+  }
+  return {
+    ...base,
+    ocr,
+    peak_ratio: pr < 1.02 ? 1 : pr,
+    dilatancy:  base.dilatancy + 0.16*L,
+    peak_dh:    Math.min(base.ult_dh*0.6, Math.max(2, base.peak_dh*(1 - 0.15*L))),
+    skA_ref:    Math.max(-0.5, Math.min(1.5, base.skA_ref - 0.28*L)),
+    cc_eff:     base.cs + (base.cc - base.cs) / (ocr*ocr),
+  };
+}
+
+// ── Stato del campione rispetto allo stato critico (parametro di stato ψ) ──
+// ψ = e − e_cs(σ'): ψ > 0 → più sciolto dello stato critico → contraente
+//                    ψ < 0 → più denso dello stato critico   → dilatante
+//  • Argille: NCL e CSL parallele nel piano e–log σ' (distanza (C_c−C_s)·log 2).
+//    Dopo scarico da σ'_p:  ψ = (C_c − C_s)·(log 2 − log OCR)
+//    → indipendente da σ' per OCR fissato (comportamento "normalizzato").
+//  • Sabbie: e dipende dalla densità (e₀), la CSL da σ':
+//    ψ = e₀ − (e_Γ − λ·log σ')  → a parità di e₀, più σ' ⇒ più contraente.
+// Spostamento verticale a stato critico: δv_cs = H_eff·ψ/(1+e₀),
+// con H_eff = 10 mm (zona di taglio: la variazione di volume non è uniforme sul campione).
+// Picco nelle sabbie (Been & Jefferies): φ'_picco − φ'_cv ≈ −48·ψ  [gradi]
+const H_EFF = 10;
+// ── Cedimento di consolidazione (unica funzione, usata da fase ① e stato al taglio) ──
+// s = C_c,eff/(1+e₀)·H·log10(σ'/σ'₀), con σ'₀ = 25 kPa (stato iniziale) e H = 20 mm.
+// Variazione dell'indice dei vuoti: Δe = (1+e₀)·s/H = C_c,eff·log10(σ'/σ'₀).
+const H_SPEC = 20, SIGMA0 = 25;
+function consolSettlement(soil, sigma, e0){
+  const ccEff = soil.cc_eff ?? soil.cc;
+  const s = (ccEff/(1+e0)) * H_SPEC * Math.log10(Math.max(sigma, SIGMA0*1.01)/SIGMA0);
+  return Math.max(s, 0.1);   // minimo 0.1 mm per evitare curve piatte
+}
+// Indice dei vuoti a fine consolidazione (stato del campione al taglio)
+function eAfterConsol(soil, sigma, e0){
+  return e0 - (1+e0)*consolSettlement(soil, sigma, e0)/H_SPEC;
+}
+
+function stateOf(soil, sigma, ocr, e0){
+  let psi, pr = soil.peak_ratio;
+  // Lo stato al taglio è quello a FINE consolidazione: e_c < e₀
+  const ec = eAfterConsol(soil, sigma, e0);
+  if(soil.kind === 'sand'){
+    const ecs = soil.eG - soil.lam10*Math.log10(Math.max(sigma,1));
+    psi = ec - ecs - 0.02*Math.log(Math.max(ocr,1));
+    const phiCv = soil.phi_res;
+    const phiPk = Math.min(50, phiCv + Math.max(0, -48*psi));
+    pr = Math.tan(phiPk*Math.PI/180) / Math.tan(phiCv*Math.PI/180);
+    if(pr < 1.02) pr = 1;
+  } else {
+    psi = (soil.cc - soil.cs) * (Math.log10(2) - Math.log10(Math.max(ocr,1)));
+  }
+  return { psi, pr, ec, dvcs: H_EFF*psi/(1+ec) };
+}
+
+function ocrSummary(soil){
+  const st = stateOf(soil, S.sigma, soil.ocr, S.e0);
+  const state = soil.ocr <= 1.05 ? 'normalconsolidato'
+              : soil.ocr < 2.5 ? 'lievemente sovraconsolidato' : 'sovraconsolidato';
+  const vol = st.psi > 0.005 ? 'contraente' : st.psi < -0.005 ? 'dilatante' : '≈ stato critico';
+  return `${state} · ψ = ${st.psi>=0?'+':''}${st.psi.toFixed(3)} (${vol}) · τ_picco/τ_cv ≈ ${st.pr.toFixed(2)} · A_f ≈ ${soil.skA_ref.toFixed(2)}`;
+}
+
+// ════════════════════════════════════════════════════════
+// STATE
+// ════════════════════════════════════════════════════════
+const S = {
+  soilKey:'dense_sand', soil: SOILS['dense_sand'],
+  sigma:100, e0:0.65, cv:2.0, vrate:0.1,
+  ocr:1, sigmaP:100, lockSigmaP:false,   // storia tensionale (argille): σ'_p = OCR·σ_n
+  dr:0.85,                               // densità relativa (sabbie)
+  drAfter:false,                         // true: il cursore D_r si riferisce a fine consolidazione
+  skA:0.5, skB:1.0, drainPct:0,
+  mode:'trad',      // 'trad' | 'adv'
+  consolMethod:'casagrande', // 'casagrande' | 'taylor'
+  study:'envelope',          // 'envelope' (σ variabile) | 'velocity' (σ fissa, v variabile) — solo adv
+  phase:0,       // 0=idle 1=consoling 2=shearing
+  running:false, animId:null,
+  consolDone:false,
+  consolData:[],      // {t, s}  t in min — prova corrente
+  shearData:[],       // {dh, tau, dv, du, sigmaNEff} — prova corrente
+  mohrPts:[],         // {sigma, tau_pk, tau_rs, sigmaEffPk, sigmaEffRs}
+  history:[],         // prove completate: [{consolData, shearData, sigma, color}]
+  tauMax:null, tauRes:null, sfin:null, t50:null,
+};
+
+// ════════════════════════════════════════════════════════
+// HELPERS
+// ════════════════════════════════════════════════════════
+function setP(k, v) {
+  v = parseFloat(v);
+  S[k] = v;
+  const fmt = k==='e0'?2: k==='skA'?2: k==='skB'?2: 1;
+  const el = document.getElementById('v-'+k);
+  if(el) el.textContent = k==='vrate' ? fmtV(v) : v.toFixed(fmt);
+  // σ_n e OCR sono legati da σ'_p = OCR·σ_n
+  if(k==='sigma'){
+    if(S.lockSigmaP){ S.ocr = Math.min(10, Math.max(1, S.sigmaP / S.sigma)); refreshOCR(false); }
+    else { S.sigmaP = S.ocr * S.sigma; refreshOCR(false); }
+  }
+  // Nello studio della velocità σ_n non deve riportare v al valore suggerito
+  if(k==='cv'||k==='e0') updateSpeedInfo(true);
+  if(k==='e0'){
+    if(isSand()){
+      const b = SOILS.dense_sand;
+      S.e0 = Math.min(b.emax, Math.max(b.emin, S.e0));
+      document.getElementById('r-e0').value = S.e0;
+      document.getElementById('v-e0').textContent = S.e0.toFixed(2);
+      // e₀ e D_r restano sincronizzati (D_r iniziale, oppure a fine consolidazione)
+      S.dr = S.drAfter ? drOf(eAfterConsol(sandSoil(drOf(S.e0)), S.sigma, S.e0)) : drOf(S.e0);
+    }
+    refreshOCR(false);   // e₀ cambia ψ → aggiorna il riepilogo di stato
+  }
+  if(k==='sigma') updateSpeedInfo(!isVelocityStudy());
+  if(k==='vrate') { updateSpeedInfo(false); } // non resetta v, aggiorna solo info e drainPct
+  if(!S.running && S.phase===0) redrawAll();
+}
+
+// ── Sabbie: un'unica sabbia il cui stato è fissato dalla densità relativa ──
+// e₀ = e_max − D_r·(e_max − e_min). I parametri che dipendono dalla densità
+// (compressibilità, spostamento al picco, A di Skempton) si interpolano tra
+// le preimpostazioni "sciolta" (D_r = 25 %) e "densa" (D_r = 85 %).
+// φ'_cv è una proprietà del materiale e non cambia; picco e dilatanza seguono ψ.
+function isSand(){ return SOILS[S.soilKey].kind === 'sand'; }
+
+function drClass(dr){
+  const p = dr*100;
+  return p < 15 ? 'molto sciolta' : p < 35 ? 'sciolta' : p < 65 ? 'mediamente densa' : p < 85 ? 'densa' : 'molto densa';
+}
+
+function sandSoil(dr){
+  const L = SOILS.loose_sand, D = SOILS.dense_sand;
+  const t = Math.min(1, Math.max(0, (dr - 0.25)/0.60));
+  const lerp = (a,b) => a + (b-a)*t;
+  const cc = lerp(L.cc, D.cc);
+  return {
+    ...(t >= 0.5 ? D : L),
+    name:'Sabbia', kind:'sand', ocr:1, dr,
+    cc, cs:lerp(L.cs, D.cs), cc_eff:cc,
+    peak_dh:lerp(L.peak_dh, D.peak_dh), ult_dh:lerp(L.ult_dh, D.ult_dh),
+    skA_ref:lerp(L.skA_ref, D.skA_ref),
+    phi:D.phi_res, phi_res:D.phi_res, c_res:0, peak_ratio:1,
+    info:`Sabbia medio-fine, ${drClass(dr)} (D_r = ${Math.round(dr*100)} %). Il comportamento dipende dalla distanza dallo stato critico ψ: a parità di D_r, più σ' rende la sabbia meno dilatante e riduce il picco.`,
+  };
+}
+
+// D_r ↔ e per la sabbia
+const drOf = e  => { const b = SOILS.dense_sand; return (b.emax - e)/(b.emax - b.emin); };
+const eOf  = dr => { const b = SOILS.dense_sand; return b.emax - dr*(b.emax - b.emin); };
+
+// e₀ iniziale che porta a D_r,c a fine consolidazione sotto σ_n:
+// e₀ = e_c + (1+e₀)·s(e₀)/H  (punto fisso; i parametri della sabbia dipendono da D_r,0)
+function solveE0ForDrc(drc, sigma){
+  const ec = eOf(drc);
+  let e0 = ec;
+  for(let i=0; i<6; i++){
+    const soil = sandSoil(Math.min(1, Math.max(0, drOf(e0))));
+    e0 = ec + (1+e0)*consolSettlement(soil, sigma, e0)/H_SPEC;
+  }
+  return e0;
+}
+
+// D_r a fine consolidazione per lo stato corrente
+function currentDrc(){
+  return drOf(eAfterConsol(S.soil, S.sigma, S.e0));
+}
+
+function setDr(pct){
+  S.dr = Math.min(1, Math.max(0, pct/100));
+  if(!S.drAfter){
+    S.e0 = eOf(S.dr);
+    document.getElementById('r-e0').value = S.e0;
+    document.getElementById('v-e0').textContent = S.e0.toFixed(2);
+  }
+  refreshOCR(true);   // in modalità "a fine consolidazione" e₀ viene ricalcolato lì
+}
+
+function setDrAfter(on){
+  // Il cursore mantiene lo stato corrente, cambiando solo significato
+  S.dr = on ? currentDrc() : drOf(S.e0);
+  S.drAfter = on;
+  document.getElementById('dr-lbl').textContent = on ? 'D_r a fine consolidazione (%)' : 'D_r iniziale (%)';
+  refreshOCR(false);
+}
+
+// Ricalcola i parametri del terreno per lo stato corrente (OCR o D_r) e aggiorna la UI
+function refreshOCR(updateSpeed){
+  const sand = isSand();
+  document.getElementById('dr-ctrl').hidden  = !sand;
+  document.getElementById('ocr-ctrl').hidden =  sand;
+  if(sand){
+    S.ocr = 1;
+    const b = SOILS.dense_sand;
+    let warn = '';
+    if(S.drAfter){
+      // D_r fissata a fine consolidazione: calcolo l'e₀ iniziale necessario per questa σ_n
+      let e0 = solveE0ForDrc(S.dr, S.sigma);
+      if(e0 > b.emax){
+        warn = `<br><span style="color:var(--warn)">⚠ servirebbe e₀ = ${e0.toFixed(2)} &gt; e_max: campione non preparabile, uso e₀ = e_max.</span>`;
+        e0 = b.emax;
+      }
+      S.e0 = e0;
+      document.getElementById('r-e0').value = S.e0;
+      document.getElementById('v-e0').textContent = S.e0.toFixed(2);
+    }
+    const dr0 = Math.min(1, Math.max(0, drOf(S.e0)));
+    S.soil = sandSoil(dr0);
+    document.getElementById('r-dr').value = Math.round(S.dr*100);
+    document.getElementById('v-dr').textContent = Math.round(S.dr*100);
+    const st = stateOf(S.soil, S.sigma, 1, S.e0);
+    const drc = drOf(st.ec);
+    const vol = st.psi > 0.005 ? 'contraente' : st.psi < -0.005 ? 'dilatante' : '≈ stato critico';
+    document.getElementById('dr-info').innerHTML =
+      `inizio: e₀ = ${S.e0.toFixed(3)} (D_r ${Math.round(dr0*100)}%) → fine consolidazione: `+
+      `<strong>e_c = ${st.ec.toFixed(3)} (D_r ${Math.round(drc*100)}%, ${drClass(drc)})</strong><br>`+
+      `ψ = ${st.psi>=0?'+':''}${st.psi.toFixed(3)} (${vol}) · τ_picco/τ_cv ≈ ${st.pr.toFixed(2)} · A_f ≈ ${S.soil.skA_ref.toFixed(2)}`+warn;
+    // Il pulsante evidenziato segue la densità; le tabelle di riferimento si allineano
+    const key = S.dr >= 0.5 ? 'dense_sand' : 'loose_sand';
+    if(key !== S.soilKey){ S.soilKey = key; updateRefTables(key); }
+    document.querySelectorAll('[id^="sb-"]').forEach(b2=>b2.classList.toggle('active', b2.id === 'sb-'+key));
+    document.getElementById('soil-info').textContent = S.soil.info;
+  } else {
+    S.soil = applyOCR(SOILS[S.soilKey], S.ocr);
+  }
+  const r = document.getElementById('r-ocr');
+  if(r) r.value = Math.log10(S.ocr);
+  const v = document.getElementById('v-ocr');
+  if(v) v.textContent = S.ocr.toFixed(1);
+  const info = document.getElementById('ocr-info');
+  if(info && !sand) info.innerHTML = `σ'_p = <strong>${(S.ocr*S.sigma).toFixed(0)} kPa</strong> · ${ocrSummary(S.soil)}`;
+  if(S.mode==='adv'){
+    S.skA = S.soil.skA_ref;
+    document.getElementById('r-skA').value = S.skA;
+    document.getElementById('v-skA').textContent = S.skA.toFixed(2);
+  }
+  if(updateSpeed) updateSpeedInfo(!isVelocityStudy());   // δh al picco cambia → cambia v suggerita
+  if(!S.running && S.phase===0) redrawAll();
+}
+
+function setOCR(v){
+  S.ocr = Math.min(10, Math.max(1, v));
+  S.sigmaP = S.ocr * S.sigma;
+  refreshOCR(true);
+}
+
+function setLockSigmaP(on){
+  S.lockSigmaP = on;
+  S.sigmaP = S.ocr * S.sigma;   // blocca la σ'_p corrente
+  refreshOCR(false);
+}
+
+function setSoil(key) {
+  S.soilKey = key;
+  // Ogni terreno parte dal suo OCR di riferimento
+  S.ocr = SOILS[key].ocr0 ?? 1;
+  S.sigmaP = S.ocr * S.sigma;
+  if(SOILS[key].kind === 'sand'){
+    // Preimpostazioni della stessa sabbia: densa D_r = 85 %, sciolta D_r = 25 %
+    S.dr = key === 'dense_sand' ? 0.85 : 0.25;
+    S.e0 = SOILS[key].emax - S.dr*(SOILS[key].emax - SOILS[key].emin);
+  }
+  S.soil = applyOCR(SOILS[key], S.ocr);
+  refreshOCR(false);
+  document.querySelectorAll('.soil-btn').forEach(b=>b.classList.remove('active'));
+  document.getElementById('sb-'+key).classList.add('active');
+  document.getElementById('soil-info').textContent = S.soil.info;
+  // Aggiorna cursori ai valori tipici del terreno
+  const ref = SOIL_REF[key];
+  if(ref) {
+    S.e0 = ref.e0_typ;
+    document.getElementById('r-e0').value = ref.e0_typ;
+    document.getElementById('v-e0').textContent = ref.e0_typ.toFixed(2);
+    // c_v: clamp al range del cursore (0.1-10)
+    const cvClamped = Math.min(10, Math.max(0.1, ref.cv_typ));
+    S.cv = cvClamped;
+    document.getElementById('r-cv').value = cvClamped;
+    document.getElementById('v-cv').textContent = cvClamped.toFixed(1);
+  }
+  updateRefTables(key);
+  if(SOILS[key].kind === 'sand') refreshOCR(false);   // rispetta l'opzione "D_r a fine consolidazione"
+  if(S.mode==='adv'){
+    S.skA = S.soil.skA_ref;
+    document.getElementById('r-skA').value = S.skA;
+    document.getElementById('v-skA').textContent = S.skA.toFixed(2);
+  }
+  updateSpeedInfo(true); // reset v al valore suggerito per il nuovo terreno
+  if(!S.running && S.phase===0) redrawAll();
+}
+
+function updateRefTables(currentKey) {
+  const e0body  = document.getElementById('ref-e0-body');
+  const cvbody  = document.getElementById('ref-cv-body');
+  if(!e0body || !cvbody) return;
+  e0body.innerHTML = '';
+  cvbody.innerHTML = '';
+  Object.entries(SOIL_REF).forEach(([k, r]) => {
+    const name = SOIL_NAMES[k];
+    const isCurrent = k === currentKey;
+    const cls = isCurrent ? ' class="typical"' : '';
+    e0body.innerHTML += `<tr${cls}><td>${name}</td><td>${r.e0_typ.toFixed(2)}</td><td>${r.e0_min.toFixed(2)}–${r.e0_max.toFixed(2)}</td></tr>`;
+    // c_v: format depends on magnitude
+    const fmtCv = v => v < 0.1 ? v.toFixed(2) : v < 1 ? v.toFixed(1) : v.toFixed(0);
+    cvbody.innerHTML += `<tr${cls}><td>${name}</td><td>${fmtCv(r.cv_typ)}</td><td>${fmtCv(r.cv_min)}–${fmtCv(r.cv_max)}</td></tr>`;
+  });
+}
+
+function setMode(m) {
+  S.mode = m;
+  document.getElementById('btn-mode-trad').className = 'mode-btn'+(m==='trad'?' active-trad':'');
+  document.getElementById('btn-mode-adv').className  = 'mode-btn'+(m==='adv'?' active-adv':'');
+  const adv = m === 'adv';
+  document.getElementById('skempton-ctrls').style.display = adv ? '' : 'none';
+  document.getElementById('u-panel').classList.toggle('visible', adv);
+  document.getElementById('circ-panel').classList.toggle('visible', adv);
+  document.getElementById('st-du-box').style.display = adv ? '' : 'none';
+  document.getElementById('leg-mohr-eff').style.display  = adv ? 'flex' : 'none';
+  if(adv){
+    S.skA = S.soil.skA_ref;
+    document.getElementById('r-skA').value = S.skA;
+    document.getElementById('v-skA').textContent = S.skA.toFixed(2);
+  }
+  updateSpeedInfo(false); // non resetta v quando si cambia solo la modalità
+  // Lo studio della velocità esiste solo in modalità avanzata
+  if(!adv && S.study==='velocity'){ setStudy('envelope'); return; }
+  redrawAll();
+}
+
+function cv_mm2_min() {
+  return S.cv * 1e6 / (365.25*24*60);
+}
+
+function updateSpeedInfo(resetV) {
+  // resetV=true solo quando cambia terreno/e0/cv: imposta v alla velocità suggerita.
+  // Quando l'utente muove il cursore velocità, resetV è undefined/false → v resta quella scelta.
+  const H=20, Hdr=H/2;
+  const cv2 = cv_mm2_min();
+  const t50  = 0.197 * Hdr*Hdr / cv2;   // T₅₀ = 0.197
+  const t90  = 0.848 * Hdr*Hdr / cv2;   // T₉₀ = 0.848
+  S.t50 = t50;
+  // Criterio di Gibson & Henkel (1954): generazione uniforme di Δu e drenaggio
+  // dalle due facce → a regime U_f = 1 − H_dr²/(3·c_v·t_f).
+  // Per U_f ≥ 95 %:  t_f ≥ H_dr²/(3·0.05·c_v) ≈ 6.7·H_dr²/c_v
+  const tfMin = Hdr*Hdr / (3*0.05*cv2);           // min
+  const dhf   = S.soil.peak_dh;                   // spostamento a rottura (mm)
+  const vSugg = dhf / tfMin;                      // mm/min
+  if(resetV) {
+    const vClamped = Math.min(2.0, Math.max(0.0001, vSugg));
+    S.vrate = vClamped;
+    const rVrate = document.getElementById('r-vrate');
+    const vVrate = document.getElementById('v-vrate');
+    if(rVrate) rVrate.value = Math.log10(vClamped);
+    if(vVrate) vVrate.textContent = fmtV(vClamped);
+  }
+  const fmtT = t => t < 120 ? `${t.toFixed(0)} min` : `${(t/60).toFixed(1)} h`;
+  const ihtml =
+    `t₅₀ ≈ ${fmtT(t50)} &nbsp;·&nbsp; t₉₀ ≈ ${fmtT(t90)}<br>`+
+    `t_f,min ≈ ${fmtT(tfMin)} (U_f ≥ 95 %, Gibson & Henkel)<br>`+
+    `v_sug = <strong>${fmtV(vSugg)} mm/min</strong> (δh_f ≈ ${dhf} mm)`;
+  const el = document.getElementById('speed-info');
+  el.innerHTML = ihtml;
+  el.className = 'infobox';
+  if(S.mode==='adv') computeDrainPct();
+}
+
+function computeDrainPct() {
+  // Grado di drenaggio a rottura (Gibson & Henkel, 1954):
+  //   t_f = δh_f / v          tempo per raggiungere la rottura
+  //   T_f = c_v·t_f / H_dr²   (H_dr = 10 mm, doppio drenaggio)
+  //   U_f = 1 − 1/(3·T_f)     clampato in [0,1]
+  const Hdr = 10;
+  const cv2 = cv_mm2_min();                 // mm²/min
+  const tf  = S.soil.peak_dh / S.vrate;     // min
+  const Tf  = cv2 * tf / (Hdr * Hdr);
+  const U   = Math.max(0, Math.min(1, 1 - 1/(3*Tf)));
+  const pct = Math.round(U * 100);
+  S.drainPct = pct;
+  // Aggiorna UI
+  const el = document.getElementById('v-drain-pct');
+  const bar = document.getElementById('drain-bar');
+  if(!el || !bar) return;
+  el.textContent = pct + '%';
+  el.style.color = pct >= 95 ? 'var(--ok)' : pct >= 50 ? 'var(--cu)' : 'var(--warn)';
+  bar.style.width = pct + '%';
+  bar.style.background = pct >= 95 ? 'var(--ok)' : pct >= 50 ? 'var(--cu)' : 'var(--warn)';
+  updateDrainInfo();
+}
+
+function updateDrainInfo() {
+  if(S.mode!=='adv') return;
+  const pct = S.drainPct;
+  const drain_ok = pct >= 95;
+  document.getElementById('drain-info').innerHTML =
+    pct>=95
+      ? `✔ Drenaggio ${pct}%: Δu ≈ 0, prova drenata. Parametri efficaci.`
+    : pct>=70
+      ? `⚠ Drenaggio parziale (${pct}%): alcune sovrapressioni residue. Aumentare il v può essere rischioso.`
+    : pct>=30
+      ? `⚠ Drenaggio ${pct}%: significativa Δu sviluppata. Interpretazione in tensioni totali.`
+      : `✘ Drenaggio ${pct}%: prova sostanzialmente non drenata. Parametri totali, non efficaci.`;
+  document.getElementById('drain-info').className = 'infobox' + (drain_ok?'':' warn');
+}
+
+// ── Obiettivo dello studio (solo modalità avanzata) ──
+function isVelocityStudy(){ return S.mode==='adv' && S.study==='velocity'; }
+
+function histLabel(h){
+  return isVelocityStudy()
+    ? `v=${fmtV(h.vrate??0)} · U=${h.drainPct??'—'}%`
+    : `σ=${h.sigma} kPa` + (h.kind === 'sand' && h.dr != null ? ` · Dr_c=${Math.round(h.dr*100)}%`
+                           : (h.ocr ?? 1) > 1.05 ? ` · OCR=${h.ocr.toFixed(1)}` : '');
+}
+
+function setStudy(m){
+  if(S.running) return;
+  const changed = S.study !== m;
+  S.study = m;
+  document.getElementById('btn-study-env').className = 'mode-btn'+(m==='envelope'?' active-adv':'');
+  document.getElementById('btn-study-vel').className = 'mode-btn'+(m==='velocity'?' active-adv':'');
+  document.getElementById('study-note').innerHTML = m==='velocity'
+    ? 'σ_n resta fissa per tutta la serie. Varia <strong>v</strong> tra una prova e l\'altra: nel grafico ④ i punti totali e quelli efficaci si separano al diminuire del drenaggio.'
+    : 'Prove a σ_n diverse (almeno 3) per costruire l\'inviluppo di rottura.';
+  document.getElementById('mohr-sub').textContent = m==='velocity'
+    ? 'τ_f (kPa) vs σ_n (kPa) — stessa σ_n, velocità diverse'
+    : 'τ_f (kPa) vs σ_n (kPa)';
+  // Cambiare obiettivo avvia una nuova serie di prove
+  if(changed) resetAll();
+}
+
+function setConsolMethod(m) {
+  S.consolMethod = m;
+  document.getElementById('btn-cas').className = 'mode-btn' + (m==='casagrande' ? ' active-trad' : '');
+  document.getElementById('btn-tay').className = 'mode-btn' + (m==='taylor'      ? ' active-trad' : '');
+  const isTay = m === 'taylor';
+  document.getElementById('consol-sub').textContent =
+    isTay ? 's (mm) vs √t (min½) — metodo di Taylor'
+           : 's (mm) vs log t (min) — metodo di Casagrande';
+  document.getElementById('consol-leg-cur').textContent = isTay ? 's(√t)' : 's(log t)';
+  document.getElementById('leg-t50').style.display = isTay ? 'flex' : 'none';
+  drawConsolChart();
+}
+
+function terzaghiU(T) {
+  if(T<=0) return 0;
+  // Per T piccoli la serie troncata non converge: soluzione asintotica U = √(4T/π)
+  if(T < 0.2) return Math.min(1, Math.sqrt(4*T/Math.PI));
+  // U = 1 − Σ (2/M²)·exp(−M²·T),  M = π(2m+1)/2
+  let U=0;
+  for(let m=0;m<6;m++){const M=Math.PI/2*(2*m+1); U+=2/(M*M)*Math.exp(-M*M*T);}
+  return Math.max(0, Math.min(1, 1-U));
+}
+
+// Formattazione velocità (il cursore è logaritmico: 0.0001 – 2 mm/min)
+function fmtV(v){ return v>=0.1 ? v.toFixed(2) : v>=0.01 ? v.toFixed(3) : v.toFixed(4); }
+
+// ════════════════════════════════════════════════════════
+// PHASE 1: CONSOLIDATION
+// ════════════════════════════════════════════════════════
+function runP1() {
+  if(S.running) return;
+  // Se c'era un taglio completato, archivio quella prova nella history prima di azzerare
+  const histColors = ['#8899BB','#BB8899','#88AA99','#AA9988','#9988AA','#99AABB'];
+  if(S.shearDone && S.shearData.length > 0) {
+    const lt = S.lastTest || {};
+    S.history.push({
+      consolData: [...S.consolData],
+      shearData:  [...S.shearData],
+      sigma:    lt.sigma    ?? S.sigma,
+      sfin: S.sfin,
+      tauRes: S.tauRes,
+      vrate:    lt.vrate    ?? S.vrate,
+      drainPct: lt.drainPct ?? S.drainPct,
+      ocr:      lt.ocr      ?? S.ocr,
+      dr:       lt.dr,
+      kind:     lt.kind,
+      color: histColors[(S.history.length) % histColors.length],
+    });
+  }
+  // Studio velocità: σ_n e storia tensionale restano bloccate per tutta la serie
+  if(isVelocityStudy()){
+    ['r-sigma','r-ocr','chk-sigmap','r-dr','r-e0','chk-drafter'].forEach(id => document.getElementById(id).disabled = true);
+  }
+  // Azzera dati correnti — i grafici si puliscono, le curve precedenti restano in history
+  S.consolData=[]; S.shearData=[]; S.tauMax=null; S.tauRes=null;
+  S.shearDone=false;
+  document.getElementById('st-tau').textContent='0.0';
+  document.getElementById('st-dh').textContent='0.0';
+  document.getElementById('st-dv').textContent='0.0';
+  document.getElementById('st-tmax').textContent='—';
+  document.getElementById('st-tres').textContent='—';
+  document.getElementById('st-du').textContent='—';
+  drawShearChart(); drawDilatChart();
+  if(S.mode==='adv') { drawDuChart(); drawCircChart(); }
+  S.phase=1; S.running=true; S.consolDone=false;
+  // Condizioni della prova corrente (per l'etichetta sui grafici)
+  // per le sabbie si registra la D_r a fine consolidazione (stato al taglio)
+  S.curTest = { sigma:S.sigma, ocr:S.ocr, vrate:S.vrate, drainPct:S.drainPct,
+                dr: S.soil.kind==='sand' ? currentDrc() : S.dr, kind:S.soil.kind };
+  setBadge(1);
+  document.getElementById('btn-p1').disabled=true;
+  document.getElementById('btn-p2').disabled=true;
+  document.getElementById('btn-stop').disabled=false;
+  document.getElementById('btn-p1').classList.add('running');
+  document.getElementById('prog').className='prog-bar p1';
+  document.getElementById('sim-msg').textContent='Consolidazione in corso…';
+
+  const H=20, Hdr=H/2;
+  const cv2 = cv_mm2_min();
+  const soil=S.soil;
+  // Cedimento 1D: s = C_c,eff/(1+e₀)·H·log10(σ'/σ'₀)  (vedi consolSettlement)
+  // C_c,eff: C_c se NC, verso C_s (ricompressione) se OC
+  S.sfin = consolSettlement(soil, S.sigma, S.e0);
+  document.getElementById('st-sfin').textContent = S.sfin.toFixed(2);
+
+  const T_total=2.0, steps=350;
+  let step=0;
+
+  function tick(){
+    if(!S.running) return;
+    const T=(step/steps)*T_total;
+    const t_real = T*Hdr*Hdr/cv2;  // minutes
+    const U = terzaghiU(T);
+    const s = U*S.sfin;
+    S.consolData.push({t: Math.max(t_real,0.001), s});
+    document.getElementById('st-U').textContent=(U*100).toFixed(0)+'%';
+    document.getElementById('prog').style.width=(step/steps*100)+'%';
+    updateSchematic();
+    drawConsolChart();
+    step++;
+    if(step<=steps) { S.animId=requestAnimationFrame(tick); }
+    else {
+      S.consolDone=true; S.running=false;
+      document.getElementById('btn-stop').disabled=true;
+      document.getElementById('btn-p2').disabled=false;
+      document.getElementById('btn-p1').classList.remove('running');
+      document.getElementById('prog').style.width='100%';
+      document.getElementById('sim-msg').innerHTML=
+        `Consolidazione completata. s_fin = ${S.sfin.toFixed(2)} mm.<br>`+
+        (()=>{ // stato del campione a fine consolidazione
+          const ec = eAfterConsol(S.soil, S.sigma, S.e0);
+          if(S.soil.kind !== 'sand') return `e₀ = ${S.e0.toFixed(3)} → e_c = ${ec.toFixed(3)}<br>`;
+          const b = SOILS.dense_sand, drc = (b.emax - ec)/(b.emax - b.emin);
+          return `e₀ = ${S.e0.toFixed(3)} → e_c = ${ec.toFixed(3)} · D_r: ${Math.round(((b.emax-S.e0)/(b.emax-b.emin))*100)}% → <strong>${Math.round(drc*100)}%</strong><br>`;
+        })()+
+        `Avvia la fase di taglio.`;
+      setBadge(0);
+    }
+  }
+  S.animId=requestAnimationFrame(tick);
+}
+
+// ════════════════════════════════════════════════════════
+// PHASE 2: SHEAR
+// ════════════════════════════════════════════════════════
+function runP2() {
+  if(S.running||!S.consolDone) return;
+  S.shearData=[]; S.tauMax=null; S.tauRes=null;
+  S.phase=2; S.running=true;
+  // v e U_f si fissano all'avvio del taglio
+  S.curTest = { ...(S.curTest || {sigma:S.sigma, ocr:S.ocr}), vrate:S.vrate, drainPct:S.drainPct };
+  setBadge(2);
+  document.getElementById('btn-p2').disabled=true;
+  document.getElementById('btn-stop').disabled=false;
+  document.getElementById('btn-p2').classList.add('running');
+  document.getElementById('prog').className='prog-bar p2';
+  document.getElementById('prog').style.width='0%';
+  document.getElementById('sim-msg').textContent='Taglio in corso…';
+
+  const soil=S.soil;
+  const sigma=S.sigma;
+  // Stato rispetto alla CSL (ψ): governa picco (sabbie) e comportamento volumetrico
+  const st = stateOf(soil, sigma, S.ocr, S.e0);
+  const pr = st.pr;
+  const tau_ult = sigma*Math.tan(soil.phi_res*Math.PI/180)+soil.c_res;
+  const tau_peak= tau_ult*pr;
+  const dh_peak=soil.peak_dh, dh_ult=soil.ult_dh, dh_max=15;
+
+  // drained fraction: in trad mode → 100%; in adv mode → user-controlled
+  const drainF = S.mode==='adv' ? S.drainPct/100 : 1.0;
+
+  function tauAt(dh){
+    if(dh<=0) return 0;
+    if(pr <= 1.0001){
+      // Nessun picco: saturazione esponenziale che raggiunge davvero τ_cv entro la corsa
+      return tau_ult * (1 - Math.exp(-3*dh/dh_peak));
+    }
+    if(dh<dh_peak){
+      const t=dh/dh_peak;
+      return tau_peak*(3*t*t-2*t*t*t);
+    } else {
+      const x=(dh-dh_peak)/(dh_ult-dh_peak);
+      const f=Math.min(x,1);
+      return tau_peak-(tau_peak-tau_ult)*(1-Math.exp(-3.5*f));
+    }
+  }
+
+  function dvAt(dh){
+    // Convenzione geotecnica: δv>0 = compressione (giù), δv<0 = dilatanza (su).
+    // Valore finale (stato critico): δv_cs = H_eff·ψ/(1+e₀), annullato se la prova non drena.
+    const dvcs = st.dvcs * drainF;
+    if(dvcs >= 0){
+      // ── CONTRAENTE (ψ > 0): compressione che si esaurisce allo stato critico ──
+      return dvcs * (1 - Math.exp(-3*dh/dh_peak));
+    }
+    // ── DILATANTE (ψ < 0) ──
+    // Breve compressione iniziale (cresce con σ'), poi dilatanza con curva a S:
+    // velocità di dilatanza massima al picco di τ (δh = δh_picco), nulla allo stato critico.
+    const a = 0.12*Math.sqrt(sigma/100) * drainF;
+    const comp = a * (1 - Math.exp(-3*dh/dh_peak));
+    const w = dh_peak/2.5;
+    const sig = x => 1/(1+Math.exp(-(x-dh_peak)/w));
+    const S0 = sig(0), S1 = sig(dh_max);
+    const sShape = (sig(dh) - S0) / (S1 - S0);
+    return comp - (Math.abs(dvcs) + a) * sShape;
+  }
+
+  // ── Accoppiamento τ – Δu (la resistenza è governata da σ' = σ − Δu) ──
+  // Forma della curva: g(δh) = tauAt(δh)/τ_ult  (indipendente da σ)
+  // Legge di resistenza efficace: τ = g · (σ'·tanφ + c)
+  // Skempton semplificato (Δσ₁≈√2·τ, Δσ₃=0), ridotto dal drenaggio:
+  //     Δu = α·τ   con  α = B·A·√2·(1 − U)
+  // Sostituendo σ' = σ − α·τ  →  τ = g·(σ·tanφ + c) / (1 + g·α·tanφ)
+  // In modalità tradizionale U = 1 → α = 0 → τ coincide con quella drenata.
+  const tanR  = Math.tan(soil.phi_res*Math.PI/180);
+  const alpha = S.mode==='adv' ? S.skB * S.skA * Math.SQRT2 * (1-drainF) : 0;
+
+  function coupledAt(dh){
+    const g = tau_ult > 0 ? tauAt(dh)/tau_ult : 0;
+    let tau = g*(sigma*tanR + soil.c_res) / Math.max(0.2, 1 + g*alpha*tanR);
+    let du  = alpha*tau;
+    if(sigma - du < 0){            // σ' non può diventare negativa
+      du  = sigma;
+      tau = g*soil.c_res;
+    }
+    return {tau, du};
+  }
+
+  const steps=400; let step=0;
+  function tick(){
+    if(!S.running) return;
+    const dh=(step/steps)*dh_max;
+    const {tau, du} = coupledAt(dh);
+    const dv=dvAt(dh);
+    // σ'_n = σ_n − Δu  (solo in adv; in trad Δu=0 quindi σ'=σ)
+    const sigmaNEff = Math.max(0, sigma - du);
+    S.shearData.push({dh, tau, dv, du, sigmaNEff});
+    if(S.tauMax===null||tau>S.tauMax) {
+      S.tauMax=tau;
+      document.getElementById('st-tmax').textContent=tau.toFixed(1);
+    }
+    document.getElementById('st-tau').textContent=tau.toFixed(1);
+    document.getElementById('st-dh').textContent=dh.toFixed(2);
+    document.getElementById('st-dv').textContent=dv.toFixed(3);
+    if(S.mode==='adv') document.getElementById('st-du').textContent=du.toFixed(1);
+    document.getElementById('prog').style.width=(step/steps*100)+'%';
+    updateSchematic();
+    drawShearChart(); drawDilatChart();
+    if(S.mode==='adv') { drawDuChart(); drawCircChart(); }
+    step++;
+    if(step<=steps){ S.animId=requestAnimationFrame(tick); }
+    else {
+      // residual = last 20 points average
+      const tail=S.shearData.slice(-20);
+      S.tauRes=tail.reduce((a,b)=>a+b.tau,0)/tail.length;
+      document.getElementById('st-tres').textContent=S.tauRes.toFixed(1);
+      S.running=false;
+      document.getElementById('btn-stop').disabled=true;
+      document.getElementById('btn-p2').classList.remove('running');
+      document.getElementById('btn-p1').disabled=false;
+      document.getElementById('prog').style.width='100%';
+      // σ'_n al picco e al residuo (Δu medio sull'ultimo tratto per il residuo)
+      const pkPt = S.shearData.reduce((a,b)=>b.tau>a.tau?b:a);
+      const sigmaEffPk = pkPt.sigmaNEff;
+      const sigmaEffRs = tail.reduce((a,b)=>a+b.sigmaNEff,0)/tail.length;
+      // Store Mohr point: totale + efficace stimata + condizioni di prova
+      S.mohrPts.push({
+        sigma: S.sigma, tau_pk: S.tauMax, tau_rs: S.tauRes,
+        sigmaEffPk, sigmaEffRs,
+        vrate: S.vrate, drainPct: S.drainPct, duPk: S.sigma - sigmaEffPk, ocr: S.ocr, dr: S.curTest?.dr, kind: S.soil.kind
+      });
+      // Condizioni della prova appena conclusa (servono per archiviarla correttamente,
+      // anche se l'utente cambia σ_n, v o OCR prima della prova successiva)
+      S.lastTest = { ...S.curTest };
+      S.shearDone = true;
+      const n = S.mohrPts.length;
+      let msgSuffix;
+      if(isVelocityStudy()){
+        // Studio dell'effetto della velocità: nessuna regressione
+        document.getElementById('mc-sec').style.display='none';
+        msgSuffix =
+          `<br>v = ${fmtV(S.vrate)} mm/min · U_f = ${S.drainPct}% · Δu_picco = ${(S.sigma-sigmaEffPk).toFixed(1)} kPa`+
+          `<br>${n<2 ? 'Cambia la velocità e ripeti alla stessa σ_n.' : `${n} prove a σ_n = ${S.sigma} kPa: confronta i punti nel grafico ④.`}`;
+      } else {
+        // Inviluppo solo con ≥ 3 prove
+        const nd = new Set(S.mohrPts.map(q => q.sigma)).size;   // valori distinti di σ_n
+        if(nd >= 3){
+          document.getElementById('mc-sec').style.display='';
+          fitMohr();
+        }
+        msgSuffix = nd < 2
+          ? `<br><span style="color:var(--warn)">⚠ Esegui almeno 3 prove con σ_n diverse per determinare l'inviluppo.</span>`
+          : nd === 2
+          ? `<br><span style="color:var(--warn)">⚠ 2 prove non sono sufficienti — almeno 3 per l'inviluppo.</span>`
+          : `<br>Inviluppo aggiornato (${n} prove, ${nd} valori di σ_n). ${nd<4?'Aggiungi altri punti per maggiore affidabilità.':''}`;
+      }
+      document.getElementById('sim-msg').innerHTML=
+        `Taglio completato.<br>τ_peak = ${S.tauMax.toFixed(1)} kPa &nbsp;·&nbsp; τ_cv = ${S.tauRes.toFixed(1)} kPa`+msgSuffix;
+      drawShearChart(); drawMohrChart(); setBadge(0);
+    }
+  }
+  S.animId=requestAnimationFrame(tick);
+}
+
+function stopSim(){
+  if(S.animId) cancelAnimationFrame(S.animId);
+  S.running=false;
+  document.getElementById('btn-stop').disabled=true;
+  document.getElementById('btn-p1').disabled=false;
+  document.getElementById('btn-p1').classList.remove('running');
+  document.getElementById('btn-p2').classList.remove('running');
+  if(S.consolDone) document.getElementById('btn-p2').disabled=false;
+  setBadge(0);
+  document.getElementById('sim-msg').textContent='Simulazione interrotta.';
+}
+
+function resetAll(){
+  if(S.animId) cancelAnimationFrame(S.animId);
+  Object.assign(S,{phase:0,running:false,consolDone:false,shearDone:false,
+    consolData:[],shearData:[],mohrPts:[],history:[],tauMax:null,tauRes:null,sfin:null,
+    curTest:null,lastTest:null});
+  ['r-sigma','r-ocr','chk-sigmap','r-dr','r-e0','chk-drafter'].forEach(id => document.getElementById(id).disabled = false);
+  ['st-tau','st-dh','st-dv'].forEach(id=>document.getElementById(id).textContent='0.0');
+  ['st-tmax','st-tres','st-du'].forEach(id=>document.getElementById(id).textContent='—');
+  document.getElementById('st-U').textContent='0%';
+  document.getElementById('st-sfin').textContent='—';
+  document.getElementById('btn-p1').disabled=false;
+  document.getElementById('btn-p2').disabled=true;
+  document.getElementById('btn-stop').disabled=true;
+  ['btn-p1','btn-p2'].forEach(id=>document.getElementById(id).classList.remove('running'));
+  document.getElementById('prog').style.width='0%';
+  document.getElementById('prog').className='prog-bar p1';
+  document.getElementById('mc-sec').style.display='none';
+  document.getElementById('sim-msg').textContent='Seleziona il terreno e imposta i parametri, poi avvia la consolidazione.';
+  setBadge(0); updateSchematic(); redrawAll();
+}
+
+function setBadge(ph){
+  document.getElementById('bdg1').className='pbadge'+(ph===1?' p1':'');
+  document.getElementById('bdg2').className='pbadge'+(ph===2?' p2':'');
+}
+
+// ════════════════════════════════════════════════════════
+// SHEAR BOX SVG ANIMATION
+// Schema corretto BS 1377 / ASTM D3080:
+//   - Semi-scatola SUPERIORE fissa (ancorata al telaio)
+//   - Semi-scatola INFERIORE traslata dal martinetto
+//   - Il pistone scende durante la consolidazione
+//   - Piccolo gap tra le due semi-scatole in fase di taglio
+// ════════════════════════════════════════════════════════
+
+// Coordinate base SVG (viewBox units) — Shearmatic schema
+const BASE_SVG = {
+  rod1Y: 8, rod2Y: 20,
+  ballCY: 30,
+  plateY: 26,
+  lcVY: 12,
+  pstoneTopY: 27,
+  // LVDT-V: asta fissa in y1=22, punta (y2) sulla piastra a y=32
+  lvdtVStemY2: 32,
+  // LVDT-H: corpo fisso a destra; x1=185 (bordo corpo), x2=punta sulla scatola
+  lvdtHX2base: 174,  // x2 quando dX=0 (asta a riposo, in contatto con scatola)
+};
+
+const MAX_SETTLE = 14;  // vbu: cedimento animato amplificato per visibilità
+const MAX_SHIFT  = 16; // vbu: traslazione max scatola inf (40→56; bordo dx 174<186 ✓)
+
+function updateSchematic() {
+  let settleN = 0, shiftN = 0;
+  if(S.consolData.length > 0 && S.sfin)
+    settleN = Math.min(S.consolData[S.consolData.length-1].s / S.sfin, 1);
+  if(S.shearData.length > 0)
+    shiftN = Math.min(S.shearData[S.shearData.length-1].dh / 15, 1);
+
+  const dY = settleN * MAX_SETTLE;
+  const dX = shiftN  * MAX_SHIFT;
+
+  // ── Gruppo verticale mobile: LC-V + stelo + sfera + piastra + pietrina sup ──
+  const rod1  = document.getElementById('piston-rod');
+  const rod2  = document.getElementById('piston-rod2');
+  const lcV   = document.getElementById('lc-v-body');
+  const ball  = document.getElementById('steel-ball');
+  const plate = document.getElementById('piston-plate');
+  const pstT  = document.getElementById('pstone-top');
+  const soilT = document.getElementById('soil-top');
+  if(rod1)  rod1.setAttribute('y',  BASE_SVG.rod1Y  + dY);
+  if(rod2)  rod2.setAttribute('y',  BASE_SVG.rod2Y  + dY);
+  if(lcV)   lcV.setAttribute('y',   BASE_SVG.lcVY   + dY);
+  if(ball)  ball.setAttribute('cy', BASE_SVG.ballCY + dY);
+  if(plate) plate.setAttribute('y', BASE_SVG.plateY + dY);
+  if(pstT)  pstT.setAttribute('y',  BASE_SVG.pstoneTopY + dY);
+  if(soilT) {
+    soilT.setAttribute('y',      35 + dY);
+    soilT.setAttribute('height', Math.max(27 - dY, 4));
+  }
+
+  // LVDT-V: l'asta si allunga verso il basso man mano che la piastra scende
+  // Il CORPO è fisso; solo la punta (y2) si sposta con la piastra
+  const lvdtVStem = document.getElementById('lvdt-v-stem');
+  const lvdtVTip  = document.getElementById('lvdt-v-tip');
+  // LVDT-V: corpo fisso (y1=18 fondo corpo), punta tocca il BORDO SUPERIORE
+  // della piastra di carico (y=26 a riposo). L'asta si allunga con dY.
+  if(lvdtVStem) {
+    lvdtVStem.setAttribute('x1', 152); lvdtVStem.setAttribute('x2', 152);
+    lvdtVStem.setAttribute('y1', 18);
+    lvdtVStem.setAttribute('y2', 26 + dY);
+  }
+  if(lvdtVTip) {
+    lvdtVTip.setAttribute('cx', 152);
+    lvdtVTip.setAttribute('cy', 26 + dY);
+  }
+
+  // ── Semi-scatola inferiore: trasla orizzontalmente ──
+  const botGrp = document.getElementById('box-bot-grp');
+  if(botGrp) botGrp.setAttribute('transform', `translate(${dX},0)`);
+
+  // Gap visivo al piano di taglio (compare con la traslazione)
+  const gap = shiftN > 0 ? 1.5 : 0;
+  const boxBot  = document.getElementById('box-bot');
+  const soilBot = document.getElementById('soil-bot');
+  if(boxBot)  { boxBot.setAttribute('y',  76 + gap); boxBot.setAttribute('height', Math.max(34-gap, 2)); }
+  if(soilBot) { soilBot.setAttribute('y', 77 + gap); soilBot.setAttribute('height', Math.max(25-gap, 2)); }
+
+  // Viti: diventano arancio in fase di taglio
+  const sl = document.getElementById('screw-l');
+  const sr = document.getElementById('screw-r');
+  if(sl) sl.setAttribute('stroke', shiftN > 0 ? 'var(--warn)' : 'var(--fg-muted)');
+  if(sr) sr.setAttribute('stroke', shiftN > 0 ? 'var(--warn)' : 'var(--fg-muted)');
+
+  // ── LVDT-H: sempre visibile; l'asta tocca la linguetta a riposo e si comprime durante taglio ──
+  const inShear = S.phase === 2 || (S.shearDone && S.shearData.length > 0);
+  const arrowT = document.getElementById('arrow-T');
+  if(arrowT) arrowT.style.display = inShear ? '' : 'none';
+  // LVDT-H sempre visibile — non nasconderlo
+  const lvdtHTip  = document.getElementById('lvdt-h-tip');
+  const lvdtHStem = document.getElementById('lvdt-h-stem');
+  if(lvdtHTip && lvdtHStem) {
+    // Parete dx scatola = 40+134=174; linguetta a x=174+4=178 (a riposo, dX=0).
+    // Corpo LVDT fisso a x=196: asta parte da x=196 e raggiunge la linguetta a x=178.
+    // Con dX>0 la linguetta va a x=178+dX → l'asta si COMPRIME verso il corpo.
+    const tabX = 178 + dX;
+    lvdtHStem.setAttribute('x1', 196);
+    lvdtHStem.setAttribute('x2', tabX);
+    lvdtHTip.setAttribute('cx',  tabX);
+  }
+
+  // ── Etichetta fase ──
+  const lbl = document.getElementById('phase-label');
+  if(!lbl) return;
+  if(S.phase === 1) {
+    lbl.textContent = `Consolidazione — U = ${(settleN*100).toFixed(0)}%`;
+    lbl.setAttribute('fill','var(--c3)');
+  } else if(S.phase === 2) {
+    lbl.textContent = `Taglio — δh = ${(shiftN*15).toFixed(1)} mm`;
+    lbl.setAttribute('fill','var(--accent2)');
+  } else if(S.consolDone) {
+    lbl.textContent = 'Consolidazione completata — avvia taglio';
+    lbl.setAttribute('fill','var(--c3)');
+  } else {
+    lbl.textContent = 'Idle — imposta parametri';
+    lbl.setAttribute('fill','var(--fg-muted)');
+  }
+}
+
+// Regressione lineare τ = b + m·σ (b ≥ 0)
+function fitLine(pts, yKey, xKey){
+  const n=pts.length; if(n<2) return null;
+  let sx=0,sy=0,sxx=0,sxy=0;
+  pts.forEach(p=>{const x=p[xKey],y=p[yKey]; sx+=x;sy+=y;sxx+=x*x;sxy+=x*y;});
+  const den = n*sxx-sx*sx; if(Math.abs(den)<1e-9) return null;
+  const m=(n*sxy-sx*sy)/den;
+  const b=Math.max(0,(sy-m*sx)/n);
+  return {m,b,phi:Math.atan(m)*180/Math.PI};
+}
+
+// Inviluppo dei picchi: bilineare se ci sono prove OC (OCR > 1) e NC (OCR ≈ 1).
+//  • tratto OC: regressione sulle prove sovraconsolidate (c' apparente, φ' minore)
+//  • tratto NC: regressione sulle prove NC, o retta per l'origine se ce n'è una sola
+//    (per OCR = 1 il picco coincide con τ_cv)
+//  • i due tratti si raccordano nel punto di intersezione σ*, che approssima σ'_p
+function peakEnvelopeFit(pts){
+  const nc = pts.filter(p => (p.ocr ?? 1) <= 1.05);
+  const oc = pts.filter(p => (p.ocr ?? 1) >  1.05);
+  if(oc.length >= 2 && nc.length >= 1){
+    const lnOC = fitLine(oc, 'tau_pk', 'sigma');
+    const lnNC = nc.length >= 2 ? fitLine(nc, 'tau_pk', 'sigma')
+               : (()=>{ const m = nc[0].tau_pk/nc[0].sigma; return {m, b:0, phi:Math.atan(m)*180/Math.PI}; })();
+    if(lnOC && lnNC && lnNC.m > lnOC.m){
+      const sx = (lnOC.b - lnNC.b) / (lnNC.m - lnOC.m);
+      if(sx > 0) return { type:'bilinear', oc:lnOC, nc:lnNC, sx };
+    }
+  }
+  const ln = fitLine(pts, 'tau_pk', 'sigma');
+  return ln ? { type:'single', line:ln } : null;
+}
+
+function fitMohr(){
+  function regress(pts, yKey, xKey){
+    const n=pts.length; if(n<2) return null;
+    let sx=0,sy=0,sxx=0,sxy=0;
+    pts.forEach(p=>{const x=p[xKey],y=p[yKey]; sx+=x;sy+=y;sxx+=x*x;sxy+=x*y;});
+    const m=(n*sxy-sx*sy)/(n*sxx-sx*sx);
+    const b=Math.max(0,(sy-m*sx)/n);
+    return {m,b,phi:Math.atan(m)*180/Math.PI};
+  }
+  const rs=regress(S.mohrPts,'tau_rs','sigma');
+  const pkFit = peakEnvelopeFit(S.mohrPts);
+  const row = document.getElementById('mc-pk-row');
+  if(pkFit && pkFit.type==='bilinear'){
+    // Inviluppo dei picchi bilineare: tratto OC e tratto NC, raccordati in σ* ≈ σ'_p
+    row.innerHTML = `Picco OC<br><span>${pkFit.oc.b.toFixed(1)}</span> kPa / <span>${pkFit.oc.phi.toFixed(1)}</span>°`+
+                    `<br>Picco NC<br><span>${pkFit.nc.b.toFixed(1)}</span> kPa / <span>${pkFit.nc.phi.toFixed(1)}</span>°`+
+                    `<br><span style="font-size:10.5px;color:var(--fg-sec);font-weight:400">raccordo σ* ≈ ${pkFit.sx.toFixed(0)} kPa</span>`;
+  } else if(pkFit){
+    row.innerHTML = `Picco<br><span>${pkFit.line.b.toFixed(1)}</span> kPa / <span>${pkFit.line.phi.toFixed(1)}</span>°`;
+  }
+  if(rs){ document.getElementById('mc-rs-c').textContent=rs.b.toFixed(1); document.getElementById('mc-rs-phi').textContent=rs.phi.toFixed(1); }
+}
+
+// ════════════════════════════════════════════════════════
+// DRAWING ENGINE
+// ════════════════════════════════════════════════════════
+function tc(){
+  const st=getComputedStyle(document.documentElement);
+  const g=v=>st.getPropertyValue(v).trim();
+  return {fg:g('--fg'),fgSec:g('--fg-sec'),fgMuted:g('--fg-muted'),
+    bg:g('--bg-panel'),border:g('--border'),
+    c1:g('--c1'),c2:g('--c2'),c3:g('--c3'),
+    c4pk:g('--c4-pk'),c4rs:g('--c4-rs'),cu:g('--cu'),warn:g('--warn'),
+    accent:g('--accent'),accent2:g('--accent2')};
+}
+
+function setup(id){
+  const cv=document.getElementById(id);
+  const wr=cv.parentElement;
+  const dpr=window.devicePixelRatio||1;
+  const w=wr.clientWidth, h=wr.clientHeight;
+  if(w<2||h<2) return null;
+  cv.width=w*dpr; cv.height=h*dpr;
+  const ctx=cv.getContext('2d');
+  ctx.scale(dpr,dpr);
+  return {ctx,w,h};
+}
+
+function axes(ctx,{w,h,pad,xMin,xMax,yMin,yMax,xLabel,yLabel,nX,nY,colors,logX,invertY}){
+  const {fg,fgSec,fgMuted,border}=colors;
+  const pw=w-pad.l-pad.r, ph=h-pad.t-pad.b;
+  // Grid
+  ctx.strokeStyle=border; ctx.lineWidth=.5;
+  for(let i=0;i<=nY;i++){const y=pad.t+(i/nY)*ph; ctx.beginPath();ctx.moveTo(pad.l,y);ctx.lineTo(pad.l+pw,y);ctx.stroke();}
+  if(!logX){
+    for(let i=0;i<=nX;i++){const x=pad.l+(i/nX)*pw; ctx.beginPath();ctx.moveTo(x,pad.t);ctx.lineTo(x,pad.t+ph);ctx.stroke();}
+  } else {
+    // log grid lines
+    const lMin=Math.log10(xMin), lMax=Math.log10(xMax);
+    for(let dec=Math.floor(lMin);dec<=Math.ceil(lMax);dec++){
+      for(let j=1;j<=9;j++){
+        const v=j*Math.pow(10,dec);
+        if(v<xMin||v>xMax) continue;
+        const x=pad.l+(Math.log10(v)-lMin)/(lMax-lMin)*pw;
+        ctx.strokeStyle=j===1?border:border+'88';
+        ctx.beginPath();ctx.moveTo(x,pad.t);ctx.lineTo(x,pad.t+ph);ctx.stroke();
+      }
+    }
+  }
+  // Axes borders
+  ctx.strokeStyle=fgMuted; ctx.lineWidth=1;
+  ctx.strokeRect(pad.l,pad.t,pw,ph);
+  // Y tick labels
+  ctx.fillStyle=fgMuted; ctx.font='9px IBM Plex Mono,monospace';
+  ctx.textAlign='right'; ctx.textBaseline='middle';
+  for(let i=0;i<=nY;i++){
+    const v=invertY ? yMin+(i/nY)*(yMax-yMin) : yMax-(i/nY)*(yMax-yMin);
+    const y=pad.t+(i/nY)*ph;
+    ctx.fillText(fmt(v),pad.l-4,y);
+  }
+  // X tick labels
+  ctx.textAlign='center'; ctx.textBaseline='top';
+  if(!logX){
+    for(let i=0;i<=nX;i++){
+      const v=xMin+(i/nX)*(xMax-xMin);
+      ctx.fillText(fmt(v),pad.l+(i/nX)*pw,pad.t+ph+3);
+    }
+  } else {
+    const lMin2=Math.log10(xMin), lMax2=Math.log10(xMax);
+    for(let dec=Math.floor(lMin2);dec<=Math.ceil(lMax2);dec++){
+      const v=Math.pow(10,dec);
+      if(v<xMin||v>xMax) continue;
+      const x=pad.l+(Math.log10(v)-lMin2)/(lMax2-lMin2)*pw;
+      ctx.fillText(v<1?v.toFixed(2):v<10?v.toFixed(1):v.toFixed(0),x,pad.t+ph+3);
+    }
+  }
+  // Axis labels
+  ctx.fillStyle=fg; ctx.font='10px IBM Plex Sans,sans-serif';
+  ctx.textAlign='center'; ctx.textBaseline='bottom';
+  ctx.fillText(xLabel,pad.l+pw/2,h-1);
+  ctx.save(); ctx.translate(10,pad.t+ph/2); ctx.rotate(-Math.PI/2);
+  ctx.textBaseline='top'; ctx.fillText(yLabel,0,0); ctx.restore();
+
+  const lMin3=logX?Math.log10(xMin):0, lMax3=logX?Math.log10(xMax):1;
+  return {
+    toX: v => logX ? pad.l+(Math.log10(Math.max(v,xMin*1e-6))-lMin3)/(lMax3-lMin3)*pw
+                   : pad.l+(v-xMin)/(xMax-xMin)*pw,
+    toY: v => invertY ? pad.t+(v-yMin)/(yMax-yMin)*ph
+                      : pad.t+(yMax-v)/(yMax-yMin)*ph,
+    pw,ph,pad
+  };
+}
+
+function fmt(v){
+  if(Math.abs(v)>=1000) return v.toFixed(0);
+  if(Math.abs(v)>=100)  return v.toFixed(0);
+  if(Math.abs(v)>=10)   return v.toFixed(0);
+  if(v===0)             return '0';
+  return Math.abs(v)<1 ? v.toFixed(2) : v.toFixed(1);
+}
+
+// Etichetta della prova corrente (σ_n/OCR, oppure v/U_f nello studio velocità).
+// below: true = sotto la curva, false = sopra, 'auto' = in base al segno del valore.
+function drawCurLabel(ctx, ax, pad, pts, color, below){
+  const lbl = S.curTest ? histLabel(S.curTest) : null;
+  if(!lbl || pts.length < 20) return;
+  const p = pts[Math.floor(pts.length*0.4)];
+  const under = below === 'auto' ? p[1] >= 0 : below;
+  ctx.save();
+  ctx.font='bold 8.5px IBM Plex Mono,monospace'; ctx.fillStyle=color;
+  ctx.textAlign='left'; ctx.textBaseline = under ? 'top' : 'bottom';
+  const x = Math.min(ax.toX(p[0]) + 4, pad.l + ax.pw - ctx.measureText(lbl).width - 4);
+  ctx.fillText(lbl, x, ax.toY(p[1]) + (under ? 4 : -4));
+  ctx.restore();
+}
+
+function polyline(ctx,pts,toX,toY,color,lw,alpha=1,dash=[]){
+  if(pts.length<2) return;
+  ctx.save(); ctx.strokeStyle=color; ctx.lineWidth=lw; ctx.globalAlpha=alpha;
+  ctx.setLineDash(dash); ctx.lineJoin='round'; ctx.lineCap='round';
+  ctx.beginPath();
+  pts.forEach((p,i)=>{ const x=toX(p[0]),y=toY(p[1]); i===0?ctx.moveTo(x,y):ctx.lineTo(x,y); });
+  ctx.stroke(); ctx.restore();
+}
+
+function fillPoly(ctx,pts,toX,toY,color,yBase,alpha=0.08){
+  if(pts.length<2) return;
+  ctx.save(); ctx.fillStyle=color; ctx.globalAlpha=alpha;
+  ctx.beginPath();
+  ctx.moveTo(toX(pts[0][0]),toY(yBase));
+  pts.forEach(p=>ctx.lineTo(toX(p[0]),toY(p[1])));
+  ctx.lineTo(toX(pts[pts.length-1][0]),toY(yBase));
+  ctx.closePath(); ctx.fill(); ctx.restore();
+}
+
+// ── CONSOLIDATION — Casagrande (log t) o Taylor (√t) ──
+function drawConsolChart(){
+  const r=setup('cv-consol'); if(!r) return;
+  const {ctx,w,h}=r;
+  const colors=tc();
+  ctx.fillStyle=colors.bg; ctx.fillRect(0,0,w,h);
+
+  const H=20, Hdr=H/2;
+  const cv2=cv_mm2_min();
+  const sfin=S.sfin||1;
+  const T_total=2.0;
+  const t100_real=T_total*Hdr*Hdr/cv2;
+  const isTaylor = S.consolMethod === 'taylor';
+
+  // Scala y globale
+  const allSfin = [sfin, ...S.history.map(h=>h.sfin||0)].filter(v=>v>0);
+  const sfinGlobal = Math.max(...allSfin);
+  const sMax = Math.ceil(sfinGlobal*1.25*10)/10;
+  const pad={t:12,b:34,l:46,r:12};
+
+  let ax;
+  if(!isTaylor) {
+    // ── CASAGRANDE: asse log t ──
+    const tMin=0.01, tMax=Math.max(t100_real*5,1);
+    ax = axes(ctx,{w,h,pad,xMin:tMin,xMax:tMax,yMin:0,yMax:sMax,
+      xLabel:'log t (min)',yLabel:'s (mm)',nX:0,nY:5,colors,logX:true,invertY:true});
+
+    // Curva teorica tratteggiata
+    const thPts=[];
+    for(let i=1;i<=200;i++){
+      const T=(i/200)*T_total; const t=T*Hdr*Hdr/cv2;
+      thPts.push([Math.max(t,tMin), terzaghiU(T)*sfin]);
+    }
+    polyline(ctx,thPts,ax.toX,ax.toY,colors.c3,1.5,.3,[4,4]);
+
+    // t₅₀ marker
+    if(S.t50){
+      const x50=ax.toX(S.t50), y50=ax.toY(sfin*0.5);
+      ctx.save(); ctx.strokeStyle=colors.c3; ctx.lineWidth=1; ctx.setLineDash([3,3]); ctx.globalAlpha=.45;
+      ctx.beginPath(); ctx.moveTo(x50,pad.t); ctx.lineTo(x50,y50); ctx.stroke();
+      ctx.beginPath(); ctx.moveTo(pad.l,y50); ctx.lineTo(x50,y50); ctx.stroke();
+      ctx.restore();
+      ctx.fillStyle=colors.c3; ctx.font='8px IBM Plex Mono,monospace';
+      ctx.textAlign='left'; ctx.textBaseline='bottom';
+      ctx.fillText('t₅₀='+S.t50.toFixed(0)+'min', x50+3, y50+3);
+    }
+
+    // History (fantasma)
+    S.history.forEach(h=>{
+      if(h.consolData.length<2) return;
+      polyline(ctx,h.consolData.map(p=>[p.t,p.s]),ax.toX,ax.toY,h.color,1.5,.45,[4,3]);
+      const last=h.consolData[h.consolData.length-1];
+      if(!last||!h.sfin) return;
+      ctx.save(); ctx.fillStyle=h.color; ctx.globalAlpha=.8;
+      ctx.font='8px IBM Plex Mono,monospace'; ctx.textAlign='right'; ctx.textBaseline='top';
+      ctx.fillText(histLabel(h), Math.min(ax.toX(last.t),pad.l+ax.pw-2), ax.toY(h.sfin)+2);
+      ctx.restore();
+    });
+
+    // Curva corrente
+    if(S.consolData.length>1){
+      const sim=S.consolData.map(p=>[p.t,p.s]);
+      fillPoly(ctx,sim,ax.toX,ax.toY,colors.c3,0,0.08);
+      polyline(ctx,sim,ax.toX,ax.toY,colors.c3,2.5);
+      // Etichetta della prova corrente: a sinistra del punto finale, alla sua quota
+      // (quelle delle prove precedenti stanno sotto le rispettive curve)
+      if(S.curTest){
+        const e = sim[sim.length-1];
+        ctx.save();
+        ctx.font='bold 8.5px IBM Plex Mono,monospace'; ctx.fillStyle=colors.c3;
+        ctx.textAlign='right'; ctx.textBaseline='middle';
+        ctx.fillText(histLabel(S.curTest), Math.min(ax.toX(e[0])-10, pad.l+ax.pw-2), ax.toY(e[1]));
+        ctx.restore();
+      }
+      const last=S.consolData[S.consolData.length-1];
+      ctx.fillStyle=colors.c3; ctx.beginPath(); ctx.arc(ax.toX(last.t),ax.toY(last.s),4,0,Math.PI*2); ctx.fill();
+    }
+
+  } else {
+    // ── TAYLOR: asse √t ──
+    const sqrtMax=Math.ceil(Math.sqrt(t100_real)*1.4*10)/10;
+    ax = axes(ctx,{w,h,pad,xMin:0,xMax:sqrtMax,yMin:0,yMax:sMax,
+      xLabel:'√t (min½)',yLabel:'s (mm)',nX:5,nY:5,colors,invertY:true});
+
+    // Curva teorica tratteggiata (in √t)
+    const thPts=[];
+    for(let i=1;i<=200;i++){
+      const T=(i/200)*T_total; const t=T*Hdr*Hdr/cv2;
+      thPts.push([Math.sqrt(t), terzaghiU(T)*sfin]);
+    }
+    polyline(ctx,thPts,ax.toX,ax.toY,colors.c3,1.5,.3,[4,4]);
+
+    // Retta tangente iniziale (tratto lineare U<60%) e prolungata ×1.15 (Taylor)
+    // La tangente passa per l'origine nel piano (√t, s).
+    // Pendenza stimata dai primi punti teorici nell'intervallo U=5–50%
+    const tanPts = thPts.filter(p=>p[1]<sfin*0.55 && p[0]>0);
+    if(tanPts.length>3){
+      // regressione lineare forzata all'origine
+      let sxy=0, sxx=0;
+      tanPts.forEach(p=>{sxy+=p[0]*p[1]; sxx+=p[0]*p[0];});
+      const slope=sxy/sxx;
+      // Retta originale (tratto lineare)
+      const xTan=sqrtMax*0.65;
+      ctx.save(); ctx.strokeStyle=colors.c3; ctx.lineWidth=1; ctx.setLineDash([2,3]); ctx.globalAlpha=.5;
+      ctx.beginPath(); ctx.moveTo(ax.toX(0),ax.toY(0)); ctx.lineTo(ax.toX(xTan),ax.toY(slope*xTan)); ctx.stroke();
+      // Retta ×1.15 (intersezione = t₉₀ di Taylor)
+      ctx.strokeStyle=colors.warn; ctx.lineWidth=1; ctx.setLineDash([4,3]); ctx.globalAlpha=.55;
+      ctx.beginPath(); ctx.moveTo(ax.toX(0),ax.toY(0)); ctx.lineTo(ax.toX(xTan),ax.toY(slope/1.15*xTan)); ctx.stroke();
+      ctx.restore();
+      // Etichette rette
+      ctx.fillStyle=colors.c3; ctx.font='8px IBM Plex Mono,monospace'; ctx.globalAlpha=.7;
+      ctx.textAlign='left'; ctx.textBaseline='bottom';
+      ctx.fillText('tangente', ax.toX(xTan*0.7), ax.toY(slope*xTan*0.7)-2);
+      ctx.fillStyle=colors.warn;
+      ctx.fillText('×1.15 → t₉₀', ax.toX(xTan*0.65), ax.toY(slope/1.15*xTan*0.65)+10);
+      ctx.globalAlpha=1;
+
+      // t₅₀ marker (T₅₀=0.197 → √t₅₀)
+      if(S.t50){
+        const sqrt50=Math.sqrt(S.t50);
+        const y50=ax.toY(sfin*0.5);
+        const x50=ax.toX(sqrt50);
+        ctx.save(); ctx.strokeStyle=colors.c3; ctx.lineWidth=1; ctx.setLineDash([3,3]); ctx.globalAlpha=.45;
+        ctx.beginPath(); ctx.moveTo(x50,pad.t); ctx.lineTo(x50,y50); ctx.stroke();
+        ctx.beginPath(); ctx.moveTo(pad.l,y50); ctx.lineTo(x50,y50); ctx.stroke();
+        ctx.restore();
+        ctx.fillStyle=colors.c3; ctx.font='8px IBM Plex Mono,monospace';
+        ctx.textAlign='left'; ctx.textBaseline='bottom';
+        ctx.fillText('√t₅₀='+sqrt50.toFixed(1), x50+2, y50+3);
+      }
+    }
+
+    // History (fantasma in √t)
+    S.history.forEach(h=>{
+      if(h.consolData.length<2) return;
+      polyline(ctx,h.consolData.map(p=>[Math.sqrt(p.t),p.s]),ax.toX,ax.toY,h.color,1.5,.45,[4,3]);
+      const last=h.consolData[h.consolData.length-1];
+      if(!last||!h.sfin) return;
+      ctx.save(); ctx.fillStyle=h.color; ctx.globalAlpha=.8;
+      ctx.font='8px IBM Plex Mono,monospace'; ctx.textAlign='right'; ctx.textBaseline='top';
+      ctx.fillText(histLabel(h), Math.min(ax.toX(Math.sqrt(last.t)),pad.l+ax.pw-2), ax.toY(h.sfin)+2);
+      ctx.restore();
+    });
+
+    // Curva corrente in √t
+    if(S.consolData.length>1){
+      const sim=S.consolData.map(p=>[Math.sqrt(p.t),p.s]);
+      fillPoly(ctx,sim,ax.toX,ax.toY,colors.c3,0,0.08);
+      polyline(ctx,sim,ax.toX,ax.toY,colors.c3,2.5);
+      // Etichetta della prova corrente: a sinistra del punto finale, alla sua quota
+      // (quelle delle prove precedenti stanno sotto le rispettive curve)
+      if(S.curTest){
+        const e = sim[sim.length-1];
+        ctx.save();
+        ctx.font='bold 8.5px IBM Plex Mono,monospace'; ctx.fillStyle=colors.c3;
+        ctx.textAlign='right'; ctx.textBaseline='middle';
+        ctx.fillText(histLabel(S.curTest), Math.min(ax.toX(e[0])-10, pad.l+ax.pw-2), ax.toY(e[1]));
+        ctx.restore();
+      }
+      const last=S.consolData[S.consolData.length-1];
+      ctx.fillStyle=colors.c3; ctx.beginPath();
+      ctx.arc(ax.toX(Math.sqrt(last.t)),ax.toY(last.s),4,0,Math.PI*2); ctx.fill();
+    }
+  }
+}
+
+// ── SHEAR τ vs δh ──
+function drawShearChart(){
+  const r=setup('cv-shear'); if(!r) return;
+  const {ctx,w,h}=r;
+  const colors=tc();
+  ctx.fillStyle=colors.bg; ctx.fillRect(0,0,w,h);
+  const pad={t:10,b:34,l:48,r:14};
+
+  const soil=S.soil;
+  const sigma=S.sigma;
+  const tau_ult=sigma*Math.tan(soil.phi_res*Math.PI/180)+soil.c_res;
+  const tau_peak=tau_ult*stateOf(soil, sigma, S.ocr, S.e0).pr;
+  // Scala: τ drenata attesa + tutte le curve registrate (con Δu la τ può essere più alta o più bassa)
+  const allTauVals=[tau_peak, ...S.shearData.map(p=>p.tau), ...S.history.flatMap(hh=>hh.shearData.map(p=>p.tau))];
+  const yMax=Math.ceil(Math.max(...allTauVals)*1.2/10)*10;
+
+  const ax=axes(ctx,{w,h,pad,xMin:0,xMax:15,yMin:0,yMax,
+    xLabel:'δh (mm)',yLabel:'τ (kPa)',nX:5,nY:5,colors});
+
+  // Linea τ_cv tratteggiata: appare solo dopo la fine della fase di taglio
+  const shearComplete = S.shearDone || (!S.running && S.tauRes !== null && S.shearData.length > 50);
+  if(shearComplete){
+    // Asintoto dalla prova reale (media del tratto finale), non dal valore drenato teorico
+    const tcv = S.tauRes ?? tau_ult;
+    ctx.save(); ctx.strokeStyle=colors.warn; ctx.lineWidth=1.2; ctx.setLineDash([6,4]); ctx.globalAlpha=.75;
+    ctx.beginPath(); ctx.moveTo(ax.toX(0),ax.toY(tcv)); ctx.lineTo(ax.toX(15),ax.toY(tcv)); ctx.stroke();
+    ctx.restore();
+    ctx.fillStyle=colors.warn; ctx.font='9px IBM Plex Mono,monospace'; ctx.textAlign='left'; ctx.textBaseline='bottom';
+    ctx.fillText('τ_cv≈'+tcv.toFixed(0)+' kPa',ax.toX(0.5),ax.toY(tcv)-3);
+  }
+
+  // Curve di taglio precedenti (fantasma) + asintoto τ_cv
+  S.history.forEach(h => {
+    if(h.shearData.length < 2) return;
+    const pts = h.shearData.map(p=>[p.dh,p.tau]);
+    polyline(ctx,pts,ax.toX,ax.toY,h.color,1.5,.45,[5,3]);
+    // Linea τ_cv tratteggiata (asintoto) per ogni prova in history
+    if(h.tauRes != null) {
+      ctx.save(); ctx.strokeStyle=h.color; ctx.lineWidth=1; ctx.setLineDash([4,4]); ctx.globalAlpha=.4;
+      ctx.beginPath(); ctx.moveTo(ax.toX(0),ax.toY(h.tauRes)); ctx.lineTo(ax.toX(15),ax.toY(h.tauRes)); ctx.stroke();
+      ctx.restore();
+    }
+    // Label σ: a 2/3 della curva, dentro l'area grafico
+    const idx = Math.floor(h.shearData.length * 0.65);
+    const lp = h.shearData[idx];
+    if(!lp) return;
+    ctx.save();
+    ctx.fillStyle=h.color; ctx.globalAlpha=.85;
+    ctx.font='8px IBM Plex Mono,monospace'; ctx.textAlign='left'; ctx.textBaseline='bottom';
+    const lx = Math.min(ax.toX(lp.dh), pad.l+ax.pw-50);
+    ctx.fillText(histLabel(h), lx, ax.toY(lp.tau)-2);
+    ctx.restore();
+  });
+
+  if(S.shearData.length<2) return;
+  const sim=S.shearData.map(p=>[p.dh,p.tau]);
+  fillPoly(ctx,sim,ax.toX,ax.toY,colors.c1,0,0.08);
+  polyline(ctx,sim,ax.toX,ax.toY,colors.c1,2.5);
+  drawCurLabel(ctx, ax, pad, sim, colors.c1, false);
+
+  // In adv mode: show σ'_n as a dashed horizontal reference on the τ axis
+  // (σ'_n is not a τ value — we annotate it differently, see drawDuChart)
+  // Nothing extra on this chart: τ measured is τ measured, full stop.
+
+  // Peak dot + label
+  if(S.tauMax){
+    const pk=S.shearData.reduce((a,b)=>b.tau>a.tau?b:a);
+    const x=ax.toX(pk.dh), y=ax.toY(pk.tau);
+    ctx.fillStyle=colors.c1; ctx.beginPath(); ctx.arc(x,y,5,0,Math.PI*2); ctx.fill();
+    ctx.fillStyle=colors.fg; ctx.font='9px IBM Plex Mono,monospace'; ctx.textBaseline='bottom';
+    // Se il massimo cade vicino al bordo destro (terreni senza picco) l'etichetta va a sinistra del punto
+    const pkLbl='τ_max='+pk.tau.toFixed(1);
+    const fitsRight = x + 6 + ctx.measureText(pkLbl).width <= pad.l + ax.pw;
+    ctx.textAlign = fitsRight ? 'left' : 'right';
+    ctx.fillText(pkLbl, fitsRight ? x+6 : x-6, y-4);
+  }
+}
+
+// ── DILATANCY δv vs δh ──
+function drawDilatChart(){
+  const r=setup('cv-dilat'); if(!r) return;
+  const {ctx,w,h}=r;
+  const colors=tc();
+  ctx.fillStyle=colors.bg; ctx.fillRect(0,0,w,h);
+  const pad={t:10,b:34,l:48,r:14};
+
+  // Scala: prova corrente + prove precedenti (le tracce restano visibili anche
+  // durante una nuova consolidazione, quando la prova corrente non ha ancora dati)
+  const allDv = [
+    ...S.shearData.map(p=>p.dv),
+    ...S.history.flatMap(h=>h.shearData.map(p=>p.dv))
+  ];
+  const rng = allDv.length
+    ? Math.ceil(Math.max(Math.max(...allDv.map(v=>Math.abs(v))),0.3)*10+1)/10
+    : 2;
+  const ax=axes(ctx,{w,h,pad,xMin:0,xMax:15,yMin:-rng,yMax:rng,
+    xLabel:'δh (mm)',yLabel:'δv (mm)',nX:5,nY:4,colors,invertY:true});
+
+  // zero line
+  ctx.save(); ctx.strokeStyle=colors.border; ctx.lineWidth=1; ctx.setLineDash([3,3]);
+  ctx.beginPath(); ctx.moveTo(ax.toX(0),ax.toY(0)); ctx.lineTo(ax.toX(15),ax.toY(0)); ctx.stroke();
+  ctx.restore();
+
+  // Curve di dilatanza precedenti (fantasma) con etichetta σ
+  S.history.forEach(h => {
+    if(h.shearData.length < 2) return;
+    const pts = h.shearData.map(p=>[p.dh,p.dv]);
+    polyline(ctx,pts,ax.toX,ax.toY,h.color,1.5,.5,[5,3]);
+    const idx = Math.floor(h.shearData.length * 0.65);
+    const lp = h.shearData[idx];
+    if(!lp) return;
+    ctx.save();
+    ctx.fillStyle=h.color; ctx.globalAlpha=.85;
+    ctx.font='8px IBM Plex Mono,monospace'; ctx.textAlign='left';
+    ctx.textBaseline = lp.dv >= 0 ? 'top' : 'bottom';
+    const lx = Math.min(ax.toX(lp.dh), pad.l+ax.pw-50);
+    const ly = ax.toY(lp.dv) + (lp.dv >= 0 ? 2 : -2);
+    ctx.fillText(histLabel(h), lx, ly);
+    ctx.restore();
+  });
+
+  if(S.shearData.length<2) return;   // prova corrente non ancora iniziata
+  const sim=S.shearData.map(p=>[p.dh,p.dv]);
+  fillPoly(ctx,sim,ax.toX,ax.toY,colors.c2,0,0.09);
+  polyline(ctx,sim,ax.toX,ax.toY,colors.c2,2.5);
+  drawCurLabel(ctx, ax, pad, sim, colors.c2, 'auto');
+
+  // annotation
+  const ex=S.shearData[S.shearData.length-1];
+  // invertY: compressione (dv>0) plotta in basso, dilatanza (dv<0) in alto
+  const lbl = ex.dv>0.01?'↓ compressione':ex.dv<-0.01?'↑ dilatanza':'≈ isocoro';
+  ctx.fillStyle=colors.c2; ctx.font='9px IBM Plex Mono,monospace';
+  ctx.textAlign='right'; ctx.textBaseline=ex.dv>=0?'top':'bottom';
+  ctx.fillText(lbl+' '+Math.abs(ex.dv).toFixed(2)+' mm', ax.toX(14.5), ax.toY(ex.dv)+(ex.dv>=0?3:-3));
+}
+
+// ── DELTA-U vs δh (adv) ──
+function drawDuChart(){
+  const r=setup('cv-du'); if(!r) return;
+  const {ctx,w,h}=r;
+  const colors=tc();
+  ctx.fillStyle=colors.bg; ctx.fillRect(0,0,w,h);
+  const pad={t:8,b:34,l:48,r:14};
+
+  // Scala: prova corrente + prove precedenti
+  const duVals=S.shearData.map(p=>p.du);
+  const allDu=[...duVals, ...S.history.flatMap(hh=>hh.shearData.map(p=>p.du ?? 0))];
+  const duMax=Math.max(...allDu,10);
+  const duMin=Math.min(...allDu,-5);
+  const yMin=Math.floor(duMin/10-1)*10;
+  const yMax=Math.ceil(duMax/10+1)*10;
+  const ax=axes(ctx,{w,h,pad,xMin:0,xMax:15,yMin,yMax,
+    xLabel:'δh (mm)',yLabel:'Δu (kPa)',nX:5,nY:4,colors});
+
+  // zero
+  ctx.save(); ctx.strokeStyle=colors.border; ctx.lineWidth=1; ctx.setLineDash([3,3]);
+  ctx.beginPath(); ctx.moveTo(ax.toX(0),ax.toY(0)); ctx.lineTo(ax.toX(15),ax.toY(0)); ctx.stroke();
+  ctx.restore();
+
+  // Avviso: Δu è una stima, non una misura
+  ctx.save();
+  ctx.fillStyle=colors.cu; ctx.globalAlpha=.55;
+  ctx.font='9px IBM Plex Sans,sans-serif'; ctx.textAlign='right'; ctx.textBaseline='top';
+  ctx.fillText('⚠ stima teorica · non misurabile con scatola di taglio aperta',ax.toX(14.8),pad.t+2);
+  ctx.restore();
+
+  // Curve Δu delle prove precedenti (fantasma) con etichetta
+  S.history.forEach(hh => {
+    if(hh.shearData.length < 2) return;
+    polyline(ctx, hh.shearData.map(p=>[p.dh, p.du ?? 0]), ax.toX, ax.toY, hh.color, 1.5, .5, [5,3]);
+    const lp = hh.shearData[Math.floor(hh.shearData.length*0.65)];
+    if(!lp) return;
+    const du = lp.du ?? 0;
+    ctx.save();
+    ctx.fillStyle=hh.color; ctx.globalAlpha=.85;
+    ctx.font='8px IBM Plex Mono,monospace'; ctx.textAlign='left';
+    ctx.textBaseline = du >= 0 ? 'bottom' : 'top';
+    ctx.fillText(histLabel(hh), Math.min(ax.toX(lp.dh), pad.l+ax.pw-50), ax.toY(du) + (du >= 0 ? -2 : 2));
+    ctx.restore();
+  });
+
+  if(S.shearData.length<2) return;   // prova corrente non ancora iniziata
+
+  // Peak Δu line
+  const duPeak=Math.max(...duVals);
+  if(duPeak>0.1){
+    ctx.save(); ctx.strokeStyle=colors.cu; ctx.lineWidth=1; ctx.setLineDash([5,4]); ctx.globalAlpha=.5;
+    ctx.beginPath(); ctx.moveTo(ax.toX(0),ax.toY(duPeak)); ctx.lineTo(ax.toX(15),ax.toY(duPeak)); ctx.stroke();
+    ctx.restore();
+    ctx.fillStyle=colors.cu; ctx.font='9px IBM Plex Mono,monospace'; ctx.textAlign='left'; ctx.textBaseline='bottom';
+    ctx.fillText('Δu_max='+duPeak.toFixed(1)+' kPa',ax.toX(0.5),ax.toY(duPeak)-2);
+  }
+
+  const sim=S.shearData.map(p=>[p.dh,p.du]);
+  fillPoly(ctx,sim,ax.toX,ax.toY,colors.cu,0,0.1);
+  polyline(ctx,sim,ax.toX,ax.toY,colors.cu,2.5);
+  drawCurLabel(ctx, ax, pad, sim, colors.cu, false);
+}
+
+// ── MOHR-COULOMB ──
+function drawMohrChart(){
+  const r=setup('cv-mohr'); if(!r) return;
+  const {ctx,w,h}=r;
+  const colors=tc();
+  ctx.fillStyle=colors.bg; ctx.fillRect(0,0,w,h);
+  const pad={t:10,b:34,l:48,r:14};
+
+  // Scala dinamica: copre i punti esistenti + margine 30%,
+  // con un minimo basato sul σ_n corrente
+  let sigMax, tauMax;
+  if(S.mohrPts.length===0){
+    // Nessun punto ancora: scala sul σ_n attuale
+    const s=S.sigma;
+    const soil=S.soil;
+    const tEst=s*Math.tan(soil.phi*Math.PI/180)+soil.c;
+    sigMax = Math.ceil(s*1.5/50)*50;
+    tauMax = Math.ceil(tEst*1.6/50)*50;
+  } else {
+    const allSigma = S.mohrPts.flatMap(p=>{
+      const arr=[p.sigma];
+      if(p.sigmaEffPk!=null) arr.push(p.sigmaEffPk);
+      return arr;
+    });
+    const allTau = S.mohrPts.flatMap(p=>[p.tau_pk, p.tau_rs]);
+    const sMax=Math.max(...allSigma);
+    const tMax=Math.max(...allTau);
+    sigMax = Math.ceil(sMax*1.35/25)*25;
+    tauMax = Math.ceil(tMax*1.4/25)*25;
+    // Rispetta proporzione τ/σ per non distorcere l'angolo visivo
+    const ratio=tauMax/sigMax;
+    if(ratio>0.95) tauMax=Math.ceil(sigMax*0.9/25)*25;
+  }
+  const nDiv = sigMax<=200?4: sigMax<=400?4:5;
+  const ax=axes(ctx,{w,h,pad,xMin:0,xMax:sigMax,yMin:0,yMax:tauMax,
+    xLabel:'σ_n (kPa)',yLabel:'τ_f (kPa)',nX:nDiv,nY:nDiv,colors});
+
+  // envelope: disegna la retta, restituisce {m, b, phi, color, dash, label}
+  function envelope(pts, yKey, xKey, color, dash){
+    if(pts.length<2) return null;
+    const n=pts.length;
+    let sx=0,sy=0,sxx=0,sxy=0;
+    pts.forEach(p=>{
+      const x=p[xKey], y=p[yKey];
+      sx+=x; sy+=y; sxx+=x*x; sxy+=x*y;
+    });
+    const m=(n*sxy-sx*sy)/(n*sxx-sx*sx);
+    const b=Math.max(0,(sy-m*sx)/n);
+    const phi=Math.atan(m)*180/Math.PI;
+    ctx.save(); ctx.strokeStyle=color; ctx.lineWidth=2; ctx.setLineDash(dash||[]);
+    ctx.beginPath(); ctx.moveTo(ax.toX(0),ax.toY(b)); ctx.lineTo(ax.toX(sigMax),ax.toY(b+m*sigMax)); ctx.stroke();
+    ctx.restore();
+    return {m, b, phi, color};
+  }
+
+  // Retta nota (non da regressione): τ = b + m·σ
+  function refLine(m, b, color, dash){
+    ctx.save(); ctx.strokeStyle=color; ctx.lineWidth=1.5; ctx.setLineDash(dash); ctx.globalAlpha=.55;
+    ctx.beginPath(); ctx.moveTo(ax.toX(0),ax.toY(b)); ctx.lineTo(ax.toX(sigMax),ax.toY(b+m*sigMax)); ctx.stroke();
+    ctx.restore();
+    return {m, b, phi:Math.atan(m)*180/Math.PI, color, dash};
+  }
+
+  const envResults = [];
+  if(isVelocityStudy()){
+    // ── Studio velocità: nessuna regressione su punti alla stessa σ_n.
+    //    Si traccia l'inviluppo efficace "vero" del terreno come riferimento teorico:
+    //    i punti efficaci (σ−Δu, τ_f) vi cadono sopra, quelli totali (σ, τ_f) no.
+    const soil=S.soil, tanR=Math.tan(soil.phi_res*Math.PI/180), k=stateOf(soil, S.sigma, S.ocr, S.e0).pr;
+    envResults.push({...refLine(k*tanR, k*soil.c_res, colors.c4pk, [2,3]), label:"Rif. eff. picco"});
+    if(k!==1) envResults.push({...refLine(tanR, soil.c_res, colors.c4rs, [7,5]), label:"Rif. eff. CS"});
+  } else {
+    // ── Calcola gli inviluppi (senza etichette sulla retta) ──
+    if(new Set(S.mohrPts.map(q => q.sigma)).size >= 3){   // servono ≥ 3 valori distinti di σ_n
+      const rCV = envelope(S.mohrPts,'tau_rs','sigma',colors.c4rs,[7,5]);
+      if(rCV) envResults.push({...rCV, dash:[7,5], label:'Vol. costante (CS)'});
+      const pkFit = peakEnvelopeFit(S.mohrPts);
+      if(pkFit && pkFit.type==='bilinear'){
+        // Inviluppo dei picchi bilineare: OC da 0 a σ*, NC da σ* in poi
+        const {oc, nc, sx} = pkFit;
+        const seg = (ln, x0, x1) => {
+          ctx.save(); ctx.strokeStyle=colors.c4pk; ctx.lineWidth=2;
+          ctx.beginPath(); ctx.moveTo(ax.toX(x0),ax.toY(ln.b+ln.m*x0)); ctx.lineTo(ax.toX(x1),ax.toY(ln.b+ln.m*x1)); ctx.stroke();
+          ctx.restore();
+        };
+        const xj = Math.min(sx, sigMax);
+        seg(oc, 0, xj);
+        if(sx < sigMax) seg(nc, xj, sigMax);
+        // prolungamenti tratteggiati leggeri (per mostrare dove i due tratti divergono)
+        ctx.save(); ctx.strokeStyle=colors.c4pk; ctx.lineWidth=1; ctx.globalAlpha=.3; ctx.setLineDash([3,4]);
+        ctx.beginPath(); ctx.moveTo(ax.toX(xj),ax.toY(oc.b+oc.m*xj)); ctx.lineTo(ax.toX(sigMax),ax.toY(oc.b+oc.m*sigMax)); ctx.stroke();
+        ctx.beginPath(); ctx.moveTo(ax.toX(0),ax.toY(nc.b)); ctx.lineTo(ax.toX(xj),ax.toY(nc.b+nc.m*xj)); ctx.stroke();
+        ctx.restore();
+        // punto di raccordo ≈ σ'_p
+        if(sx < sigMax){
+          const yj = oc.b + oc.m*sx;
+          ctx.save(); ctx.strokeStyle=colors.fgMuted; ctx.lineWidth=1; ctx.setLineDash([2,3]);
+          ctx.beginPath(); ctx.moveTo(ax.toX(sx),ax.toY(yj)); ctx.lineTo(ax.toX(sx),ax.toY(0)); ctx.stroke();
+          ctx.restore();
+          ctx.fillStyle=colors.c4pk; ctx.beginPath(); ctx.arc(ax.toX(sx),ax.toY(yj),3.5,0,Math.PI*2); ctx.fill();
+          ctx.fillStyle=colors.fgSec; ctx.font='9px IBM Plex Mono,monospace';
+          ctx.textAlign='center'; ctx.textBaseline='bottom';
+          ctx.fillText(`σ* ≈ ${sx.toFixed(0)} (≈ σ'_p)`, ax.toX(sx), ax.toY(0)-3);
+        }
+        envResults.push({...oc, color:colors.c4pk, label:'Picco OC'});
+        envResults.push({...nc, color:colors.c4pk, label:'Picco NC'});
+      } else if(pkFit){
+        const rPk = envelope(S.mohrPts,'tau_pk','sigma',colors.c4pk,[]);
+        if(rPk) envResults.push({...rPk, label:'Picco'});
+      }
+    }
+    // ── Inviluppo efficace stimato (solo adv, solo se Δu ≠ 0) ──
+    const advPts = S.mode==='adv'
+      ? S.mohrPts.filter(p=>p.sigmaEffPk!=null && Math.abs(p.sigmaEffPk-p.sigma)>0.5)
+      : [];
+    if(advPts.length>=3){
+      const rEff = envelope(advPts,'tau_pk','sigmaEffPk',colors.cu,[4,3]);
+      if(rEff) envResults.push({...rEff, dash:[4,3], label:'Picco efficace (stim.)'});
+    }
+  }
+
+  // ── Legenda in alto a sinistra: inviluppi (c, φ) + prove (solo studio velocità) ──
+  const legRows = envResults.map(e => ({
+    swatch:'line', color:e.color, dash:e.dash||[], label:e.label,
+    value:`c=${e.b.toFixed(0)}  φ=${e.phi.toFixed(1)}°`
+  }));
+  if(isVelocityStudy()){
+    S.mohrPts.forEach((pt,i) => legRows.push({
+      swatch:'num', color:colors.c4pk, num:i+1,
+      label:`v=${fmtV(pt.vrate??0)}`,
+      value:`U_f=${pt.drainPct}%  Δu=${(pt.duPk??0).toFixed(1)}  τ_f=${pt.tau_pk.toFixed(1)}`
+    }));
+  }
+  if(legRows.length > 0){
+    const lx0 = pad.l + 8;
+    let ly = pad.t + 8;
+    const lineH = 15;
+    ctx.font = 'bold 9px IBM Plex Mono,monospace';
+    const labW = Math.max(...legRows.map(r => ctx.measureText(r.label).width));
+    ctx.font = '9px IBM Plex Mono,monospace';
+    const valW = Math.max(...legRows.map(r => ctx.measureText(r.value).width));
+    const valX = lx0 + 22 + labW + 12;
+    const legW = Math.min(valX + valW + 8 - (lx0-4), ax.pw - 8);
+    const legH = legRows.length * lineH + 8;
+    ctx.save();
+    ctx.fillStyle = colors.bg; ctx.globalAlpha = 0.88;
+    ctx.beginPath(); ctx.roundRect(lx0-4, ly-4, legW, legH, 4); ctx.fill();
+    ctx.strokeStyle = colors.border; ctx.lineWidth = 0.8; ctx.globalAlpha = 0.7;
+    ctx.stroke();
+    ctx.restore();
+    legRows.forEach(r => {
+      const yc = ly + 4;
+      if(r.swatch==='line'){
+        ctx.save();
+        ctx.strokeStyle = r.color; ctx.lineWidth = 2; ctx.setLineDash(r.dash);
+        ctx.beginPath(); ctx.moveTo(lx0, yc); ctx.lineTo(lx0+16, yc); ctx.stroke();
+        ctx.restore();
+      } else {
+        ctx.fillStyle = r.color; ctx.font = 'bold 9px IBM Plex Mono,monospace';
+        ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+        ctx.fillText('#'+r.num, lx0+8, yc);
+      }
+      ctx.textAlign = 'left'; ctx.textBaseline = 'middle';
+      ctx.font = 'bold 9px IBM Plex Mono,monospace'; ctx.fillStyle = r.color;
+      ctx.fillText(r.label, lx0+22, yc);
+      ctx.font = '9px IBM Plex Mono,monospace'; ctx.fillStyle = colors.fg;
+      ctx.fillText(r.value, valX, yc);
+      ly += lineH;
+    });
+  }
+
+  // ── Punti prova ──
+  S.mohrPts.forEach((pt,i)=>{
+    // Punto totale picco
+    const xp=ax.toX(pt.sigma), yp=ax.toY(pt.tau_pk);
+    ctx.strokeStyle=colors.c4pk; ctx.lineWidth=2;
+    ctx.beginPath(); ctx.arc(xp,yp,6,0,Math.PI*2); ctx.stroke();
+    ctx.fillStyle=colors.bg; ctx.beginPath(); ctx.arc(xp,yp,5,0,Math.PI*2); ctx.fill();
+    ctx.fillStyle=colors.fg; ctx.font='9px IBM Plex Mono,monospace';
+    if(isVelocityStudy()){
+      // Solo il numero della prova (dettagli in legenda), sfalsato per evitare sovrapposizioni,
+      // sul lato opposto alla freccia Δu
+      const effLeft = (pt.duPk ?? 0) >= 0;
+      const off = 10 + (i % 3) * 16;
+      ctx.font='bold 9px IBM Plex Mono,monospace'; ctx.fillStyle=colors.c4pk;
+      ctx.textAlign = effLeft ? 'left' : 'right'; ctx.textBaseline='middle';
+      ctx.fillText('#'+(i+1), xp + (effLeft ? off : -off), yp);
+    } else {
+      ctx.textAlign='center'; ctx.textBaseline='bottom';
+      ctx.fillText('('+pt.sigma+', '+pt.tau_pk.toFixed(0)+')',xp,yp-9);
+    }
+    // Punto totale residuo
+    const xr=ax.toX(pt.sigma), yr=ax.toY(pt.tau_rs);
+    ctx.strokeStyle=colors.c4rs; ctx.lineWidth=2;
+    ctx.beginPath(); ctx.arc(xr,yr,5,0,Math.PI*2); ctx.stroke();
+    ctx.fillStyle=colors.bg; ctx.beginPath(); ctx.arc(xr,yr,4,0,Math.PI*2); ctx.fill();
+    // Valore τ_cv sotto il punto (solo in tradizionale: in avanzata quello spazio serve a Δu)
+    if(S.mode!=='adv'){
+      ctx.fillStyle=colors.fg; ctx.textAlign='center'; ctx.textBaseline='top';
+      ctx.fillText(pt.tau_rs.toFixed(0),xr,yr+9);
+    }
+    // Collegamento verticale picco-residuo (stessa σ_n)
+    ctx.save(); ctx.strokeStyle=colors.fg; ctx.lineWidth=1; ctx.globalAlpha=.2;
+    ctx.setLineDash([3,3]);
+    ctx.beginPath(); ctx.moveTo(xp,yp); ctx.lineTo(xr,yr); ctx.stroke();
+    ctx.restore();
+
+    // ── Punto efficace al picco (adv) ──
+    if(S.mode==='adv' && pt.sigmaEffPk!=null && Math.abs(pt.sigmaEffPk-pt.sigma)>0.5){
+      const xpe=ax.toX(pt.sigmaEffPk), ype=ax.toY(pt.tau_pk);
+      // Freccia da punto totale a punto efficace (stessa τ, σ si sposta)
+      ctx.save();
+      ctx.strokeStyle=colors.cu; ctx.lineWidth=1.5; ctx.globalAlpha=.8;
+      ctx.beginPath(); ctx.moveTo(xp,yp); ctx.lineTo(xpe,ype); ctx.stroke();
+      // Punta freccia
+      const dx=xpe-xp, len=Math.sqrt(dx*dx);
+      if(len>4){
+        const ux=dx/len;
+        ctx.fillStyle=colors.cu;
+        ctx.beginPath();
+        ctx.moveTo(xpe,ype);
+        ctx.lineTo(xpe-ux*5+2,ype-3);
+        ctx.lineTo(xpe-ux*5-2,ype+3);
+        ctx.closePath(); ctx.fill();
+      }
+      ctx.restore();
+      // Punto efficace (diamante)
+      ctx.save();
+      ctx.strokeStyle=colors.cu; ctx.lineWidth=1.5; ctx.fillStyle=colors.bg;
+      ctx.beginPath();
+      ctx.moveTo(xpe,ype-5); ctx.lineTo(xpe+4,ype);
+      ctx.lineTo(xpe,ype+5); ctx.lineTo(xpe-4,ype);
+      ctx.closePath(); ctx.stroke(); ctx.fill();
+      ctx.restore();
+      // Label Δu (nello studio velocità il valore è in legenda)
+      if(!isVelocityStudy()){
+        // etichetta oltre il rombo, sul lato opposto al punto totale
+        const du_shown=(pt.sigma-pt.sigmaEffPk).toFixed(0);
+        const left = xpe < xp;
+        ctx.fillStyle=colors.cu; ctx.font='8px IBM Plex Mono,monospace';
+        ctx.textAlign = left ? 'right' : 'left'; ctx.textBaseline='middle';
+        ctx.fillText('Δu='+du_shown, xpe + (left ? -8 : 8), ype);
+      }
+    }
+  });
+
+  if(S.mohrPts.length===0){
+    ctx.fillStyle=colors.fgMuted; ctx.font='11px IBM Plex Sans,sans-serif';
+    ctx.textAlign='center'; ctx.textBaseline='middle';
+    ctx.fillText(isVelocityStudy()
+      ? 'Esegui più prove alla stessa σ_n variando v'
+      : 'Esegui ≥3 prove con diversi σ_n', pad.l+ax.pw/2, pad.t+ax.ph*0.6);
+  }
+}
+
+// ── ⑥ CERCHI DI MOHR E ROTAZIONE DELLE TENSIONI PRINCIPALI (solo adv) ──
+// Ipotesi (σ'_h non è misurata nella scatola):
+//  • inizio taglio: σ'_h = K₀·σ'_v, K₀ = 1 − sinφ' (Jaky) → σ₁ verticale
+//  • rottura: piano orizzontale = piano di rottura → cerchio tangente all'inviluppo
+//    nel punto (σ'_v, τ_f): centro = σ'_v + τ_f·tanφ'  ⇒  σ'_h,f = σ'_v + 2·τ·tanφ'
+//  • in mezzo: σ'_h varia con il grado di mobilitazione ρ = τ/(c' + σ'_v·tanφ')
+function circState(sv, tau){
+  const soil=S.soil;
+  const prs = stateOf(soil, S.sigma, S.ocr, S.e0).pr;
+  const m  = prs*Math.tan(soil.phi_res*Math.PI/180);  // tanφ' di picco
+  const c  = prs*soil.c_res;
+  // K₀ con la storia tensionale (Mayne & Kulhawy, 1982): K₀ = (1 − sinφ')·OCR^sinφ'
+  const sphi = Math.sin(soil.phi_res*Math.PI/180);
+  const K0 = Math.min(2.5, (1 - sphi) * Math.pow(soil.ocr ?? 1, sphi));
+  const strength = c + sv*m;
+  const rho = strength>0 ? Math.min(1, Math.max(0, tau/strength)) : 0;
+  const sh0 = K0*sv, shf = sv + 2*tau*m;
+  const sh  = sh0 + (shf - sh0)*rho;
+  const ctr = (sv+sh)/2, R = Math.hypot((sv-sh)/2, tau);
+  return {sv, sh, tau, ctr, R, s1:ctr+R, s3:ctr-R, m, c};
+}
+
+function drawCircChart(){
+  const r=setup('cv-circ'); if(!r) return;
+  const {ctx,w,h}=r;
+  const colors=tc();
+  ctx.fillStyle=colors.bg; ctx.fillRect(0,0,w,h);
+  const pad={t:10,b:30,l:48,r:12};
+  const pw=w-pad.l-pad.r, ph=h-pad.t-pad.b;
+  if(pw<40||ph<40) return;
+
+  // Stati da rappresentare
+  const data=S.shearData;
+  const st0 = circState(S.sigma, 0);                        // inizio taglio
+  let stPk=null, stCur=null;
+  if(data.length>1){
+    const pk = data.reduce((a,b)=>b.tau>a.tau?b:a);
+    stPk  = circState(pk.sigmaNEff, pk.tau);
+    const last = data[data.length-1];
+    stCur = circState(last.sigmaNEff, last.tau);
+  }
+  const states=[st0, stPk, stCur].filter(Boolean);
+
+  // Scala isotropa: 1 kPa ha la stessa lunghezza sui due assi (i cerchi restano cerchi)
+  const sMax = Math.max(...states.map(s=>s.s1))*1.12;
+  const tMax = Math.max(...states.map(s=>s.R), S.sigma*0.25)*1.25;
+  const k = Math.max(sMax/pw, 2*tMax/ph);                   // kPa per pixel
+  const xMax = pw*k, yMax = ph*k/2;
+  const ax=axes(ctx,{w,h,pad,xMin:0,xMax,yMin:-yMax,yMax,
+    xLabel:"σ' (kPa)",yLabel:'τ (kPa)',nX:4,nY:4,colors});
+
+  // Asse σ (τ = 0)
+  ctx.save(); ctx.strokeStyle=colors.fgMuted; ctx.lineWidth=1; ctx.globalAlpha=.6;
+  ctx.beginPath(); ctx.moveTo(ax.toX(0),ax.toY(0)); ctx.lineTo(ax.toX(xMax),ax.toY(0)); ctx.stroke();
+  ctx.restore();
+
+  // Inviluppo efficace di picco ±(c' + σ'·tanφ')
+  const {m, c} = st0;
+  ctx.save(); ctx.strokeStyle=colors.c4pk; ctx.lineWidth=1.2; ctx.setLineDash([3,3]); ctx.globalAlpha=.5;
+  [1,-1].forEach(sg=>{
+    ctx.beginPath(); ctx.moveTo(ax.toX(0),ax.toY(sg*c)); ctx.lineTo(ax.toX(xMax),ax.toY(sg*(c+m*xMax))); ctx.stroke();
+  });
+  ctx.restore();
+
+  const circle=(s, color, lw, alpha, dash)=>{
+    ctx.save(); ctx.strokeStyle=color; ctx.lineWidth=lw; ctx.globalAlpha=alpha; ctx.setLineDash(dash||[]);
+    ctx.beginPath(); ctx.arc(ax.toX(s.ctr), ax.toY(0), Math.max(s.R/k,0.5), 0, Math.PI*2); ctx.stroke();
+    ctx.restore();
+  };
+  circle(st0, colors.fgMuted, 1.2, .8, [4,3]);
+  if(stPk && stCur && Math.abs(stPk.tau-stCur.tau)>0.5) circle(stPk, colors.c4pk, 1.5, .5);
+  const s = stCur || st0;
+  circle(s, colors.accent2, 2.2, 1);
+
+  // Punti: O = piano orizzontale (σ'_v, τ), V = piano verticale (σ'_h, −τ), P = polo (σ'_h, τ)
+  const dot=(x,y,col,lab,dx,dy)=>{
+    const X=ax.toX(x), Y=ax.toY(y);
+    ctx.fillStyle=col; ctx.beginPath(); ctx.arc(X,Y,3.5,0,Math.PI*2); ctx.fill();
+    ctx.font='bold 9px IBM Plex Mono,monospace'; ctx.textAlign='center'; ctx.textBaseline='middle';
+    ctx.fillText(lab, X+dx, Y+dy);
+  };
+  const P = {x:s.sh, y:s.tau};
+  // Traccia del piano su cui agisce σ₁: dal polo al punto (σ'₁, 0)
+  ctx.save(); ctx.strokeStyle=colors.warn; ctx.lineWidth=1.3; ctx.setLineDash([5,3]);
+  ctx.beginPath(); ctx.moveTo(ax.toX(P.x),ax.toY(P.y)); ctx.lineTo(ax.toX(s.s1),ax.toY(0)); ctx.stroke();
+  ctx.restore();
+  dot(s.sv,  s.tau, colors.accent2, 'O', 0, -10);
+  dot(s.sh, -s.tau, colors.accent2, 'V', 0,  10);
+  dot(P.x,   P.y,   colors.warn,    'P', -9, -8);
+  ctx.fillStyle=colors.fg; ctx.font='9px IBM Plex Mono,monospace'; ctx.textAlign='center'; ctx.textBaseline='top';
+  ctx.fillText("σ'₁", ax.toX(s.s1), ax.toY(0)+4);
+  ctx.fillText("σ'₃", ax.toX(s.s3), ax.toY(0)+4);
+
+  // Orientazione: il piano di σ₁ è parallelo a P→(σ₁,0); σ₁ è normale a quel piano.
+  // Con τ = 0 il piano è orizzontale e σ₁ è verticale (θ = 0).
+  const alpha = Math.atan2(0 - s.tau, s.s1 - s.sh);      // inclinazione del piano (y verso l'alto)
+  const thetaDeg = Math.abs(alpha*180/Math.PI);
+
+  // Elemento di terreno con direzione di σ₁ (riquadro in alto a destra)
+  const bx = pad.l+pw-58, by = pad.t+56, half = 16;
+  ctx.save();
+  ctx.fillStyle=colors.bg; ctx.globalAlpha=.92;
+  ctx.beginPath(); ctx.roundRect(bx-54, by-52, 108, 124, 4); ctx.fill();
+  ctx.globalAlpha=1; ctx.strokeStyle=colors.border; ctx.lineWidth=.8; ctx.stroke();
+  // elemento (facce orizzontali/verticali, come nella scatola)
+  ctx.strokeStyle=colors.fg; ctx.lineWidth=1.2;
+  ctx.strokeRect(bx-half, by-half, 2*half, 2*half);
+  // traccia del piano di σ₁ (sottile) e frecce σ₁ (normale al piano) e σ₃
+  const ux = Math.cos(alpha), uy = -Math.sin(alpha);        // direzione del piano (canvas: y in basso)
+  const nx = -uy, ny = ux;                                   // normale = direzione σ₁
+  const arrow=(x0,y0,dx,dy,len,col,lw)=>{
+    const x1=x0+dx*len, y1=y0+dy*len;
+    ctx.strokeStyle=col; ctx.fillStyle=col; ctx.lineWidth=lw;
+    ctx.beginPath(); ctx.moveTo(x0,y0); ctx.lineTo(x1,y1); ctx.stroke();
+    const a=Math.atan2(y1-y0,x1-x0);
+    ctx.beginPath(); ctx.moveTo(x1,y1);
+    ctx.lineTo(x1-6*Math.cos(a-0.4), y1-6*Math.sin(a-0.4));
+    ctx.lineTo(x1-6*Math.cos(a+0.4), y1-6*Math.sin(a+0.4)); ctx.closePath(); ctx.fill();
+  };
+  // Lunghezze delle frecce proporzionali a σ'₁ e σ'₃
+  const r1 = 20, r3 = 20*Math.max(0.2, s.s3/Math.max(s.s1,1e-6));
+  // riferimento verticale tratteggiato (σ₁ a inizio taglio)
+  ctx.save(); ctx.strokeStyle=colors.fgMuted; ctx.lineWidth=1; ctx.setLineDash([2,2]);
+  ctx.beginPath(); ctx.moveTo(bx, by-half-24); ctx.lineTo(bx, by+half+24); ctx.stroke();
+  ctx.restore();
+  // σ₁: frecce di compressione verso l'elemento, sui due lati
+  arrow(bx+nx*(half+r1+2), by+ny*(half+r1+2), -nx, -ny, r1, colors.accent2, 2.2);
+  arrow(bx-nx*(half+r1+2), by-ny*(half+r1+2),  nx,  ny, r1, colors.accent2, 2.2);
+  // σ₃: perpendicolare
+  arrow(bx+ux*(half+r3+2), by+uy*(half+r3+2), -ux, -uy, r3, colors.fgMuted, 1.4);
+  arrow(bx-ux*(half+r3+2), by-uy*(half+r3+2),  ux,  uy, r3, colors.fgMuted, 1.4);
+  ctx.fillStyle=colors.fg; ctx.font='bold 9px IBM Plex Mono,monospace';
+  ctx.textAlign='center'; ctx.textBaseline='top';
+  ctx.fillText(`θ = ${thetaDeg.toFixed(0)}°`, bx, by+half+30);
+  ctx.font='8px IBM Plex Mono,monospace'; ctx.fillStyle=colors.fgMuted;
+  ctx.fillText('σ₁ dalla verticale', bx, by+half+41);
+  ctx.restore();
+
+  // Riepilogo in alto a sinistra
+  ctx.fillStyle=colors.fgSec; ctx.font='9px IBM Plex Mono,monospace';
+  ctx.textAlign='left'; ctx.textBaseline='top';
+  // Riepilogo in basso a sinistra (in alto coprirebbe il punto O)
+  ctx.textBaseline='bottom';
+  ctx.fillText(`K₀ = ${(st0.sh/st0.sv).toFixed(2)}   σ'_h/σ'_v = ${(s.sh/Math.max(s.sv,1e-6)).toFixed(2)}`, pad.l+6, pad.t+ph-4);
+  if(!data.length){
+    ctx.fillStyle=colors.fgMuted;
+    ctx.fillText('Stato dopo la consolidazione: σ₁ verticale', pad.l+6, pad.t+ph-17);
+  }
+}
+
+function redrawAll(){
+  drawConsolChart(); drawShearChart(); drawDilatChart(); drawMohrChart();
+  if(S.mode==='adv') { drawDuChart(); drawCircChart(); }
+}
+
+// ════════════════════════════════════════════════════════
+// RESIZE
+// ════════════════════════════════════════════════════════
+const ro=new ResizeObserver(()=>{ redrawAll(); if(zoomState.open) drawZoom(); });
+document.querySelectorAll('.chart-wrap').forEach(el=>ro.observe(el));
+
+// ════════════════════════════════════════════════════════
+// ZOOM MODAL
+// ════════════════════════════════════════════════════════
+const CHART_META = {
+  'cv-consol': { title:'① Cedimento di consolidazione — s (mm) vs log t (min)', fn: drawConsolChart },
+  'cv-shear':  { title:'② Tensione tangenziale vs spostamento — τ (kPa) vs δh (mm)', fn: drawShearChart },
+  'cv-dilat':  { title:'③ Spostamento verticale — δv (mm) vs δh (mm)', fn: drawDilatChart },
+  'cv-mohr':   { title:'④ Piano di rottura — Inviluppo Mohr-Coulomb', fn: drawMohrChart },
+  'cv-du':     { title:'⑤ Pressioni neutre stimate — Δu (kPa) vs δh (mm)', fn: drawDuChart },
+  'cv-circ':   { title:'⑥ Cerchi di Mohr (σ\') e rotazione delle tensioni principali', fn: drawCircChart },
+};
+const zoomState = { open:false, canvasId:null };
+
+function openZoom(canvasId) {
+  const meta = CHART_META[canvasId];
+  if(!meta) return;
+  zoomState.open = true;
+  zoomState.canvasId = canvasId;
+  document.getElementById('zoom-title').textContent = meta.title;
+  document.getElementById('zoom-modal').classList.add('open');
+  // Replace the draw target temporarily
+  drawZoom();
+}
+
+function drawZoom() {
+  if(!zoomState.open) return;
+  const meta = CHART_META[zoomState.canvasId];
+  if(!meta) return;
+  // Redirect the setup() calls to the zoom canvas
+  const origSetup = window._origSetup || setup;
+  const zCanvas = document.getElementById('zoom-canvas');
+  const body   = document.getElementById('zoom-body');
+  const dpr    = window.devicePixelRatio || 1;
+  const w = body.clientWidth - 24;
+  const h = body.clientHeight - 24;
+  if(w<2||h<2) return;
+  zCanvas.width  = w * dpr;
+  zCanvas.height = h * dpr;
+  // Vero zoom: il grafico viene impaginato su una tela "logica" più piccola
+  // (w/zf × h/zf) e poi scalato di zf, così testi, numeri, linee e marcatori
+  // crescono tutti nella stessa proporzione.
+  const zf = Math.min(1.9, Math.max(1.25, w / 560));
+  const lw = w / zf, lh = h / zf;
+  // Monkey-patch setup() just for this call
+  const _setup = setup;
+  window.setup = function(id) {
+    // Always redirect to zoom canvas
+    const ctx = zCanvas.getContext('2d');
+    ctx.setTransform(1,0,0,1,0,0);
+    ctx.scale(dpr*zf, dpr*zf);
+    return { ctx, w:lw, h:lh };
+  };
+  meta.fn();
+  window.setup = _setup;
+}
+
+function closeZoom() {
+  zoomState.open = false;
+  zoomState.canvasId = null;
+  document.getElementById('zoom-modal').classList.remove('open');
+}
+
+function handleZoomClick(e) {
+  // Close on click outside the inner panel
+  if(e.target === document.getElementById('zoom-modal')) closeZoom();
+}
+
+// Double-click on any chart-wrap opens the zoom
+document.querySelectorAll('.chart-wrap').forEach(wrap => {
+  wrap.addEventListener('dblclick', () => {
+    const canvas = wrap.querySelector('canvas');
+    if(canvas && CHART_META[canvas.id]) openZoom(canvas.id);
+  });
+});
+
+// Double-click on the schematic SVG opens it in a modal
+document.getElementById('shear-box-svg').addEventListener('dblclick', () => {
+  openSchematicZoom();
+});
+
+function openSchematicZoom() {
+  // Reuse the zoom modal but inject the SVG clone
+  const modal = document.getElementById('zoom-modal');
+  const body  = document.getElementById('zoom-body');
+  const title = document.getElementById('zoom-title');
+  title.textContent = 'Schema apparecchiatura — Shearmatic (Controls / Wykeham Farrance)';
+  // Replace canvas with an SVG clone
+  body.innerHTML = '';
+  const origSvg = document.getElementById('shear-box-svg');
+  const clone = origSvg.cloneNode(true);
+  clone.removeAttribute('id');
+  clone.style.cssText = 'width:100%;height:100%;display:block;cursor:zoom-out';
+  clone.setAttribute('preserveAspectRatio','xMidYMid meet');
+  body.appendChild(clone);
+  modal.classList.add('open');
+  modal._schematic = true;  // flag to restore canvas on close
+}
+
+// Patch closeZoom to restore canvas when closing schematic
+const _origCloseZoom = closeZoom;
+closeZoom = function() {
+  const modal = document.getElementById('zoom-modal');
+  if(modal._schematic) {
+    modal._schematic = false;
+    // Restore the zoom body to its canvas
+    const body = document.getElementById('zoom-body');
+    body.innerHTML = '<canvas id="zoom-canvas"></canvas>';
+  }
+  modal.classList.remove('open');
+  zoomState.open = false;
+  zoomState.canvasId = null;
+};
+
+// Durante la simulazione la finestra ingrandita segue l'animazione
+setInterval(() => {
+  const modal = document.getElementById('zoom-modal');
+  if(!S.running || !modal.classList.contains('open')) return;
+  if(modal._schematic){
+    const body = document.getElementById('zoom-body');
+    const clone = document.getElementById('shear-box-svg').cloneNode(true);
+    clone.removeAttribute('id');
+    clone.style.cssText = 'width:100%;height:100%;display:block;cursor:zoom-out';
+    clone.setAttribute('preserveAspectRatio','xMidYMid meet');
+    body.replaceChildren(clone);
+  } else {
+    drawZoom();
+  }
+}, 120);
+
+// Double-click on zoom modal closes it
+document.getElementById('zoom-modal').addEventListener('dblclick', e => {
+  if(e.target !== document.getElementById('zoom-inner') &&
+     !document.getElementById('zoom-inner').contains(e.target)) return;
+  closeZoom();
+});
+
+document.addEventListener('keydown', e => { if(e.key==='Escape') closeZoom(); });
+
+// ════════════════════════════════════════════════════════
+// INIT
+// ════════════════════════════════════════════════════════
+setSoil('dense_sand');  // chiama già updateRefTables internamente
+updateSpeedInfo();
+updateDrainInfo();
+updateSchematic();
+redrawAll();
+</script>
+</body>
+</html>
+
+</body></html>

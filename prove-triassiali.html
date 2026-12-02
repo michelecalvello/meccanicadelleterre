@@ -1,0 +1,3231 @@
+<!doctype html><html><head><meta charset=utf8><meta name=viewport content="width=device-width,initial-scale=1,viewport-fit=cover"><style>:root{color-scheme:light;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}html{scroll-padding-top:env(safe-area-inset-top,0px)}body{margin:0;padding:0;font:14px -apple-system,BlinkMacSystemFont,sans-serif;background:#fff;color:#000}img{max-width:100%}[hidden]:not([hidden=until-found i]){display:none!important}</style></head><body>
+<!DOCTYPE html>
+<html lang="it">
+<head>
+<meta charset="UTF-8">
+<title>Prove Triassiali – Simulatore</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500&family=IBM+Plex+Sans:ital,wght@0,400;0,500;0,600;1,400&display=swap">
+<style>
+/* ===== DESIGN TOKENS =====
+   Layout: header | sidebar-left(238px) | chart-area-right
+   chart-area: [p'–q | e–lnp'] left col | [q–εa | εv/Δu–εa] right col
+*/
+:root {
+  --bg:        #F5F4F0;
+  --bg-panel:  #FFFFFF;
+  --bg-ctrl:   #EDEBE6;
+  --bg-active: #E3EEF5;
+  --fg:        #18171A;
+  --fg-sec:    #56535E;
+  --fg-muted:  #9893A0;
+  --border:    #DDDAD4;
+  --accent:    #2460A7;
+  --accent2:   #7040A0;
+  --c1:        #2460A7;   /* CD drenato */
+  --c2:        #B84C10;   /* εv / deformazione volumetrica */
+  --c3:        #1E7A52;   /* consolidazione / NCL / CSL */
+  --c4-pk:     #2460A7;   /* CD picco */
+  --c4-rs:     #9B3060;   /* CU non drenato */
+  --cu:        #B07010;   /* pressioni neutre Δu */
+  --warn:      #B84C10;
+  --ok:        #1E7A52;
+  --adv:       #7040A0;   /* avanzata / UU */
+  --radius:    5px;
+  --font-b: 'IBM Plex Sans', system-ui, sans-serif;
+  --font-m: 'IBM Plex Mono', monospace;
+  color-scheme: light;
+}
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]) {
+    --bg:        #131215;
+    --bg-panel:  #1C1B1F;
+    --bg-ctrl:   #242228;
+    --bg-active: #1A2535;
+    --fg:        #E8E6EC;
+    --fg-sec:    #A09CB0;
+    --fg-muted:  #625E72;
+    --border:    #302D38;
+    --accent:    #5B92D8;
+    --accent2:   #A07AE0;
+    --c1:        #5B92D8;
+    --c2:        #E07848;
+    --c3:        #3CB87A;
+    --c4-pk:     #5B92D8;
+    --c4-rs:     #D86098;
+    --cu:        #D8A848;
+    --warn:      #E07848;
+    --ok:        #3CB87A;
+    --adv:       #A07AE0;
+    color-scheme: dark;
+  }
+}
+:root[data-theme="dark"] {
+  --bg:        #131215;
+  --bg-panel:  #1C1B1F;
+  --bg-ctrl:   #242228;
+  --bg-active: #1A2535;
+  --fg:        #E8E6EC;
+  --fg-sec:    #A09CB0;
+  --fg-muted:  #625E72;
+  --border:    #302D38;
+  --accent:    #5B92D8;
+  --accent2:   #A07AE0;
+  --c1:        #5B92D8;
+  --c2:        #E07848;
+  --c3:        #3CB87A;
+  --c4-pk:     #5B92D8;
+  --c4-rs:     #D86098;
+  --cu:        #D8A848;
+  --warn:      #E07848;
+  --ok:        #3CB87A;
+  --adv:       #A07AE0;
+  color-scheme: dark;
+}
+
+*, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+[hidden] { display: none !important; }
+html, body { height: 100%; background: var(--bg); color: var(--fg); font-family: var(--font-b); font-size: 13px; }
+body {
+  display: flex; flex-direction: column;
+  padding-left: max(0px, env(safe-area-inset-left,0px));
+  padding-right: max(0px, env(safe-area-inset-right,0px));
+  padding-block: 0;
+  min-height: 100%;
+}
+
+/* ── HEADER ── */
+.hdr {
+  display: flex; align-items: center; justify-content: space-between; gap: 10px;
+  padding: 8px max(16px,env(safe-area-inset-right,0px)) 8px max(16px,env(safe-area-inset-left,0px));
+  background: var(--bg-panel); border-bottom: 1px solid var(--border);
+  position: sticky; top: env(safe-area-inset-top,0px); z-index: 20; flex-shrink: 0;
+}
+.hdr-left { display: flex; flex-direction: column; gap: 1px; }
+.hdr-title { font-size: 14px; font-weight: 600; letter-spacing: -.01em; }
+.hdr-sub { font-size: 10px; color: var(--fg-muted); font-family: var(--font-m); }
+.hdr-right { display: flex; align-items: center; gap: 8px; flex-shrink: 0; flex-wrap: wrap; }
+
+.mode-toggle {
+  display: flex; align-items: center; border: 1px solid var(--border); border-radius: 20px; overflow: hidden;
+}
+.mode-btn {
+  padding: 4px 11px; font-size: 11px; font-family: var(--font-b); font-weight: 500;
+  background: transparent; border: none; color: var(--fg-muted); cursor: pointer; transition: all .15s;
+  white-space: nowrap;
+}
+.mode-btn.active-trad { background: var(--accent); color: #fff; }
+.mode-btn.active-adv  { background: var(--adv);    color: #fff; }
+.mode-btn.active-mcc  { background: var(--accent); color: #fff; }
+.mode-btn.active-occ  { background: var(--accent2); color: #fff; }
+.mode-btn.active-real { background: var(--ok); color: #fff; }
+
+.phase-badges { display: flex; gap: 5px; }
+.pbadge {
+  font-size: 10px; font-family: var(--font-m); font-weight: 500; padding: 2px 8px; border-radius: 20px;
+  border: 1px solid var(--border); color: var(--fg-muted); background: var(--bg-ctrl); transition: all .2s;
+}
+.pbadge.p1 { background: var(--accent);  color: #fff; border-color: var(--accent); }
+.pbadge.p2 { background: var(--accent2); color: #fff; border-color: var(--accent2); }
+
+.theme-btn {
+  padding: 4px 8px; font-size: 13px; border: 1px solid var(--border);
+  border-radius: var(--radius); background: var(--bg-ctrl); cursor: pointer; color: var(--fg-muted);
+}
+
+/* ── MAIN ── */
+.main { display: flex; flex: 1; min-height: 0; overflow: hidden; }
+
+/* ── SIDEBAR ── */
+.sb {
+  width: 238px; flex-shrink: 0; background: var(--bg-panel);
+  border-right: 1px solid var(--border); overflow-y: auto; display: flex; flex-direction: column;
+}
+.sb-sec { padding: 12px 14px; border-bottom: 1px solid var(--border); }
+.sb-sec:last-child { border-bottom: none; flex: 1; }
+.sb-sec.sb-sim {
+  position: sticky; bottom: 0; z-index: 5; flex: none; margin-top: auto;
+  background: var(--bg-panel); border-top: 1px solid var(--border);
+  box-shadow: 0 -8px 14px -10px rgba(0,0,0,.35);
+}
+.sec-lbl {
+  font-size: 9.5px; font-family: var(--font-m); font-weight: 500; letter-spacing: .08em;
+  text-transform: uppercase; color: var(--fg-muted); margin-bottom: 9px;
+}
+
+.soil-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 5px; }
+.soil-btn {
+  padding: 6px 5px; border-radius: var(--radius); border: 1px solid var(--border);
+  background: var(--bg-ctrl); color: var(--fg-sec); font-size: 10.5px; font-family: var(--font-b);
+  cursor: pointer; text-align: center; transition: all .15s; line-height: 1.3;
+}
+.soil-btn:hover { border-color: var(--accent); color: var(--accent); }
+.soil-btn.active { background: var(--accent); border-color: var(--accent); color: #fff; }
+
+.ctrls { display: flex; flex-direction: column; gap: 7px; }
+.ctrl { display: flex; flex-direction: column; gap: 2px; }
+.ctrl-lbl {
+  display: flex; justify-content: space-between; align-items: center;
+  font-size: 11px; color: var(--fg-sec);
+}
+.ctrl-lbl span { font-family: var(--font-m); font-size: 11px; font-variant-numeric: tabular-nums; color: var(--fg); }
+input[type=range] { width: 100%; height: 4px; accent-color: var(--accent); cursor: pointer; }
+.adv-ctrl input[type=range] { accent-color: var(--adv); }
+.adv-ctrl .ctrl-lbl span { color: var(--adv); }
+
+.infobox {
+  font-size: 10.5px; color: var(--fg-sec); line-height: 1.55;
+  background: var(--bg-ctrl); border: 1px solid var(--border);
+  border-radius: var(--radius); padding: 7px 9px; margin-top: 7px;
+}
+.infobox.warn { border-color: var(--warn); background: color-mix(in srgb,var(--warn) 8%,var(--bg-ctrl)); color: var(--warn); }
+.infobox.adv-note { border-color: var(--adv); background: color-mix(in srgb,var(--adv) 8%,var(--bg-ctrl)); color: var(--adv); }
+
+.stats { display: grid; grid-template-columns: 1fr 1fr; gap: 5px; }
+.stat { background: var(--bg-ctrl); border: 1px solid var(--border); border-radius: var(--radius); padding: 6px 8px; }
+.stat-lbl { font-size: 9.5px; color: var(--fg-muted); font-family: var(--font-m); margin-bottom: 1px; }
+.stat-val { font-size: 12.5px; font-family: var(--font-m); font-variant-numeric: tabular-nums; font-weight: 500; color: var(--fg); }
+
+.phase-btns { display: flex; flex-direction: column; gap: 5px; }
+.pbtn {
+  padding: 8px 11px; border-radius: var(--radius); border: 1px solid var(--border);
+  background: var(--bg-ctrl); color: var(--fg-sec); font-size: 11.5px; font-family: var(--font-b);
+  cursor: pointer; text-align: left; transition: all .15s; font-weight: 500;
+}
+.pbtn:hover { border-color: var(--accent); color: var(--accent); }
+.pbtn.p1  { border-left: 3px solid var(--accent); }
+.pbtn.p1b { border-left: 3px solid var(--adv); }
+.pbtn.p2  { border-left: 3px solid var(--accent2); }
+.pbtn.running.p1  { background: color-mix(in srgb,var(--accent)  12%,var(--bg-ctrl)); }
+.pbtn.running.p1b { background: color-mix(in srgb,var(--adv)     12%,var(--bg-ctrl)); }
+.pbtn.running.p2  { background: color-mix(in srgb,var(--accent2) 12%,var(--bg-ctrl)); }
+.consol-toggle { display:flex; gap:4px; margin-bottom:5px; }
+.consol-toggle button {
+  flex:1; padding:4px 6px; border-radius:var(--radius); border:1px solid var(--border);
+  background:var(--bg-ctrl); color:var(--fg-sec); font-size:10.5px; font-family:var(--font-b);
+  cursor:pointer; transition:all .15s;
+}
+.consol-toggle button.active-k0 { background:var(--accent); color:#fff; border-color:var(--accent); }
+.pbtn:disabled { opacity: .38; cursor: not-allowed; }
+.sbtn {
+  padding: 6px 11px; border-radius: var(--radius); border: 1px solid var(--border);
+  background: var(--bg-ctrl); font-size: 11px; font-family: var(--font-b); cursor: pointer; transition: all .15s;
+}
+.sbtn.stop  { color: var(--warn); }
+.sbtn.reset { color: var(--fg-sec); }
+.sbtn.stop:hover  { border-color: var(--warn); background: color-mix(in srgb,var(--warn) 10%,var(--bg-ctrl)); }
+.sbtn.reset:hover { border-color: var(--fg-muted); color: var(--fg); }
+.sbtn:disabled { opacity: .3; cursor: not-allowed; }
+
+.prog-wrap { margin-top: 7px; background: var(--bg-ctrl); border-radius: 20px; height: 4px; overflow: hidden; }
+.prog-bar { height: 100%; border-radius: 20px; width: 0%; transition: width .08s; }
+.prog-bar.p1 { background: var(--accent); }
+.prog-bar.p2 { background: var(--accent2); }
+
+.chk {
+  display: flex; align-items: flex-start; gap: 6px; margin-top: 5px;
+  font-size: 10.5px; color: var(--fg-sec); line-height: 1.35; cursor: pointer;
+}
+.chk input { margin: 1px 0 0; accent-color: var(--accent); flex-shrink: 0; }
+
+.notes {
+  margin-top: 10px; border: 1px solid var(--adv); border-radius: var(--radius);
+  background: color-mix(in srgb,var(--adv) 6%,var(--bg-panel));
+}
+.notes summary {
+  cursor: pointer; padding: 6px 9px; font-size: 10.5px; font-weight: 600; color: var(--adv);
+  list-style-position: inside;
+}
+.notes ul { margin: 0; padding: 0 10px 8px 22px; display: flex; flex-direction: column; gap: 5px; }
+.notes li { font-size: 10.5px; line-height: 1.5; color: var(--fg-sec); }
+.notes li strong { color: var(--fg); font-weight: 600; }
+
+.ref-table { width: 100%; border-collapse: collapse; margin-top: 7px; font-size: 9.5px; font-family: var(--font-m); }
+.ref-table th { font-size: 8.5px; text-transform: uppercase; letter-spacing: .05em; color: var(--fg-muted); font-weight: 500; text-align: left; padding: 2px 4px; border-bottom: 1px solid var(--border); }
+.ref-table td { padding: 2px 4px; color: var(--fg-sec); border-bottom: 1px solid var(--border); font-variant-numeric: tabular-nums; }
+.ref-table tr.typical td { color: var(--fg); font-weight: 600; }
+.ref-table tr.typical td:first-child::before { content: '▶ '; color: var(--accent); font-size: 7px; }
+
+/* Path buttons (Avanzata) */
+.path-btns { display: flex; flex-direction: column; gap: 4px; }
+.path-btn {
+  padding: 6px 9px; border-radius: var(--radius); border: 1px solid var(--border);
+  background: var(--bg-ctrl); color: var(--fg-sec); font-size: 10.5px; cursor: pointer;
+  text-align: left; transition: all .15s; display: flex; align-items: center; gap: 7px;
+}
+.path-btn:hover { border-color: var(--adv); color: var(--adv); }
+.path-btn.active { background: color-mix(in srgb,var(--adv) 12%,var(--bg-ctrl)); border-color: var(--adv); color: var(--adv); font-weight: 600; }
+.path-btn-ico { font-size: 12px; width: 14px; text-align: center; }
+
+/* Test type toggle */
+.test-seg { display: flex; border: 1px solid var(--border); border-radius: var(--radius); overflow: hidden; }
+.test-btn {
+  flex: 1; padding: 5px 4px; border: none; background: var(--bg-ctrl); color: var(--fg-sec);
+  font-size: 11px; font-family: var(--font-b); font-weight: 500; cursor: pointer; transition: all .15s;
+  border-right: 1px solid var(--border);
+}
+.test-btn:last-child { border-right: none; }
+.test-btn.active { background: var(--accent2); color: #fff; }
+
+/* SVG schematic */
+.sb-schematic { padding: 12px 14px 10px; border-bottom: 1px solid var(--border); background: var(--bg-panel); }
+.schematic-title { font-size: 9.5px; font-family: var(--font-m); font-weight: 500; letter-spacing: .08em; text-transform: uppercase; color: var(--fg-muted); margin-bottom: 8px; }
+#triax-svg { width: 100%; height: auto; display: block; cursor: zoom-in; }
+
+/* ── ZOOM MODAL ── */
+.zoom-modal {
+  display: none; position: fixed; inset: 0; z-index: 200;
+  background: rgba(0,0,0,.55); backdrop-filter: blur(3px);
+  align-items: center; justify-content: center; padding: 24px;
+}
+.zoom-modal.open { display: flex; }
+.zoom-inner {
+  background: var(--bg-panel); border: 1px solid var(--border);
+  border-radius: 10px; box-shadow: 0 8px 40px rgba(0,0,0,.35);
+  display: flex; flex-direction: column;
+  width: min(900px,96vw); height: min(600px,90vh); overflow: hidden;
+}
+.zoom-header {
+  display: flex; align-items: center; justify-content: space-between;
+  padding: 10px 16px 8px; border-bottom: 1px solid var(--border); flex-shrink: 0;
+}
+.zoom-title { font-size: 12px; font-weight: 600; color: var(--fg-sec); }
+.zoom-hint  { font-size: 10px; color: var(--fg-muted); font-family: var(--font-m); }
+.zoom-close {
+  background: none; border: none; cursor: pointer;
+  color: var(--fg-muted); font-size: 18px; line-height: 1; padding: 2px 6px;
+  border-radius: 4px; transition: color .15s;
+}
+.zoom-close:hover { color: var(--fg); }
+.zoom-body { flex: 1; position: relative; min-height: 0; padding: 12px; }
+.zoom-body canvas { position: absolute; inset: 12px; width: calc(100% - 24px) !important; height: calc(100% - 24px) !important; cursor: grab; }
+.zoom-body canvas:active { cursor: grabbing; }
+.chart-wrap { cursor: zoom-in; }
+
+/* ── CHART AREA ── */
+.charts {
+  flex: 1; display: grid; grid-template-columns: 1fr 1fr;
+  gap: 1px; background: var(--border); overflow-y: auto; overflow-x: hidden; min-width: 0;
+}
+.col-left, .col-right {
+  display: flex; flex-direction: column; gap: 1px; background: var(--border);
+  min-height: 100%; min-width: 0;
+}
+.chart-panel {
+  background: var(--bg-panel); display: flex; flex-direction: column;
+  padding: 12px 14px 9px; min-height: 260px; min-width: 0; flex: 1;
+}
+.cp-title { font-size: 10.5px; font-weight: 600; color: var(--fg-sec); margin-bottom: 1px; min-height: 20px; display: flex; align-items: center; gap: 8px; }
+.cp-sub { font-size: 9.5px; color: var(--fg-muted); font-family: var(--font-m); margin-bottom: 8px; }
+.chart-wrap { flex: 1; position: relative; min-height: 0; }
+canvas { position: absolute; inset: 0; width: 100%; height: 100%; }
+
+.legend { display: flex; gap: 10px; margin-top: 5px; flex-wrap: wrap; }
+.leg-item { display: flex; align-items: center; gap: 5px; font-size: 9.5px; color: var(--fg-sec); font-family: var(--font-m); }
+.leg-line { width: 16px; height: 2.5px; border-radius: 2px; flex-shrink: 0; }
+.leg-dash { width: 16px; height: 0; border-top: 2px dashed; flex-shrink: 0; }
+.leg-dot  { width: 8px; height: 8px; border-radius: 50%; border: 2px solid; flex-shrink: 0; }
+
+@media (max-width:720px) {
+  .hdr { flex-wrap: wrap; }
+  .hdr-left { flex: 1 1 100%; }
+  .main { flex-direction: column; overflow-y: auto; overflow-x: hidden; }
+  .sb { width: 100%; border-right: none; border-bottom: 1px solid var(--border); overflow: visible; }
+  .sb-sec.sb-sim { position: static; box-shadow: none; }
+  .charts { grid-template-columns: 1fr; overflow: visible; }
+  .col-left,.col-right { min-height: 0; }
+  .chart-panel { min-height: 300px; }
+}
+</style>
+</head>
+<body>
+
+<header class="hdr">
+  <div class="hdr-left">
+    <div class="hdr-title">Prove Triassiali</div>
+    <div class="hdr-sub">Triaxial Test · Cam Clay (MCC / OCC)</div>
+  </div>
+  <div class="hdr-right">
+    <div class="mode-toggle">
+      <button class="mode-btn active-trad" id="btn-mode-trad" onclick="setMode('trad')">Tradizionale</button>
+      <button class="mode-btn" id="btn-mode-adv"  onclick="setMode('adv')">Avanzata</button>
+    </div>
+    <div class="mode-toggle">
+      <button class="mode-btn active-mcc" id="btn-mcc"  onclick="setModel('MCC')">MCC</button>
+      <button class="mode-btn" id="btn-occ"  onclick="setModel('OCC')">OCC</button>
+      <button class="mode-btn" id="btn-real" onclick="setModel('Real')" title="Comportamento reale empirico (picco + post-picco)">Reale</button>
+    </div>
+    <div class="phase-badges">
+      <div class="pbadge" id="bdg1">① Consolidazione</div>
+      <div class="pbadge" id="bdg2">② Fase Deviatorica</div>
+    </div>
+    <button class="theme-btn" id="theme-btn" onclick="toggleTheme()">🌙</button>
+  </div>
+</header>
+
+<div class="main">
+<!-- ═══════ SIDEBAR ═══════ -->
+<aside class="sb">
+
+  <!-- Schema cella triassiale -->
+  <div class="sb-schematic">
+    <div class="schematic-title" style="display:flex;flex-direction:column;gap:2px">
+      <span>Schema cella triassiale</span>
+      <span style="font-size:9px;color:var(--fg-muted);font-family:var(--font-m);text-transform:none;letter-spacing:0">doppio clic per ingrandire</span>
+    </div>
+    <svg id="triax-svg" viewBox="0 0 220 165" xmlns="http://www.w3.org/2000/svg" ondblclick="openZoomSVG()">
+      <defs>
+        <pattern id="soil-hatch" x="0" y="0" width="5" height="5" patternUnits="userSpaceOnUse">
+          <line x1="0" y1="5" x2="5" y2="0" stroke="var(--fg-sec)" stroke-width=".7" opacity=".45"/>
+        </pattern>
+        <pattern id="stone-hatch" x="0" y="0" width="4" height="4" patternUnits="userSpaceOnUse">
+          <circle cx="2" cy="2" r=".7" fill="var(--fg-muted)" opacity=".5"/>
+        </pattern>
+      </defs>
+
+      <!-- ══ TELAIO DI CARICO ══ -->
+      <rect x="12" y="2" width="196" height="7" fill="var(--fg-sec)" rx="1" opacity=".5"/><!-- traversa sup -->
+      <rect x="12" y="2" width="9" height="157" fill="var(--fg-sec)" rx="1" opacity=".45"/><!-- col. sx -->
+      <rect x="199" y="2" width="9" height="157" fill="var(--fg-sec)" rx="1" opacity=".45"/><!-- col. dx -->
+      <rect x="12" y="154" width="196" height="7" fill="var(--fg-sec)" rx="1" opacity=".5"/><!-- base -->
+
+      <!-- ══ CARICO ASSIALE σ₁ + CELLA DI CARICO LC-A ══ -->
+      <line x1="110" y1="1" x2="110" y2="9" stroke="var(--accent)" stroke-width="2"/>
+      <polygon points="106,8 114,8 110,13" fill="var(--accent)"/>
+      <text x="128" y="7" font-family="IBM Plex Mono,monospace" font-size="7" fill="var(--accent)" font-weight="600">σ₁</text>
+      <rect x="100" y="9" width="20" height="9" fill="var(--bg-panel)" stroke="var(--accent)" stroke-width="1.5" rx="1" id="lca-body"/>
+      <text x="110" y="15.5" font-family="IBM Plex Mono,monospace" font-size="5.5" fill="var(--accent)" text-anchor="middle" font-weight="600">LC-A</text>
+
+      <!-- ══ PISTONE sopra coperchio (sezione esposta, si abbassa con dY) ══ -->
+      <!-- Pistone (lunghezza fissa = 25px: da sopra il cappello fisso fino al cappellotto di carico) -->
+      <rect x="107" y="18" width="6" height="25" fill="var(--fg-sec)" rx="0" id="piston-rod"/>
+
+      <!-- COPERCHIO FISSO CELLA (top cell plate, non animato) -->
+      <rect x="35" y="25" width="150" height="8" fill="var(--bg-ctrl)" stroke="var(--fg)" stroke-width="1.5" rx="1"/>
+      <!-- Tenuta strisciante attorno al pistone -->
+      <rect x="104" y="23" width="12" height="12" fill="var(--bg-ctrl)" stroke="var(--fg-sec)" stroke-width="1" rx="2" opacity=".9"/>
+
+      <!-- ══ CILINDRO PERSPEX — grande, tratteggiato ══ -->
+      <!-- (rappresenta le pareti in plexiglass della cella) -->
+      <rect x="35" y="25" width="150" height="112" fill="none" stroke="var(--border)" stroke-width="1.5" stroke-dasharray="6 3" rx="2" id="cell-wall"/>
+      <!-- BASAMENTO CELLA (piastra inf. della cella, con porte di drenaggio) -->
+      <rect x="35" y="131" width="150" height="7" fill="var(--bg-ctrl)" stroke="var(--fg)" stroke-width="1.5" rx="1"/>
+
+      <!-- FLUIDO DI CELLA: frecce σ₃ da sinistra (tre frecce spaziate) -->
+      <line x1="21" y1="64" x2="35" y2="64" stroke="var(--accent2)" stroke-width="1.5"/>
+      <polygon points="31,60 39,64 31,68" fill="var(--accent2)"/>
+      <line x1="21" y1="84" x2="35" y2="84" stroke="var(--accent2)" stroke-width="1.5"/>
+      <polygon points="31,80 39,84 31,88" fill="var(--accent2)"/>
+      <line x1="21" y1="104" x2="35" y2="104" stroke="var(--accent2)" stroke-width="1.5"/>
+      <polygon points="31,100 39,104 31,108" fill="var(--accent2)"/>
+      <text x="15" y="87" font-family="IBM Plex Mono,monospace" font-size="7" fill="var(--accent2)" text-anchor="middle" font-weight="600">σ₃</text>
+
+      <!-- ══ CAMPIONE cilindrico H/D=2 + membrana + elementi (tutti animati) ══ -->
+      <!-- Membrana protettiva (sottile, aderente al sistema cappellotto+campione+piedistallo) -->
+      <rect x="90" y="43" width="40" height="97" fill="none" stroke="var(--fg-muted)" stroke-width=".8" stroke-dasharray="2 2"/>
+      <!-- Cappellotto di carico (loading cap) — più largo del campione per distribuzione uniforme -->
+      <rect x="88" y="43" width="44" height="7" fill="var(--bg-ctrl)" stroke="var(--fg)" stroke-width="1.5" rx="1" id="top-cap"/>
+      <!-- Pietrino poroso superiore -->
+      <rect x="92" y="50" width="36" height="6" fill="url(#stone-hatch)" stroke="var(--fg-muted)" stroke-width=".8" id="pstone-top"/>
+      <!-- Campione di terreno (H/D=2: altezza=72px, diametro=36px) -->
+      <rect x="92" y="56" width="36" height="72" fill="url(#soil-hatch)" id="sample-rect"/>
+      <!-- Pietrino poroso inferiore -->
+      <rect x="92" y="128" width="36" height="6" fill="url(#stone-hatch)" stroke="var(--fg-muted)" stroke-width=".8" id="pstone-bot"/>
+      <!-- Piedistallo (base del campione, porta di drenaggio verso la piastra base) -->
+      <rect x="88" y="134" width="44" height="6" fill="var(--bg-ctrl)" stroke="var(--fg)" stroke-width="1.5" rx="1"/>
+
+      <!-- ══ LVDT-A: trasduttore di spostamento verticale (misura lo scorrimento lineare del pistone) ══ -->
+      <!-- Corpo LVDT fisso al telaio tramite staffa orizzontale.                                       -->
+      <!-- Il nucleo scorrevole (gambo) si sposta verticalmente con il pistone: compressione/estensione  -->
+      <!-- lineare lungo l’asse, NON rotazione del braccio.                                               -->
+      <!-- Staffa fissa al telaio (colonna dx) -->
+      <line x1="128" y1="14" x2="199" y2="14" stroke="var(--c3)" stroke-width="1.2"/>
+      <!-- Corpo LVDT (fisso): tubo esterno fissato alla staffa -->
+      <rect x="120" y="8" width="8" height="14" fill="var(--bg-panel)" stroke="var(--c3)" stroke-width="1.3" rx="1" id="lvdt-a-body"/>
+      <!-- Gambo scorrevole (nucleo): esce dalla base del corpo verso il basso e segue il pistone -->
+      <line x1="124" y1="22" x2="124" y2="18" stroke="var(--c3)" stroke-width="2" stroke-linecap="round" id="lvdt-a-stem"/>
+      <!-- Braccio di collegamento orizzontale: collega la cima del pistone al gambo LVDT -->
+      <line x1="113" y1="18" x2="124" y2="18" stroke="var(--c3)" stroke-width="1.3" id="lvdt-a-arm"/>
+      <!-- Punto di contatto (gambo-pistone) -->
+      <circle cx="124" cy="18" r="2" fill="var(--c3)" id="lvdt-a-tip"/>
+      <!-- Etichette -->
+      <text x="130" y="12" font-family="IBM Plex Mono,monospace" font-size="6" fill="var(--c3)" text-anchor="start" font-weight="700">LVDT</text>
+      <text x="130" y="20" font-family="IBM Plex Mono,monospace" font-size="5" fill="var(--c3)" text-anchor="start">εa</text>
+
+      <!-- ══ TRASDUTTORE PRESSIONE DI CELLA: porta sul lato dx del cilindro Perspex ══ -->
+      <!-- Comunica con il FLUIDO DI CELLA (spazio esterno alla membrana) -->
+      <line x1="185" y1="80" x2="196" y2="80" stroke="var(--accent2)" stroke-width="1.5"/><!-- porta cella -->
+      <line x1="196" y1="80" x2="196" y2="100" stroke="var(--accent2)" stroke-width="1.5"/><!-- linea verticale -->
+      <rect x="187" y="100" width="18" height="11" fill="var(--bg-panel)" stroke="var(--accent2)" stroke-width="1.3" rx="1"/><!-- trasduttore CP -->
+      <text x="196" y="107.5" font-family="IBM Plex Mono,monospace" font-size="5" fill="var(--accent2)" text-anchor="middle" font-weight="600">CP</text>
+      <text x="196" y="115" font-family="IBM Plex Mono,monospace" font-size="4.5" fill="var(--accent2)" text-anchor="middle">press. cella</text>
+
+      <!-- ══ PERCORSO DRENAGGIO/PP: dalla piastra base (in comunicazione col provino
+           tramite pietrino inf. + piedistallo) ══ -->
+      <!-- Porta sx della piastra base: col provino via piedistallo e pietrino poroso inf. -->
+      <!-- DRENAGGIO BOTTOM (CD): misuratore di volume (ΔV) -->
+      <g id="drain-bot">
+        <line x1="96" y1="140" x2="96" y2="150" stroke="var(--c3)" stroke-width="1.5" stroke-dasharray="3 2"/><!-- tubo drenaggio -->
+        <line x1="96" y1="150" x2="37" y2="150" stroke="var(--c3)" stroke-width="1.5"/>
+        <rect x="19" y="145" width="18" height="11" fill="var(--bg-panel)" stroke="var(--c3)" stroke-width="1.2" rx="1"/><!-- misuratore vol. -->
+        <text x="28" y="152.5" font-family="IBM Plex Mono,monospace" font-size="5" fill="var(--c3)" text-anchor="middle" font-weight="600">ΔV</text>
+        <text x="28" y="160" font-family="IBM Plex Mono,monospace" font-size="4.5" fill="var(--c3)" text-anchor="middle">vol.change</text>
+      </g>
+      <!-- TRASDUTTORE PRESSIONE NEUTRA PP (CU/UU): stesso percorso -->
+      <g id="ppressure">
+        <line x1="96" y1="140" x2="96" y2="150" stroke="var(--cu)" stroke-width="1.5"/><!-- tubo -->
+        <line x1="96" y1="150" x2="37" y2="150" stroke="var(--cu)" stroke-width="1.5"/>
+        <rect x="19" y="145" width="18" height="11" fill="var(--bg-panel)" stroke="var(--cu)" stroke-width="1.3" rx="1"/><!-- trasduttore PP -->
+        <text x="28" y="152.5" font-family="IBM Plex Mono,monospace" font-size="5" fill="var(--cu)" text-anchor="middle" font-weight="600">PP</text>
+        <text x="28" y="160" font-family="IBM Plex Mono,monospace" font-size="4.5" fill="var(--cu)" text-anchor="middle">pore pr.</text>
+      </g>
+      <!-- DRENAGGIO TOP (CD test): via pistone cavo o valvola sup. -->
+      <g id="drain-top">
+        <line x1="110" y1="25" x2="110" y2="14" stroke="var(--c3)" stroke-width="1.5" stroke-dasharray="3 2"/>
+        <circle cx="110" cy="13" r="2.5" fill="none" stroke="var(--c3)" stroke-width="1.2"/>
+        <text x="115" y="17" font-family="IBM Plex Mono,monospace" font-size="5" fill="var(--c3)">dren.↑</text>
+      </g>
+
+      <!-- ETICHETTA FASE -->
+      <text id="svgPhaseLabel" x="110" y="165" font-family="IBM Plex Mono,monospace" font-size="7" fill="var(--fg-muted)" text-anchor="middle">Idle — imposta parametri</text>
+    </svg>
+  </div>
+
+  <!-- Tipo di terreno -->
+  <div class="sb-sec">
+    <div class="sec-lbl">Tipo di Terreno</div>
+    <div class="soil-grid">
+      <button class="soil-btn active" id="sb-soft_clay"   onclick="setSoil('soft_clay')">Argilla<br>NC</button>
+      <button class="soil-btn"        id="sb-stiff_clay"  onclick="setSoil('stiff_clay')">Argilla<br>OC</button>
+      <button class="soil-btn"        id="sb-london_clay" onclick="setSoil('london_clay')">Arg.<br>Londra</button>
+      <button class="soil-btn"        id="sb-sand_cc"     onclick="setSoil('sand_cc')">Sabbia<br>(CC)</button>
+    </div>
+    <div class="infobox" id="soil-info"></div>
+  </div>
+
+  <!-- Consolidazione -->
+  <div class="sb-sec">
+    <div class="sec-lbl">① Consolidazione</div>
+    <div class="ctrls">
+      <div class="ctrl">
+        <div class="ctrl-lbl">σ'₃ (kPa) <span id="v-sigma">100</span></div>
+        <input type="range" id="r-sigma" min="50" max="400" step="10" value="100" oninput="setP('sigma',this.value)">
+      </div>
+      <!-- OCR slider (nascosto per terreni NC) -->
+      <div class="ctrl" id="ctrl-ocr">
+        <div class="ctrl-lbl">OCR (sovraconsolidazione) <span id="v-ocr">1.0</span></div>
+        <input type="range" id="r-ocr" min="0" max="1" step="0.01" value="0"
+               oninput="setOCR(Math.pow(10,+this.value))">
+        <label class="chk" style="margin-top:4px">
+          <input type="checkbox" id="chk-lock-sp" onchange="setLockSigmaP(this.checked)">
+          σ'_p costante (deposito nat.): OCR = σ'_p / σ'₃
+        </label>
+      </div>
+      <!-- Nota per terreni NC (nascosta per OC) -->
+      <div class="ctrl" id="ctrl-nc-note" style="display:none">
+        <div class="infobox">Argilla NC → OCR = 1 (normalconsolidata). La storia tensionale è fissata dalla σ'₃ di consolidazione.</div>
+      </div>
+      <div class="ctrl">
+        <div class="ctrl-lbl">e₀ <span id="v-e0">1.10</span></div>
+        <input type="range" id="r-e0" min="0.3" max="2.0" step="0.05" value="1.1" oninput="setP('e0',this.value)">
+        <table class="ref-table">
+          <thead><tr><th>Terreno</th><th>e₀ tipico</th><th>Range</th></tr></thead>
+          <tbody id="ref-e0-body"></tbody>
+        </table>
+      </div>
+      <!-- Toggle "Fissa e₀ iniziale" -->
+      <div class="ctrl" style="margin-top:4px">
+        <button id="btn-fix-e0" onclick="toggleFixE0()"
+          style="width:100%;padding:5px 8px;border-radius:6px;border:1.5px solid var(--border);
+                 background:var(--bg-ctrl);color:var(--fg);font-size:11px;cursor:pointer;
+                 font-family:var(--font-s);text-align:left;transition:all .15s">
+          📌 Fissa e₀ iniziale (campioni identici)
+        </button>
+        <div id="fix-e0-panel" style="display:none;margin-top:6px;padding:8px;
+             border-radius:6px;border:1px solid var(--border);background:var(--bg-ctrl)">
+          <div style="font-size:10px;color:var(--fg-muted);margin-bottom:6px;line-height:1.4">
+            Stessi campioni (stesso e₀ in sito). OCR e e_c sono calcolati automaticamente al variare di σ'₃.
+          </div>
+          <div class="ctrl-lbl">e₀ in sito <span id="v-e0ini">1.10</span></div>
+          <input type="range" id="r-e0ini" min="0.30" max="2.50" step="0.05" value="1.10"
+                 oninput="setE0Ini(this.value)">
+          <div class="ctrl-lbl" style="margin-top:4px">σ'<sub>v,sito</sub> (kPa) <span id="v-sigmaref">50</span></div>
+          <input type="range" id="r-sigmaref" min="10" max="800" step="10" value="50"
+                 oninput="setSigmaRef(this.value)">
+          <div id="fix-e0-info" style="margin-top:5px;font-size:10px;color:var(--fg-muted);
+               font-family:var(--font-m);line-height:1.5"></div>
+        </div>
+      </div>
+    </div>
+    <div class="infobox" id="ocr-info" style="margin-top:7px"></div>
+  </div>
+
+  <!-- Test type / Avanzata -->
+  <div class="sb-sec" id="sec-test">
+    <div class="sec-lbl" id="test-sec-lbl">② Tipo di Prova</div>
+    <!-- Tradizionale: CD / CU / UU -->
+    <div id="trad-controls">
+      <div class="test-seg">
+        <button class="test-btn active" id="btn-cd" onclick="setTest('CD')">CD</button>
+        <button class="test-btn" id="btn-cu" onclick="setTest('CU')">CU</button>
+        <button class="test-btn" id="btn-uu" onclick="setTest('UU')">UU/Q</button>
+      </div>
+      <div class="infobox" id="test-info" style="margin-top:7px"></div>
+    </div>
+    <!-- Avanzata: stress path selector -->
+    <div id="adv-controls" style="display:none">
+      <div class="path-btns">
+        <button class="path-btn" id="pb-std" onclick="setPath('std')"><span class="path-btn-ico">▶</span>Standard (σ'₃=cost)</button>
+        <button class="path-btn active" id="pb-cp" onclick="setPath('cp')"><span class="path-btn-ico">→</span>p' costante</button>
+        <button class="path-btn" id="pb-cq" onclick="setPath('cq')"><span class="path-btn-ico">→</span>q costante</button>
+        <button class="path-btn" id="pb-ka" onclick="setPath('ka')"><span class="path-btn-ico">◂</span>Kₐ attivo (σ'₁=cost)</button>
+        <button class="path-btn" id="pb-cu" onclick="setPath('cu')"><span class="path-btn-ico">✎</span>η personalizzato</button>
+      </div>
+      <div id="eta-ctrl" class="ctrl adv-ctrl" style="display:none;margin-top:8px">
+        <div class="ctrl-lbl">η = dq/dp' <span id="v-eta">3.0</span></div>
+        <input type="range" id="r-eta" min="-9" max="9" step="0.5" value="3" oninput="setP('eta',this.value)">
+        <div style="font-size:9px;color:var(--fg-muted);font-family:var(--font-m);margin-top:2px">η=3: CD std · η=0: isotropico · η&lt;0: estensione triassiale (q→−Mp')</div>
+      </div>
+      <!-- Pre-carico per percorsi q=cost e Ka (sottofase A: CD fino a q_preload) -->
+      <div id="preload-ctrl" class="ctrl adv-ctrl" style="display:none;margin-top:8px">
+        <div class="ctrl-lbl">Pre-carico deviatorico: <span id="v-preload">70</span>% di q_cs</div>
+        <input type="range" id="r-preload" min="20" max="90" step="5" value="70"
+               oninput="setPreload(this.value)">
+        <div style="font-size:9px;color:var(--fg-muted);font-family:var(--font-m);margin-top:2px">Fase A (CD) → q_ref, poi Fase B → percorso principale</div>
+      </div>
+      <div style="display:flex;gap:5px;margin-top:8px">
+        <button class="mode-btn" id="adv-drain-on"  onclick="setAdvDrain(true)"  style="flex:1;border:1px solid var(--border);border-radius:var(--radius);padding:5px 4px;font-size:10.5px;background:var(--accent);color:#fff">Drenato</button>
+        <button class="mode-btn" id="adv-drain-off" onclick="setAdvDrain(false)" style="flex:1;border:1px solid var(--border);border-radius:var(--radius);padding:5px 4px;font-size:10.5px">Non drenato</button>
+      </div>
+      <div class="infobox" id="path-info" style="margin-top:7px"></div>
+      <details class="notes" style="margin-top:8px">
+        <summary>Note didattiche — Cam Clay</summary>
+        <ul>
+          <li><strong>Superficie di snervamento MCC (ellisse).</strong> F = q² + M²p'(p'−p'c) = 0. Il punto critico è a p'cs = p'c/2. L'incrudimento è isotropo: p'c aumenta con la deformazione volumetrica plastica.</li>
+          <li><strong>OCC (ogiva di Roscoe–Schofield).</strong> F = q/p' + M·ln(p'/p'c) = 0. Il punto critico è a p'cs = p'c/e. La differenza più visibile è nel comportamento iniziale a q≈0 (OCC ha curvatura maggiore).</li>
+          <li><strong>Percorso a p' costante.</strong> dp'=0: richiede drenaggio controllato. Utile per studiare la risposta deviatorica pura separando il contributo volumetrico.</li>
+          <li><strong>K₀ consolidazione.</strong> η₀ = 3(1−K₀)/(1+2K₀) con K₀=ν/(1−ν) (elastico) o Jaky: K₀≈1−sinφ'. Il percorso è rettilineo nel piano p'–q.</li>
+          <li><strong>Rottura Rankine.</strong> Ka=(1−sinφ')/(1+sinφ') → rottura attiva (η>η₀). Kp=(1+sinφ')/(1−sinφ') → rottura passiva (η<0, estensione).</li>
+          <li><strong>CD vs CU: implicazioni progettuali.</strong> In argille NC a breve termine la resistenza CU è minore di quella CD a lungo termine. In argille OC succede il contrario.</li>
+        </ul>
+      </details>
+    </div>
+  </div>
+
+  <!-- Letture correnti -->
+  <div class="sb-sec">
+    <div class="sec-lbl">Letture correnti</div>
+    <div class="stats">
+      <div class="stat"><div class="stat-lbl">p' (kPa)</div><div class="stat-val" id="st-p">—</div></div>
+      <div class="stat"><div class="stat-lbl">q (kPa)</div><div class="stat-val" id="st-q">—</div></div>
+      <div class="stat"><div class="stat-lbl">εa (%)</div><div class="stat-val" id="st-ea">—</div></div>
+      <div class="stat" id="st-vol-box"><div class="stat-lbl" id="st-vol-lbl">εv (%)</div><div class="stat-val" id="st-vol">—</div></div>
+      <div class="stat"><div class="stat-lbl">q_max (kPa)</div><div class="stat-val" id="st-qmax">—</div></div>
+      <div class="stat"><div class="stat-lbl">φ' da M (°)</div><div class="stat-val" id="st-phi">—</div></div>
+    </div>
+  </div>
+
+  <!-- Simulazione (sticky) -->
+  <div class="sb-sec sb-sim">
+    <div class="sec-lbl">Simulazione</div>
+    <div class="consol-toggle">
+      <button id="btn-consol-iso" onclick="setConsolType('iso')" class="active-k0" style="background:var(--accent);color:#fff;border-color:var(--accent)">Isotropa</button>
+      <button id="btn-consol-k0"  onclick="setConsolType('k0')">K₀ anisotropa</button>
+    </div>
+    <div class="phase-btns">
+      <button class="pbtn p1"  id="btn-p1"  onclick="runP1()">▶ Consolida (isotropa)</button>
+      <button class="pbtn p1b" id="btn-p1b" onclick="runP1b()" disabled style="display:none">▶ Pre-carico deviatorico</button>
+      <button class="pbtn p2"  id="btn-p2"  onclick="runP2()" disabled>▶ Rottura</button>
+      <div style="display:flex;gap:5px">
+        <button class="sbtn stop"  id="btn-stop"  onclick="stopSim()" disabled style="flex:1">■ Stop</button>
+        <button class="sbtn reset" onclick="resetAll()" style="flex:1">↺ Reset</button>
+      </div>
+    </div>
+    <div class="prog-wrap"><div class="prog-bar" id="prog"></div></div>
+    <div class="infobox" id="sim-msg" style="margin-top:7px">Seleziona il terreno e imposta i parametri, poi avvia la consolidazione.</div>
+  </div>
+
+</aside>
+
+<!-- ═══════ CHARTS ═══════ -->
+<div class="charts" id="chart-grid">
+  <div class="col-left">
+    <!-- p'–q stress path -->
+    <div class="chart-panel">
+      <div class="cp-title">① Percorso tensionale — spazio p'–q</div>
+      <div class="cp-sub">p' = (σ'₁+2σ'₃)/3 · q = σ'₁−σ'₃ (kPa)</div>
+      <div class="chart-wrap" ondblclick="openZoom('cv-pq','① Percorso tensionale — spazio p\'–q')"><canvas id="cv-pq"></canvas></div>
+      <div class="legend">
+        <div class="leg-item"><div class="leg-dash" style="border-color:var(--fg-muted)"></div>YS ini</div>
+        <div class="leg-item"><div class="leg-line" style="background:var(--fg-muted)"></div>YS fin</div>
+        <div class="leg-item"><div class="leg-dash" style="border-color:var(--c3)"></div>CSL</div>
+        <div class="leg-item"><div class="leg-line" style="background:var(--c1)" id="leg-path-line"></div><span id="leg-path-lbl">ESP</span></div>
+        <div class="leg-item" id="leg-tsp-item" style="display:none"><div class="leg-dash" style="border-color:var(--c1);border-style:dashed"></div><span>TSP</span></div>
+      </div>
+    </div>
+    <!-- e–ln p' compression plane -->
+    <div class="chart-panel">
+      <div class="cp-title">③ Piano di compressibilità — e–ln p'</div>
+      <div class="cp-sub">Indice dei vuoti e vs logaritmo naturale di p' (kPa)</div>
+      <div class="chart-wrap" ondblclick="openZoom('cv-elp','③ Piano di compressibilità — e–ln p\'')"><canvas id="cv-elp"></canvas></div>
+      <div class="legend">
+        <div class="leg-item"><div class="leg-dash" style="border-color:var(--adv)"></div>NCL</div>
+        <div class="leg-item"><div class="leg-dash" style="border-color:var(--c3)"></div>CSL</div>
+        <div class="leg-item"><div class="leg-dash" style="border-color:var(--fg-muted)"></div>κ-line</div>
+        <div class="leg-item"><div class="leg-line" style="background:var(--c1)" id="leg-elp-line"></div><span id="leg-elp-lbl">Stato</span></div>
+      </div>
+    </div>
+  </div>
+
+  <div class="col-right">
+    <!-- q vs εa -->
+    <div class="chart-panel">
+      <div class="cp-title">② Risposta tensione–deformazione</div>
+      <div class="cp-sub">Tensione deviatoria q (kPa) vs deformazione assiale εa (%)</div>
+      <div class="chart-wrap" ondblclick="openZoom('cv-qea','② Risposta tensione–deformazione')"><canvas id="cv-qea"></canvas></div>
+      <div class="legend">
+        <div class="leg-item"><div class="leg-line" style="background:var(--c1)" id="leg-qea-line"></div><span id="leg-qea-lbl">q vs εa</span></div>
+      </div>
+    </div>
+    <!-- εv or Δu vs εa -->
+    <div class="chart-panel">
+      <div class="cp-title" id="cp4-title">④ Deformazione volumetrica</div>
+      <div class="cp-sub" id="cp4-sub">εv (%) vs εa (%) — compressione verso il basso (conv. geotecnica)</div>
+      <div class="chart-wrap" ondblclick="openZoom('cv-vol','④ Deformazione volumetrica / Pressione interstiziale')"><canvas id="cv-vol"></canvas></div>
+      <div class="legend">
+        <div class="leg-item"><div class="leg-line" id="leg-vol-line" style="background:var(--c2)"></div><span id="leg-vol-lbl">εv vs εa</span></div>
+      </div>
+    </div>
+  </div>
+</div>
+</div><!-- .main -->
+
+<!-- ═══════ ZOOM MODAL ═══════ -->
+<div class="zoom-modal" id="zoom-modal" onclick="handleZoomClick(event)">
+  <div class="zoom-inner" id="zoom-inner">
+    <div class="zoom-header">
+      <span class="zoom-title" id="zoom-title"></span>
+      <span class="zoom-hint">doppio clic · ESC · clic fuori per chiudere</span>
+      <button class="zoom-close" onclick="closeZoom()">✕</button>
+    </div>
+    <div class="zoom-body" id="zoom-body">
+      <canvas id="zoom-canvas"></canvas>
+    </div>
+  </div>
+</div>
+
+<script>
+// ══════════════════════════════════════════════════════
+// SOIL LIBRARY
+// ══════════════════════════════════════════════════════
+const SOILS = {
+  soft_clay: {
+    name:'Argilla NC', lam:0.25, kap:0.05, M:1.00, N:3.50, nu:0.30,
+    e0_typ:1.10, e0_min:0.80, e0_max:2.00, ocr_def:1.0, is_nc:true,
+    info:'Argilla normalconsolidata (NC). Alta plasticità, comportamento contraente. Pressioni neutre Δu>0 in prova CU. Nessun picco di resistenza.',
+  },
+  stiff_clay: {
+    name:'Argilla OC', lam:0.25, kap:0.05, M:1.00, N:3.50, nu:0.30,
+    e0_typ:0.75, e0_min:0.50, e0_max:1.20, ocr_def:4.0, is_nc:false,
+    info:'Argilla sovraconsolidata (OC, OCR=4). Comportamento dilatante nella fase di taglio. Pressioni neutre Δu<0 in CU per OC elevato.',
+  },
+  london_clay: {
+    name:'Argilla di Londra', lam:0.161, kap:0.062, M:0.888, N:2.759, nu:0.27,
+    e0_typ:0.90, e0_min:0.65, e0_max:1.30, ocr_def:3.5, is_nc:false,
+    info:'Argilla di Londra (Roscoe & Burland 1968). Parametri sperimentali classici del MCC. M=0.888 ↔ φ\'=22.3°.',
+  },
+  sand_cc: {
+    name:'Sabbia (CC appr.)', lam:0.080, kap:0.020, M:1.50, N:1.90, nu:0.25,
+    e0_typ:0.60, e0_min:0.40, e0_max:0.90, ocr_def:1.0, is_nc:true,
+    info:'Sabbia modellata con Cam Clay (approssimazione). M=1.50 ↔ φ\'=36.9°. λ e κ molto piccoli → rigidezza elevata.',
+  },
+};
+
+// ══ Parametri empirici per modello "Reale" (analogo taglio diretto) ══
+// peak_ratio: q_pk/q_cs all'OCR di riferimento ocr0
+// h: parametro Hvorslev per argille (cresce con OCR)
+// dil_ref: deformazione volumetrica massima al CS: >0=contraente, <0=dilatante
+// ea_pk: εa al picco (frazione)  ea_ult: εa all'inviluppo CS
+// skA: parametro di Skempton A per pressioni neutre CU
+const EMP = {
+  soft_clay:   { peak_ratio:1.00, ocr0:1,   ocrSens:1.0, h:0.15,
+                 dil_ref: 0.08, ea_pk:0.07, ea_ult:0.28, skA: 0.70 },
+  stiff_clay:  { peak_ratio:1.40, ocr0:4,   ocrSens:1.0, h:0.15,
+                 dil_ref:-0.15, ea_pk:0.03, ea_ult:0.20, skA:-0.05 },
+  london_clay: { peak_ratio:1.30, ocr0:3.5, ocrSens:1.0, h:0.12,
+                 dil_ref:-0.10, ea_pk:0.04, ea_ult:0.22, skA: 0.00 },
+  sand_cc:     { peak_ratio:1.50, ocr0:1,   ocrSens:0.4, h:0.00,
+                 dil_ref:-0.20, ea_pk:0.04, ea_ult:0.18, skA:-0.10 },
+};
+
+const REF_E0 = [
+  { name:'Argilla NC',    e0_typ:1.10, range:'0.8–2.0' },
+  { name:'Argilla OC',    e0_typ:0.75, range:'0.5–1.2' },
+  { name:'Arg. Londra',  e0_typ:0.90, range:'0.65–1.3' },
+  { name:'Sabbia',        e0_typ:0.60, range:'0.4–0.9'  },
+];
+
+const TEST_DESC = {
+  CD: 'Prova Consolidata Drenata (CD): valvole aperte durante il taglio. Si misura la variazione volumetrica εv. Percorso efficace: dp\'=dq/3.',
+  CU: 'Prova Consolidata Non Drenata (CU): valvole chiuse al taglio. Si misura la pressione interstiziale Δu. NC→Δu>0; OC pesante→Δu<0.',
+  UU: 'Prova Non Consolidata Non Drenata (UU/Q): test rapido, nessuna dissipazione. Su=qcs/2=cost. indipendentemente da σ\'₃ totale.',
+};
+
+const PATH_INFO = {
+  std: "Standard: σ'₃ = costante, σ'₁ cresce (dq/dp'=3). Percorso base della prova triassiale drenata — retta con pendenza 3 nello spazio p'–q.",
+  cp: 'p\u2019 costante (dp\u2019=0): q cresce a p\u2019 fisso. ✓ Percorso di rottura valido dalla consolidazione isotropa.',
+  cq: 'q costante con pre-carico: Fase A \u2014 carico CD fino a q_ref (% di q_cs); Fase B \u2014 aumento back-pressure a cella fissa (d p\u2019 < 0, dq = 0). Raggunge la CSL quando \u03b7 = q/p\u2019 = M.',
+  k0: 'Compressione anisotropa K\u2080: d\u03c3\u2019\u2081 cresce, d\u03c3\u2019\u2083 = K\u2080\u00b7d\u03c3\u2019\u2081. \u03b7 \u2192 cost. < M \u2192 non raggiunge la CSL. Utile per simulare la storia di consolidazione in situ.',
+  ka: 'Rottura attiva (Rankine) con pre-carico: Fase A \u2014 carico CD fino a q_ref; Fase B \u2014 \u03c3\u2019\u2081 = cost., \u03c3\u2019\u2083 diminuisce (dp\u2019 = \u20132\u00b7d\u03c3\u2019\u2083/3 < 0, dq = +d\u03c3\u2019\u2083 > 0). q cresce e p\u2019 decresce fino alla CSL.',
+  kp: '⚠ Rottura passiva (Rankine): \u03c3\u2019\u2083 = cost., \u03c3\u2019\u2081 diminuisce (dp\u2019 > 0, dq < 0 \u2192 estensione triassiale). Da consolidazione isotropa richiede \u03c3\u2019\u2083 > \u03c3\u2019\u2081, non rappresentativo nella prova triassiale standard.',
+  cu: 'Percorso personalizzato \u03b7 = dq/dp\u2019. \u03b7 > M \u2192 raggiunge la CSL; \u03b7 < M \u2192 compressione senza rottura; \u03b7 < 0 \u2192 estensione.',
+};
+
+const HIST_COLORS = ['var(--c1)','var(--c4-rs)','var(--adv)','var(--c2)','var(--cu)'];
+function getHC(i) { const c=tc(); return [c.c1,c.c4rs,c.adv,c.c2,c.cu][i%5]; }
+
+// ══════════════════════════════════════════════════════
+// STATE
+// ══════════════════════════════════════════════════════
+const S = {
+  soilKey:'soft_clay',
+  pr:{ lam:0.25, kap:0.05, M:1.00, N:3.50, nu:0.30 },
+  sigma:100, e0:1.10, ocr:1.0,
+  fixE0ini:false, e0_ini:1.10, sigmaRef:50,  // modalità "fissa e₀ iniziale"
+  p0_uu: null,   // p'₀ fisso per UU (stato efficace naturale, invariante al variare di σ₃)
+  model:'MCC',
+  mode:'trad',
+  testType:'CD',
+  consolType:'iso',  // 'iso' | 'k0'
+  advPath:'cp', advEta:3.0, advDrained:true,
+  advPreload:0.70,   // frazione di q_cs per il pre-carico (percorsi cq e ka)
+  advSubPhase:'main',// 'preload' | 'main' (usato in animP2 senza runP1b separato)
+  preloadDone:false, // true dopo runP1b
+  preloadPts:[],     // percorso di pre-carico (separato da shearData)
+  phase:0, running:false, animId:null,
+  consolDone:false,
+  lockSigmaP:false, sigmaP:100,  // σ'_p = OCR·σ'₃ can be locked
+  realCurve:[], realCurveIdx:0,
+  consolPts:[], // {frac, p, e} - consolidation path
+  shearData:[], // {p,q,pc,e,ea,ev,u}
+  history:[],
+  qMax:null, pCS:null, epsilonCS:null,
+  curSt:null,  // current soil state
+};
+
+// ══════════════════════════════════════════════════════
+// CAM CLAY PHYSICS
+// ══════════════════════════════════════════════════════
+function initSt(p0, OCR, pr) {
+  const pc = p0 * OCR;
+  const v  = pr.N - pr.lam * Math.log(pc) + pr.kap * Math.log(pc / p0);
+  return { p: p0, q: 0, pc, e: v - 1 };
+}
+
+// Stato iniziale dopo consolidazione anisotropa K₀
+// sigma3 = pressione di cella = σ'h; σ'v = σ'h/K₀
+function initStK0(sigma3, pr) {
+  const K0  = Math.min(0.95, Math.max(0.05, pr.nu / (1 - pr.nu)));
+  const sigv = sigma3 / K0;              // tensione verticale
+  const p0  = (sigv + 2 * sigma3) / 3;  // p' stato K₀
+  const q0  = sigv - sigma3;             // q  stato K₀
+  // Superficie di snervamento che passa per (p0, q0): F=q²+M²p(p-pc)=0 → pc
+  const pc  = p0 + (q0 * q0) / (pr.M * pr.M * Math.max(0.01, p0));
+  const v   = pr.N - pr.lam * Math.log(Math.max(0.01, pc))
+                   + pr.kap * Math.log(Math.max(0.01, pc / p0));
+  return { p: p0, q: q0, pc, e: Math.max(0.05, v - 1) };
+}
+
+function elMod(st, pr) {
+  const v = 1 + st.e;
+  const K = v * st.p / pr.kap;
+  const G = 3 * (1 - 2*pr.nu) / (2*(1+pr.nu)) * K;
+  return { K, G };
+}
+
+// MCC yield: F = q² + M²p'(p'−pc)
+function fMCC(p, q, pc, M) { return q*q + M*M*p*(p - pc); }
+// OCC yield: F = q/p' + M·ln(p'/pc)
+function fOCC(p, q, pc, M) { return q/p + M * Math.log(p/pc); }
+
+// MCC stress-controlled step
+function stepMCC(st, dp, dq, pr) {
+  const { lam, kap, M } = pr;
+  const { p, q, pc, e } = st;
+  const v = 1 + e;
+  const { K, G } = elMod(st, pr);
+  const tol = 1e-4 * pc * pc;
+  const f1 = fMCC(p+dp, q+dq, pc, M);
+  let dvp=0, dsp=0, dpc=0;
+  if (f1 > tol) {
+    const fp = M*M*(2*p - pc), fq = 2*q;
+    const H  = p * pc * v / (lam - kap) * fp;
+    if (Math.abs(H) > 1e-9) {
+      const dL = Math.max(0, (fp*dp + fq*dq) / H);
+      dvp = dL*fp; dsp = dL*fq;
+      dpc = pc * v / (lam - kap) * dvp;
+    }
+  }
+  const dv = dp/K + dvp, ds = dq/(3*G) + dsp;
+  return { st: { p:p+dp, q:q+dq, pc:pc+dpc, e:e-(1+e)*dv }, dv, ds };
+}
+
+// OCC stress-controlled step
+function stepOCC(st, dp, dq, pr) {
+  const { lam, kap, M } = pr;
+  const { p, q, pc, e } = st;
+  const v = 1 + e;
+  const { K, G } = elMod(st, pr);
+  const f1 = fOCC(p+dp, q+dq, pc, M);
+  let dvp=0, dsp=0, dpc=0;
+  if (f1 > 5e-4) {
+    const fp = (M*p - q)/(p*p), fq = 1/p;
+    const H  = M * v / (lam - kap) * fp;
+    if (Math.abs(H) > 1e-9) {
+      const dL = Math.max(0, (fp*dp + fq*dq) / H);
+      dvp = dL*fp; dsp = dL*fq;
+      dpc = pc * v / (lam - kap) * dvp;
+    }
+  }
+  const dv = dp/K + dvp, ds = dq/(3*G) + dsp;
+  return { st: { p:p+dp, q:q+dq, pc:pc+dpc, e:e-(1+e)*dv }, dv, ds };
+}
+
+function doStep(st, dp, dq) {
+  return S.model === 'MCC' ? stepMCC(st, dp, dq, S.pr) : stepOCC(st, dp, dq, S.pr);
+}
+
+// CU undrained step (strain-controlled, dεv=0)
+function stepCU(st, dea, pr, model) {
+  const { p, q, pc, e } = st;
+  const v = 1 + e;
+  const { K, G } = elMod(st, pr);
+  const { lam, kap, M } = pr;
+  let dp, dq;
+
+  if (model === 'MCC') {
+    const fp = M*M*(2*p - pc), fq = 2*q;
+    if (fMCC(p, q+3*G*dea, pc, M) <= 1e-4*pc*pc) {
+      dp = 0; dq = 3*G*dea;
+    } else {
+      const Hp = p * pc * v / (lam - kap);
+      const A  = K*fp*fp + 3*G*fq*fq + Hp*fp;
+      // |A|: gestisce lato secco (A<0, softening) garantendo dL>0
+      // → dp'>0 (dilatanza → Δu<0 per OC), comportamento fisicamente corretto
+      const dL = Math.abs(A) > 1e-9 ? 3*G*fq*dea/Math.abs(A) : 0;
+      dp = -K*dL*fp; dq = 3*G*(dea - dL*fq);
+    }
+  } else {
+    const fp = (M*p - q)/(p*p), fq = 1/p;
+    if (fOCC(p, q+3*G*dea, pc, M) <= 5e-4) {
+      dp = 0; dq = 3*G*dea;
+    } else {
+      const Hm = M * v / (lam - kap);
+      const A  = K*fp*fp + 3*G*fq*fq + Hm*fp;
+      const dL = Math.abs(A) > 1e-9 ? 3*G*fq*dea/Math.abs(A) : 0;
+      dp = -K*dL*fp; dq = 3*G*(dea - dL*fq);
+    }
+  }
+  const r = model==='MCC' ? stepMCC(st, dp, dq, pr) : stepOCC(st, dp, dq, pr);
+  const du = dq/3 - dp; // Δu += dp_total - dp_eff = dq/3 - dp
+  return { st: r.st, dv: r.dv, ds: r.ds, dp, dq, du };
+}
+
+// Get stress path direction for advanced mode
+// Conventions (for effective stresses, compression positive):
+//   cp: p'=const → dp=0, dq=1
+//   cq: q=const, p' decreasing → dp=-1, dq=0  (aumento back-pressure a cella costante)
+//   k0: compressione anisotropa K₀ → dp=1, dq=3(1−K₀)/(1+2K₀)
+//   ka: σ'₁=cost, σ'₃ diminuisce → dp=-2, dq=3  (percorso attivo Rankine)
+//   kp: σ'₃=cost, σ'₁ diminuisce → dp=2, dq=-3  (percorso passivo, estensione)
+//   cu: personalizzato η=dq/dp'
+function advDir() {
+  const { M, nu } = S.pr;
+  const sinf = 3*M/(6+M);
+  const K0 = nu/(1-nu);
+  switch (S.advPath) {
+    case 'std': return { dp: 1,  dq: 3  };   // CD base: σ'₃=cost, σ'₁↑ (dq/dp=3)
+    case 'cp': return { dp: 0,  dq: 1  };
+    case 'cq': return { dp:-1,  dq: 0  };   // p' decresce, q costante
+    case 'k0': return { dp: 1,  dq: 3*(1-K0)/(1+2*K0) };
+    case 'ka': return { dp:-2,  dq: 3  };   // σ'₁=cost, σ'₃↓  → η = q/p' cresce
+    case 'kp': return { dp: 2,  dq:-3  };   // σ'₃=cost, σ'₁↓  → estensione triassiale
+    case 'cu': return { dp: 1,  dq: S.advEta };
+    default:   return { dp: 1,  dq: 3  };
+  }
+}
+
+function setPreload(v) {
+  S.advPreload = parseFloat(v) / 100;
+  document.getElementById('v-preload').textContent = v;
+  _rearmP2('Pre-carico cambiato — premi "Applica carico deviatorico" per applicarlo.');
+}
+
+// ══════════════════════════════════════════════════════
+// MODELLO REALE EMPIRICO (analogo dashboard taglio diretto)
+// ══════════════════════════════════════════════════════
+
+// Applica l'effetto dell'OCR ai parametri empirici
+function empForOCR(soilKey, ocr) {
+  const ep = EMP[soilKey] || EMP.soft_clay;
+  const L = ep.ocrSens * Math.log(Math.max(1, ocr) / Math.max(1, ep.ocr0));
+  const h = ep.ocr0 > 1.01 ? (ep.peak_ratio - 1) / (ep.ocr0 - 1) : 0.15;
+  const pr   = Math.max(1, 1 + h * (ocr - 1));
+  const dil  = ep.dil_ref - 0.16 * L;    // più dilatante per OCR alto
+  const eaPk = ep.ea_pk * Math.max(0.4, 1 - 0.15 * L);
+  const skA  = Math.max(-0.5, Math.min(1.5, ep.skA - 0.28 * L));
+  return { pr, dil, eaPk, eaUlt: ep.ea_ult, M: S.pr.M, skA };
+}
+
+// Curva q vs εa (stessa forma cubi/esponenziale del taglio diretto)
+function qAtEmp(ea, qPk, qCs, pr, eaPk, eaUlt) {
+  if (ea <= 0) return 0;
+  if (pr <= 1.001) return qCs * (1 - Math.exp(-3 * ea / eaPk));
+  if (ea < eaPk) {
+    const t = ea / eaPk; return qPk * (3*t*t - 2*t*t*t);
+  }
+  const f = Math.min((ea - eaPk) / Math.max(eaUlt - eaPk, 0.01), 1);
+  return qPk - (qPk - qCs) * (1 - Math.exp(-3.5 * f));
+}
+
+// Curva εv vs εa (CD): dil>0 contraente, dil<0 dilatante
+// Convenzione: εv>0=compressione (verso il basso), εv<0=dilatanza (verso l'alto)
+function evAtEmp(ea, dil, sigma3, eaPk) {
+  if (dil >= 0) return  dil * (1 - Math.exp(-3 * ea / eaPk));
+  const a = 0.015 * Math.sqrt(sigma3 / 100);
+  const comp = a * (1 - Math.exp(-3 * ea / eaPk));
+  const w = eaPk / 2.5;
+  const sig = x => 1 / (1 + Math.exp(-(x - eaPk) / w));
+  const S0 = sig(0), S1 = sig(0.35);
+  const shape = (sig(ea) - S0) / Math.max(S1 - S0, 1e-9);
+  return comp - (Math.abs(dil) + a) * shape;
+}
+
+// Helper: x-max adattivo per i grafici 2 e 4 (εa %)
+// Calcola il range di εa (%) tenendo conto di estensione (valori negativi)
+function eaRange() {
+  const all = [
+    ...S.shearData.map(d => d.ea * 100),
+    ...S.preloadPts.map(d => d.ea * 100),
+    ...S.history.flatMap(h => [...h.pts.map(p => p[3] * 100), ...(h.preloadPts||[]).map(d => d.ea*100)]),
+  ].filter(v => isFinite(v));
+  if (!all.length) return { min:0, max:35 };
+  const rawMax = Math.max(0, ...all);
+  const rawMin = Math.min(0, ...all);
+  // Arrotonda a multipli di 5 con margine del 10%
+  const mx  = Math.ceil(rawMax  * 1.1 / 5) * 5 || 35;
+  const mn  = Math.floor(rawMin * 1.1 / 5) * 5;
+  return { min:mn, max:mx };
+}
+// Alias per compatibilità (restituisce solo il massimo positivo)
+function eaXMax() { return eaRange().max; }
+
+function filter_finite(arr) { return arr.filter(v=>isFinite(v)); }
+
+// Helper: calcola un numero "pulito" di intervalli sull'asse x (max ~8 label)
+function niceNX(range, maxN=8) {
+  const steps = [1,2,5,10,20,25,50,100,200,500,1000];
+  for (const s of steps) {
+    if (range / s <= maxN) return Math.round(range / s);
+  }
+  return maxN;
+}
+
+// Pre-calcola la curva empirica per la prova corrente
+// Lo stato finale viene vincolato alla CSL (da parametri MCC del terreno corrente)
+function prepareRealCurve() {
+  const ocr = S.ocr, sigma3 = S.sigma;
+  const { pr, dil, eaPk, eaUlt, M, skA } = empForOCR(S.soilKey, ocr);
+  const isDrained = S.mode==='adv' ? S.advDrained : S.testType==='CD';
+
+  // Parametri CSL dai dati MCC del terreno corrente
+  const { lam, kap, N } = S.pr;
+  const Gam = N - (lam - kap) * Math.log(2);  // MCC: posizione CSL in e–ln p'
+
+  // CD: p'_cs e e_cs dalla CSL
+  const qCs_cd  = M * sigma3 * 3 / Math.max(3 - M, 0.1);
+  const pCs_cd  = sigma3 + qCs_cd / 3;
+  const eCs_cd  = Gam - 1 - lam * Math.log(Math.max(0.5, pCs_cd));
+  // Indice dei vuoti di PARTENZA del taglio = fine consolidazione (non S.e0 pre-consolidazione)
+  // Questo evita il salto verticale nel grafico e–ln p' all'inizio della fase di taglio.
+  const eStart = S.curSt ? S.curSt.e : S.e0;
+
+  const evTarget = (eStart - eCs_cd) / Math.max(1 + eStart, 0.1); // target ev (pos=compressione)
+
+  // CU: p'_cs dall'intersezione percorso non drenato (e=cost=eStart) con CSL
+  const pCs_cu = Math.exp((Gam - 1 - eStart) / Math.max(lam, 0.001));
+  const qCs_cu = M * pCs_cu;
+  // Pressione neutra finale calibrata affinché p'_eff_finale = p'_cs
+  const uFinal  = (sigma3 + qCs_cu / 3) - pCs_cu;
+  const skA_eff = qCs_cu > 0.1 ? uFinal / qCs_cu : skA;
+
+  const qCs = isDrained ? qCs_cd : qCs_cu;
+  const qPk = qCs * pr;
+
+  S.realCurve = [];
+  const NS = 350;
+  for (let i = 0; i <= NS; i++) {
+    const ea = i / NS * 0.35;
+    const q  = qAtEmp(ea, qPk, qCs, pr, eaPk, eaUlt);
+    const ev = isDrained ? evAtEmp(ea, evTarget, sigma3, eaPk) : 0;
+    // CU: A di Skempton varia da 1/3 (elastico iniziale) a skA_eff (a rottura)
+    // u = q/3 + (skA_eff - 1/3) * q²/qCs  → ESP parabola curvlinea
+    const qCsRef = qCs > 0.1 ? qCs : 1;
+    const u  = isDrained ? 0 : q / 3 + (skA_eff - 1/3) * (q * q) / qCsRef;
+    const p  = isDrained ? sigma3 + q / 3 : (sigma3 + q / 3) - u;
+    const e  = eStart - (1 + eStart) * ev;
+    const pc = S.curSt ? S.curSt.pc : sigma3 * ocr;
+    S.realCurve.push({ p: Math.max(0.5, p), q, pc, ea, ev, u, e });
+  }
+  S.realCurveIdx = 0;
+}
+
+// Generate yield surface points
+function genYS(pc, model) {
+  const M = S.pr.M;
+  const pts = [];
+  if (model === 'MCC') {
+    for (let i=0; i<=80; i++) { const p=pc*i/80; const q2=M*M*p*(pc-p); if(q2>=0) pts.push([p, Math.sqrt(q2)]); }
+    for (let i=80; i>=0; i--) { const p=pc*i/80; const q2=M*M*p*(pc-p); if(q2>=0) pts.push([p, -Math.sqrt(q2)]); }
+  } else {
+    for (let i=1; i<=80; i++) { const p=pc*i/81; pts.push([p,  M*p*Math.log(pc/p)]); }
+    for (let i=80; i>=1; i--) { const p=pc*i/81; pts.push([p, -M*p*Math.log(pc/p)]); }
+  }
+  if (pts.length) pts.push(pts[0]);
+  return pts;
+}
+
+// CSL line points for p'-q chart (entrambi i rami: compressione q>0 ed estensione q<0)
+function cslLine(pMax) {
+  const M = S.pr.M;
+  return [[pMax, -M*pMax],[0,0],[pMax, M*pMax]];
+}
+
+// NCL/CSL points for e-lnp' chart
+function nclCslPts() {
+  const { lam, kap, N, M } = S.pr;
+  const G_mcc = N - (lam-kap)*Math.log(2);
+  const G_occ = N - (lam-kap);
+  const Gam = S.model==='MCC' ? G_mcc : G_occ;
+  const pMin=1, pMax=2000;
+  const ncl=[], csl=[];
+  for (let i=0; i<=60; i++) {
+    const p = Math.exp(Math.log(pMin) + i/60*Math.log(pMax/pMin));
+    const lp = Math.log(p);
+    ncl.push([lp, N-1 - lam*lp]);
+    csl.push([lp, Gam-1 - lam*lp]);
+  }
+  return { ncl, csl };
+}
+
+// κ-line from initial state
+function kappaLine(st) {
+  const pts = [];
+  for (let i=-20; i<=20; i++) {
+    const p = st.p * Math.exp(i/5);
+    if (p < 0.5) continue;
+    pts.push([Math.log(p), st.e + S.pr.kap*Math.log(st.p/p)]);
+  }
+  return pts;
+}
+
+// ══════════════════════════════════════════════════════
+// SVG ANIMATION
+// ══════════════════════════════════════════════════════
+function updateSVG() {
+  const lbl = document.getElementById('svgPhaseLabel');
+  if (!lbl) return;
+  const rod = document.getElementById('piston-rod');
+  const topCap = document.getElementById('top-cap');
+  const pstoneTop = document.getElementById('pstone-top');
+  const sample = document.getElementById('sample-rect');
+  const pstoneBot = document.getElementById('pstone-bot');
+  const lvdtStem = document.getElementById('lvdt-a-stem');
+  const lvdtArm  = document.getElementById('lvdt-a-arm');
+  const lvdtTip  = document.getElementById('lvdt-a-tip');
+  const drainTop = document.getElementById('drain-top');
+  const drainBot = document.getElementById('drain-bot');
+  const ppressure= document.getElementById('ppressure');
+  const cellWall = document.getElementById('cell-wall');
+
+  // Show drain or pore pressure transducer
+  const isDrained = S.mode==='adv' ? S.advDrained : S.testType==='CD';
+  if (drainTop)  drainTop.style.display  = isDrained ? '' : 'none';
+  if (drainBot)  drainBot.style.display  = isDrained ? '' : 'none';
+  if (ppressure) ppressure.style.display = isDrained ? 'none' : '';
+
+  if (S.phase === 0 && !S.consolDone) {
+    lbl.textContent = 'Idle — imposta parametri';
+    lbl.setAttribute('fill','var(--fg-muted)');
+    // reset piston position
+    if (rod) { rod.setAttribute('y','18'); rod.setAttribute('height','25'); }
+    if (topCap) topCap.setAttribute('y','43');
+    if (pstoneTop) pstoneTop.setAttribute('y','50');
+    if (sample) { sample.setAttribute('y','56'); sample.setAttribute('height','72'); }
+    if (pstoneBot) pstoneBot.setAttribute('y','128');
+    // LVDT verticale: gambo da y=22 (base corpo) a y=18 (cima pistone a riposo)
+    if (lvdtStem) { lvdtStem.setAttribute('x1','124'); lvdtStem.setAttribute('y1','22'); lvdtStem.setAttribute('x2','124'); lvdtStem.setAttribute('y2','18'); }
+    if (lvdtArm)  { lvdtArm.setAttribute('x1','113');  lvdtArm.setAttribute('y1','18');  lvdtArm.setAttribute('x2','124'); lvdtArm.setAttribute('y2','18'); }
+    if (lvdtTip)  { lvdtTip.setAttribute('cx','124'); lvdtTip.setAttribute('cy','18'); }
+    return;
+  }
+
+  if (S.phase === 1) {
+    // All'inizio della consolidazione: ripristina il pistone in posizione iniziale
+    if (rod) { rod.setAttribute('y','18'); rod.setAttribute('height','25'); }
+    if (topCap) topCap.setAttribute('y','43');
+    if (pstoneTop) pstoneTop.setAttribute('y','50');
+    if (sample) { sample.setAttribute('y','56'); sample.setAttribute('height','72'); }
+    if (pstoneBot) pstoneBot.setAttribute('y','128');
+    if (lvdtStem) { lvdtStem.setAttribute('x1','124'); lvdtStem.setAttribute('y1','22'); lvdtStem.setAttribute('x2','124'); lvdtStem.setAttribute('y2','18'); }
+    if (lvdtArm)  { lvdtArm.setAttribute('x1','113');  lvdtArm.setAttribute('y1','18');  lvdtArm.setAttribute('x2','124'); lvdtArm.setAttribute('y2','18'); }
+    if (lvdtTip)  { lvdtTip.setAttribute('cx','124'); lvdtTip.setAttribute('cy','18'); }
+    const frac = S.consolPts.length > 0 ? S.consolPts[S.consolPts.length-1].frac : 0;
+    lbl.textContent = `Consolidazione — ${(frac*100).toFixed(0)}%`;
+    lbl.setAttribute('fill','var(--c3)');
+    return;
+  }
+
+  if (S.consolDone && S.phase !== 2) {
+    lbl.textContent = 'Consolidazione completata — avvia fase deviatorica';
+    lbl.setAttribute('fill','var(--c3)');
+  }
+
+  if (S.phase === 2 && S.shearData.length > 0) {
+    const last = S.shearData[S.shearData.length-1];
+    const eaPct = last.ea * 100;
+    lbl.textContent = `Fase dev. — εa = ${eaPct.toFixed(1)}%`;
+    lbl.setAttribute('fill','var(--accent2)');
+
+    // Animate piston + sample descending.
+    // Si limita la deformazione visiva a max 15px (≈ 20% εa) per non schiacciare il provino
+    // anche quando la simulazione MCC/OCC supera il 100% di deformazione assiale.
+    const dY = Math.min(eaPct * 0.5, 15);
+    if (rod) { rod.setAttribute('y', (18+dY).toFixed(1)); }
+    if (topCap) topCap.setAttribute('y', (43+dY).toFixed(1));
+    if (pstoneTop) pstoneTop.setAttribute('y', (50+dY).toFixed(1));
+    const newSampleH = Math.max(5, 72 - dY);
+    if (sample) { sample.setAttribute('y', (56+dY).toFixed(1)); sample.setAttribute('height', newSampleH.toFixed(1)); }
+    if (pstoneBot) pstoneBot.setAttribute('y','128');
+    // LVDT verticale: gambo si estende verso il basso con il pistone (traslazione lineare, non rotazione)
+    const tipY = 18 + dY;
+    if (lvdtStem) { lvdtStem.setAttribute('y2', tipY.toFixed(1)); }   // gambo si allunga in basso
+    if (lvdtArm)  { lvdtArm.setAttribute('y1',  tipY.toFixed(1)); lvdtArm.setAttribute('y2', tipY.toFixed(1)); }
+    if (lvdtTip)  { lvdtTip.setAttribute('cy', tipY.toFixed(1)); }
+  }
+}
+
+// ══════════════════════════════════════════════════════
+// DRAWING ENGINE (identical pattern to taglio diretto)
+// ══════════════════════════════════════════════════════
+function tc() {
+  const st = getComputedStyle(document.documentElement);
+  const g = v => st.getPropertyValue(v).trim();
+  return {
+    fg:g('--fg'), fgSec:g('--fg-sec'), fgMuted:g('--fg-muted'),
+    bg:g('--bg-panel'), border:g('--border'),
+    c1:g('--c1'), c2:g('--c2'), c3:g('--c3'),
+    c4pk:g('--c4-pk'), c4rs:g('--c4-rs'), cu:g('--cu'), warn:g('--warn'),
+    accent:g('--accent'), accent2:g('--accent2'), adv:g('--adv'),
+    ncl:g('--adv'),
+  };
+}
+
+function setup(id) {
+  const cv = document.getElementById(id);
+  const wr = cv ? cv.parentElement : null;
+  if (!wr) return null;
+  const dpr = window.devicePixelRatio || 1;
+  const w = wr.clientWidth, h = wr.clientHeight;
+  if (w < 2 || h < 2) return null;
+  cv.width = w*dpr; cv.height = h*dpr;
+  const ctx = cv.getContext('2d');
+  ctx.scale(dpr, dpr);
+  return { ctx, w, h };
+}
+
+function axes(ctx, {w,h,pad,xMin,xMax,yMin,yMax,xLabel,yLabel,nX,nY,colors,logX,invertY}) {
+  const { fg, fgSec, fgMuted, border } = colors;
+  const pw = w - pad.l - pad.r, ph = h - pad.t - pad.b;
+
+  // Grid
+  ctx.strokeStyle = border; ctx.lineWidth = .5;
+  for (let i=0; i<=nY; i++) {
+    const y = pad.t + (i/nY)*ph;
+    ctx.beginPath(); ctx.moveTo(pad.l,y); ctx.lineTo(pad.l+pw,y); ctx.stroke();
+  }
+  if (!logX) {
+    for (let i=0; i<=nX; i++) {
+      const x = pad.l + (i/nX)*pw;
+      ctx.beginPath(); ctx.moveTo(x,pad.t); ctx.lineTo(x,pad.t+ph); ctx.stroke();
+    }
+  } else {
+    const lMin=Math.log10(xMin), lMax=Math.log10(xMax);
+    for (let dec=Math.floor(lMin); dec<=Math.ceil(lMax); dec++) {
+      for (let j=1; j<=9; j++) {
+        const v = j * Math.pow(10,dec);
+        if (v<xMin||v>xMax) continue;
+        const x = pad.l + (Math.log10(v)-lMin)/(lMax-lMin)*pw;
+        ctx.strokeStyle = j===1?border:border+'88';
+        ctx.beginPath(); ctx.moveTo(x,pad.t); ctx.lineTo(x,pad.t+ph); ctx.stroke();
+      }
+    }
+  }
+
+  // Border
+  ctx.strokeStyle = fgMuted; ctx.lineWidth = 1;
+  ctx.strokeRect(pad.l, pad.t, pw, ph);
+
+  // Y tick labels
+  ctx.fillStyle = fgMuted; ctx.font = '9px IBM Plex Mono,monospace';
+  ctx.textAlign = 'right'; ctx.textBaseline = 'middle';
+  for (let i=0; i<=nY; i++) {
+    const v = invertY ? yMin+(i/nY)*(yMax-yMin) : yMax-(i/nY)*(yMax-yMin);
+    const y = pad.t + (i/nY)*ph;
+    ctx.fillText(fmt(v), pad.l-4, y);
+  }
+
+  // X tick labels
+  ctx.textAlign = 'center'; ctx.textBaseline = 'top';
+  if (!logX) {
+    for (let i=0; i<=nX; i++) {
+      const v = xMin + (i/nX)*(xMax-xMin);
+      ctx.fillText(fmt(v), pad.l+(i/nX)*pw, pad.t+ph+3);
+    }
+  } else {
+    const lMin2=Math.log10(xMin), lMax2=Math.log10(xMax);
+    for (let dec=Math.floor(lMin2); dec<=Math.ceil(lMax2); dec++) {
+      const v = Math.pow(10,dec);
+      if (v<xMin||v>xMax) continue;
+      const x = pad.l + (Math.log10(v)-lMin2)/(lMax2-lMin2)*pw;
+      ctx.fillText(v<1?v.toFixed(2):v<10?v.toFixed(1):v.toFixed(0), x, pad.t+ph+3);
+    }
+  }
+
+  // Axis labels
+  ctx.fillStyle = fg; ctx.font = '10px IBM Plex Sans,sans-serif';
+  ctx.textAlign = 'center'; ctx.textBaseline = 'bottom';
+  ctx.fillText(xLabel, pad.l+pw/2, h-1);
+  ctx.save(); ctx.translate(10, pad.t+ph/2); ctx.rotate(-Math.PI/2);
+  ctx.textBaseline = 'top'; ctx.fillText(yLabel, 0, 0); ctx.restore();
+
+  const lMin3=logX?Math.log10(xMin):0, lMax3=logX?Math.log10(xMax):1;
+  return {
+    toX: v => logX ? pad.l+(Math.log10(Math.max(v,xMin*1e-9))-lMin3)/(lMax3-lMin3)*pw
+                   : pad.l+(v-xMin)/(xMax-xMin)*pw,
+    toY: v => invertY ? pad.t+(v-yMin)/(yMax-yMin)*ph
+                      : pad.t+(yMax-v)/(yMax-yMin)*ph,
+    pw, ph, pad
+  };
+}
+
+function fmt(v) {
+  if (Math.abs(v)>=1000) return v.toFixed(0);
+  if (Math.abs(v)>=100)  return v.toFixed(0);
+  if (Math.abs(v)>=10)   return v.toFixed(0);
+  if (v===0) return '0';
+  return Math.abs(v)<1 ? v.toFixed(2) : v.toFixed(1);
+}
+
+function polyline(ctx, pts, toX, toY, color, lw, alpha=1, dash=[]) {
+  if (pts.length < 2) return;
+  ctx.save();
+  ctx.strokeStyle = color; ctx.lineWidth = lw; ctx.globalAlpha = alpha;
+  ctx.setLineDash(dash); ctx.lineJoin = 'round'; ctx.lineCap = 'round';
+  ctx.beginPath();
+  pts.forEach((p,i) => { const x=toX(p[0]), y=toY(p[1]); i===0?ctx.moveTo(x,y):ctx.lineTo(x,y); });
+  ctx.stroke(); ctx.restore();
+}
+
+function fillPoly(ctx, pts, toX, toY, color, yBase, alpha=0.08) {
+  if (pts.length < 2) return;
+  ctx.save(); ctx.fillStyle = color; ctx.globalAlpha = alpha;
+  ctx.beginPath();
+  ctx.moveTo(toX(pts[0][0]), toY(yBase));
+  pts.forEach(p => ctx.lineTo(toX(p[0]), toY(p[1])));
+  ctx.lineTo(toX(pts[pts.length-1][0]), toY(yBase));
+  ctx.closePath(); ctx.fill(); ctx.restore();
+}
+
+function dotAt(ctx, x, y, r, color) {
+  ctx.save(); ctx.fillStyle = color;
+  ctx.beginPath(); ctx.arc(x,y,r,0,Math.PI*2); ctx.fill(); ctx.restore();
+}
+
+// Arrow helpers
+function arrowTip(ctx, x1, y1, x2, y2, color, sz=7) {
+  const dx=x2-x1, dy=y2-y1, len=Math.sqrt(dx*dx+dy*dy);
+  if (len<1e-6) return;
+  const ux=dx/len, uy=dy/len, wx=-uy*sz*0.38, wy=ux*sz*0.38;
+  ctx.save(); ctx.fillStyle=color; ctx.globalAlpha=0.85;
+  ctx.beginPath();
+  ctx.moveTo(x2, y2);
+  ctx.lineTo(x2-ux*sz+wx, y2-uy*sz+wy);
+  ctx.lineTo(x2-ux*sz-wx, y2-uy*sz-wy);
+  ctx.closePath(); ctx.fill(); ctx.restore();
+}
+function arrowOnPts(ctx, pts, toX, toY, color, frac=0.65, sz=7) {
+  if (pts.length < 2) return;
+  const idx = Math.min(Math.floor(frac*(pts.length-1)), pts.length-2);
+  arrowTip(ctx, toX(pts[idx][0]), toY(pts[idx][1]), toX(pts[idx+1][0]), toY(pts[idx+1][1]), color, sz);
+}
+
+function zeroLine(ctx, ax, pad, dir='x') {
+  ctx.save(); ctx.strokeStyle=ctx.strokeStyle; ctx.lineWidth=.8; ctx.setLineDash([3,3]); ctx.globalAlpha=.4;
+  if (dir==='x') {
+    const y = ax.toY(0);
+    if (y>=pad.t && y<=pad.t+ax.ph) {
+      ctx.beginPath(); ctx.moveTo(pad.l,y); ctx.lineTo(pad.l+ax.pw,y); ctx.stroke();
+    }
+  }
+  ctx.restore();
+}
+
+// ══════════════════════════════════════════════════════
+// CHART 1: p'–q STRESS PATH
+// ══════════════════════════════════════════════════════
+function drawPQChart(canvasId) {
+  const r = setup(canvasId); if (!r) return;
+  const { ctx, w, h } = r;
+  const colors = tc();
+  ctx.fillStyle = colors.bg; ctx.fillRect(0,0,w,h);
+  const pad = { t:10, b:36, l:50, r:12 };
+
+  // Determine scale — completamente adattivo (nice-numbers su dati effettivi)
+  // Raccogli tutti i valori p' e q da dati correnti e storici
+  const _allP_pq = [
+    ...S.shearData.map(d=>d.p), ...S.preloadPts.map(d=>d.p),
+    ...S.consolPts.map(d=>d.p||0),
+    ...S.history.flatMap(h=>[
+      ...h.pts.map(p=>p[0]),
+      ...(h.consolPts||[]).map(d=>d.p||0),
+      ...(h.preloadPts||[]).map(d=>d.p)
+    ])
+  ].filter(v=>isFinite(v) && v>0);
+  const _allQ_pq = [
+    ...S.shearData.map(d=>d.q), ...S.preloadPts.map(d=>d.q),
+    ...S.history.flatMap(h=>[...h.pts.map(p=>p[1]), ...(h.preloadPts||[]).map(d=>d.q)])
+  ].filter(v=>isFinite(v));
+
+  // ── pMax: data-driven, con fallback basato su sigma (quando non ci sono ancora dati) ──
+  const pRef0 = S.sigma * Math.max(1, S.ocr) * 1.5;  // fallback ragionevole
+  const pDataMax = _allP_pq.length ? Math.max(..._allP_pq) : 0;
+  const rawPMax  = pDataMax > pRef0 * 0.25 ? pDataMax * 1.20 : pRef0;
+  // nice-numbers per l'asse p'
+  const _expP  = Math.floor(Math.log10(Math.max(rawPMax,1) / 5));
+  const _mulP  = rawPMax / 5 / Math.pow(10, _expP);
+  const _nicP  = _mulP <= 1 ? 1 : _mulP <= 2 ? 2 : _mulP <= 5 ? 5 : 10;
+  const pMax   = Math.ceil(rawPMax / (_nicP * Math.pow(10,_expP))) * (_nicP * Math.pow(10,_expP));
+
+  // ── qMax: data-driven, con fallback ──
+  const qDataAbsMax = _allQ_pq.length ? Math.max(0,..._allQ_pq.map(v=>Math.abs(v))) : 0;
+  const qRef0   = S.pr.M * pRef0 * 0.7;
+  const rawQMax = qDataAbsMax > qRef0 * 0.25 ? qDataAbsMax * 1.20 : qRef0;
+  const _expQ   = Math.floor(Math.log10(Math.max(rawQMax,1) / 5));
+  const _mulQ   = rawQMax / 5 / Math.pow(10, _expQ);
+  const _nicQ   = _mulQ <= 1 ? 1 : _mulQ <= 2 ? 2 : _mulQ <= 5 ? 5 : 10;
+  const qMax    = Math.ceil(rawQMax / (_nicQ * Math.pow(10,_expQ))) * (_nicQ * Math.pow(10,_expQ));
+
+  // yMin adattivo: se ci sono dati di estensione (q<0) mostra fino a -qMax
+  const _qLo = _allQ_pq.length ? Math.min(0, ...filter_finite(_allQ_pq)) : 0;
+  const yMin_pq = _qLo < -qMax*0.05 ? -qMax : -qMax*0.3;
+  const ax = axes(ctx, {w,h,pad,xMin:0,xMax:pMax,yMin:yMin_pq,yMax:qMax,xLabel:"p', p (kPa)",yLabel:"q (kPa)",nX:5,nY:5,colors});
+
+  // Asse q=0
+  { const y0=ax.toY(0);
+    if (y0>=pad.t && y0<=pad.t+ax.ph) {
+      ctx.save(); ctx.strokeStyle=colors.fgSec; ctx.lineWidth=1.3; ctx.setLineDash([]); ctx.globalAlpha=0.6;
+      ctx.beginPath(); ctx.moveTo(pad.l,y0); ctx.lineTo(pad.l+ax.pw,y0); ctx.stroke(); ctx.restore();
+    } }
+
+  // CSL line — compare solo dopo ≥ 3 prove completate (effetto didattico: emerge dai dati)
+  const nDone = S.history.length;
+  const csl = cslLine(pMax);
+  if (nDone >= 3) {
+    polyline(ctx, csl, ax.toX, ax.toY, colors.c3, 2, .9, [6,4]);
+    // Etichetta CSL
+    ctx.save(); ctx.fillStyle=colors.c3; ctx.font='bold 9px IBM Plex Mono,monospace';
+    ctx.globalAlpha=.85; ctx.textAlign='left'; ctx.textBaseline='bottom';
+    const cslTip = cslLine(pMax).filter(p=>p[1]>0).pop();
+    if (cslTip) ctx.fillText('CSL', ax.toX(cslTip[0])+3, ax.toY(cslTip[1])-2);
+    ctx.restore();
+  }
+
+  // Initial yield surface (nascosta nel modello Reale)
+  if (S.curSt && S.model !== 'Real') {
+    const ys0 = genYS(S.curSt.pc, S.model);
+    polyline(ctx, ys0, ax.toX, ax.toY, colors.fgMuted, 1.2, .5, [4,3]);
+  }
+
+  // Helper: disegna TSP (Percorso Tensioni Totali) per prove non drenate
+  // TSP: retta da (σ₃, 0) con pendenza dq/dp = 3 (σ₃ fisso in triassiale standard)
+  function drawTSP(sigma, qEnd, col, lw, alpha) {
+    if (!sigma || qEnd < 0.5) return;
+    const tsp = [[sigma, 0], [sigma + qEnd/3, qEnd]];
+    polyline(ctx, tsp, ax.toX, ax.toY, col, lw, alpha, [6,3]);
+    // Punto iniziale (pallino cavo)
+    const x0=ax.toX(sigma), y0=ax.toY(0);
+    ctx.save(); ctx.strokeStyle=col; ctx.lineWidth=lw; ctx.globalAlpha=alpha;
+    ctx.beginPath(); ctx.arc(x0,y0,3,0,2*Math.PI); ctx.stroke(); ctx.restore();
+  }
+
+  // History
+  S.history.forEach((h, i) => {
+    if (h.pts.length < 2) return;
+    const col = getHC(i);
+    // Percorso di consolidazione storico in q-p' (K₀: diagonale; iso: orizzontale)
+    if (h.consolPts && h.consolPts.length >= 2) {
+      const cp = h.consolPts.map(d=>[d.p, d.q||0]);
+      polyline(ctx, cp, ax.toX, ax.toY, col, 1.2, .3, [3,3]);
+    }
+    // Percorso di pre-carico storico (prove cq/ka)
+    if ((h.preloadPts||[]).length >= 2) {
+      const pp = h.preloadPts.map(d=>[d.p, d.q]);
+      polyline(ctx, pp, ax.toX, ax.toY, col, 1.5, .35, [3,2]);
+      arrowOnPts(ctx, pp, ax.toX, ax.toY, col, 0.5, 5);
+    }
+    // ESP (Percorso Tensioni Efficaci) — tratteggiato
+    polyline(ctx, h.pts, ax.toX, ax.toY, col, 1.5, .4, [5,3]);
+    // TSP (Percorso Tensioni Totali) — per prove non drenate
+    if (h.undrained && h.sigma) {
+      const hqMax = Math.max(0, ...h.pts.map(p=>p[1]));
+      drawTSP(h.sigma, hqMax, col, 1.2, .30);
+    }
+    // Final yield surface faded (nascosta nel modello Reale)
+    if (S.model !== 'Real') {
+      const ysFin = genYS(h.pts[h.pts.length-1][2], S.model);
+      polyline(ctx, ysFin, ax.toX, ax.toY, col, 1, .3, [3,3]);
+    }
+    // Punto di rottura enfatizzato — sempre visibile, suggerisce la CSL prima che appaia
+    const fp1 = h.pts[h.pts.length-1];
+    ctx.save();
+    ctx.strokeStyle = colors.c3; ctx.lineWidth = 1.5; ctx.globalAlpha = 0.8;
+    ctx.beginPath(); ctx.arc(ax.toX(fp1[0]), ax.toY(fp1[1]), 6, 0, 2*Math.PI); ctx.stroke();
+    ctx.fillStyle = col; ctx.globalAlpha = 1;
+    ctx.beginPath(); ctx.arc(ax.toX(fp1[0]), ax.toY(fp1[1]), 4, 0, 2*Math.PI); ctx.fill();
+    ctx.restore();
+  });
+
+  // Messaggio didattico: progressione verso la CSL
+  if (nDone > 0 && nDone < 3) {
+    ctx.save(); ctx.fillStyle=colors.c3; ctx.font='9px IBM Plex Sans,sans-serif';
+    ctx.globalAlpha=0.75; ctx.textAlign='right'; ctx.textBaseline='top';
+    ctx.fillText(`${nDone}/3 prove — CSL disponibile a 3`, pad.l+ax.pw-4, pad.t+4);
+    ctx.restore();
+  }
+
+  // Current shear path
+  const _curUndrained = S.mode==='adv' ? !S.advDrained : (S.testType==='CU'||S.testType==='UU');
+  if (S.shearData.length >= 1) {
+    const pts = S.shearData.map(d => [d.p, d.q]);
+    fillPoly(ctx, pts, ax.toX, ax.toY, colors.c1, 0, 0.07);
+    polyline(ctx, pts, ax.toX, ax.toY, testColor(), 2.5);
+    arrowOnPts(ctx, pts, ax.toX, ax.toY, testColor(), 0.65);
+    // TSP corrente (prove non drenate)
+    if (_curUndrained) {
+      const qCur = Math.max(...S.shearData.map(d=>d.q));
+      drawTSP(S.sigma, qCur, testColor(), 2, 0.55);
+    }
+    // Final yield surface (nascosta nel modello Reale)
+    const last = S.shearData[S.shearData.length-1];
+    if (S.model !== 'Real') {
+      const ysFin = genYS(last.pc, S.model);
+      polyline(ctx, ysFin, ax.toX, ax.toY, colors.fgMuted, 1.3, .7);
+    }
+    // Dot at last point
+    dotAt(ctx, ax.toX(last.p), ax.toY(last.q), 4, testColor());
+  } else if (S.curSt) {
+    // Show initial stress point (after consolidation)
+    // Per UU: mostra anche il punto totale σ₃ sull'asse q=0
+    if (S.testType==='UU' && S.p0_uu) {
+      dotAt(ctx, ax.toX(S.sigma), ax.toY(0), 4, colors.fgMuted); // punto totale (σ₃)
+      dotAt(ctx, ax.toX(S.p0_uu), ax.toY(0), 4, colors.c3);       // punto efficace (p'₀)
+    } else {
+      dotAt(ctx, ax.toX(S.curSt.p), ax.toY(S.curSt.q), 4, colors.c3);
+    }
+  }
+
+  // Consolidation path (isotropic: q=0 line; K₀: anisotropic line)
+  if (S.consolPts.length >= 2) {
+    const cp = S.consolPts.map(d => [d.p, d.q||0]);
+    polyline(ctx, cp, ax.toX, ax.toY, colors.c3, 2, .6, [4,3]);
+    arrowOnPts(ctx, cp, ax.toX, ax.toY, colors.c3, 0.6);
+  }
+  // Pre-carico (Fase A): percorso CD dal consolidato fino a q_ref
+  if (S.preloadPts.length >= 2) {
+    const pp = S.preloadPts.map(d => [d.p, d.q]);
+    polyline(ctx, pp, ax.toX, ax.toY, colors.adv, 2, .7, [3,2]);
+    arrowOnPts(ctx, pp, ax.toX, ax.toY, colors.adv, 0.7);
+    const lp = S.preloadPts[S.preloadPts.length-1];
+    dotAt(ctx, ax.toX(lp.p), ax.toY(lp.q), 4, colors.adv);
+  }
+
+  // Label
+  ctx.fillStyle=colors.fgMuted; ctx.font='8.5px IBM Plex Mono,monospace';
+  ctx.textAlign='left'; ctx.textBaseline='bottom';
+  ctx.fillText('CSL: q=±Mp\'', ax.toX(pMax*0.5), ax.toY(S.pr.M*pMax*0.5)-3);
+}
+
+// ══════════════════════════════════════════════════════
+// CHART 2: q vs εa
+// ══════════════════════════════════════════════════════
+function drawQEaChart(canvasId) {
+  const r = setup(canvasId); if (!r) return;
+  const { ctx, w, h } = r;
+  const colors = tc();
+  ctx.fillStyle = colors.bg; ctx.fillRect(0,0,w,h);
+  const pad = { t:10, b:36, l:50, r:12 };
+
+  // Scale adattiva — supporta q negativo (estensione triassiale)
+  const allQ = [...S.shearData.map(d=>d.q), ...S.preloadPts.map(d=>d.q),
+                ...S.history.flatMap(h=>[...h.pts.map(p=>p[1]), ...(h.preloadPts||[]).map(d=>d.q)])
+               ].filter(v=>isFinite(v));
+  const qRef0 = S.pr.M * S.sigma * Math.max(1, S.ocr); // valore atteso a rottura (default)
+  const rawYMax_q = allQ.length ? Math.max(0, ...allQ) * 1.15 : qRef0 * 1.2;
+  const rawYMin_q = allQ.length ? Math.min(0, ...allQ) * 1.15 : 0;
+  // nice-numbers per l'asse q
+  const rangeQ   = Math.max(rawYMax_q - rawYMin_q, 1e-3);
+  const rawSQ    = rangeQ / 5;
+  const expQ     = Math.floor(Math.log10(rawSQ));
+  const multQ    = rawSQ / Math.pow(10, expQ);
+  const niceMQ   = multQ <= 1 ? 1 : multQ <= 2 ? 2 : multQ <= 5 ? 5 : 10;
+  const yScaleQ  = niceMQ * Math.pow(10, expQ);
+  const yMaxQ    = Math.ceil(rawYMax_q  / yScaleQ) * yScaleQ || yScaleQ;
+  const yMinQ    = Math.floor(rawYMin_q / yScaleQ) * yScaleQ;
+  const { min:xMinEa2, max:xMx2 } = eaRange();
+  const nXv = niceNX(xMx2 - xMinEa2);
+  const ax = axes(ctx,{w,h,pad,xMin:xMinEa2,xMax:xMx2,yMin:yMinQ,yMax:yMaxQ,xLabel:'εa (%)',yLabel:'q (kPa)',nX:nXv,nY:5,colors});
+
+  // Assi evidenziati: εa=0 (verticale) e q=0 (orizzontale)
+  { const x0=ax.toX(0); if(x0>=pad.l&&x0<=pad.l+ax.pw){
+    ctx.save();ctx.strokeStyle=colors.fgSec;ctx.lineWidth=1.3;ctx.setLineDash([]);ctx.globalAlpha=0.6;
+    ctx.beginPath();ctx.moveTo(x0,pad.t);ctx.lineTo(x0,pad.t+ax.ph);ctx.stroke();ctx.restore();} }
+  { const y0=ax.toY(0); if(y0>=pad.t&&y0<=pad.t+ax.ph){
+    ctx.save();ctx.strokeStyle=colors.fgSec;ctx.lineWidth=1.3;ctx.setLineDash([]);ctx.globalAlpha=0.6;
+    ctx.beginPath();ctx.moveTo(pad.l,y0);ctx.lineTo(pad.l+ax.pw,y0);ctx.stroke();ctx.restore();} }
+
+  // History (con eventuale preload)
+  S.history.forEach((h,i) => {
+    if (h.pts.length<2) return;
+    const col = getHC(i);
+    if ((h.preloadPts||[]).length >= 2) {
+      const pp = h.preloadPts.map(d=>[d.ea*100, d.q]);
+      polyline(ctx,pp,ax.toX,ax.toY,col,1.5,.35,[3,2]);
+    }
+    const pts = h.pts.map(d=>[d[3]*100, d[1]]);
+    polyline(ctx,pts,ax.toX,ax.toY,col,1.5,.45,[5,3]);
+    arrowOnPts(ctx, pts, ax.toX, ax.toY, col, 0.65, 6);
+  });
+  // Legenda prove precedenti
+  if (S.history.length > 0) {
+    ctx.font='8px IBM Plex Mono,monospace';
+    S.history.forEach((h, i) => {
+      const ly = pad.t + 4 + i*13;
+      if (ly+10 > pad.t+ax.ph) return;
+      const col = getHC(i);
+      ctx.save();
+      ctx.strokeStyle=col; ctx.lineWidth=2; ctx.globalAlpha=0.65; ctx.setLineDash([4,2]);
+      ctx.beginPath(); ctx.moveTo(pad.l+4,ly+5); ctx.lineTo(pad.l+20,ly+5); ctx.stroke();
+      ctx.setLineDash([]); ctx.fillStyle=col; ctx.textAlign='left'; ctx.textBaseline='top';
+      ctx.fillText(h.label, pad.l+24, ly); ctx.restore();
+    });
+  }
+
+  // Pre-carico corrente
+  if (S.preloadPts.length >= 2) {
+    const pp = S.preloadPts.map(d=>[d.ea*100, d.q]);
+    polyline(ctx,pp,ax.toX,ax.toY,colors.adv,2,.7,[3,2]);
+  }
+
+  if (S.shearData.length >= 2) {
+    const pts = S.shearData.map(d=>[d.ea*100, d.q]);
+    fillPoly(ctx,pts,ax.toX,ax.toY,testColor(),0,0.07);
+    polyline(ctx,pts,ax.toX,ax.toY,testColor(),2.5);
+    // Peak dot
+    if (S.qMax !== null) {
+      const pk = S.shearData.reduce((a,b)=>b.q>a.q?b:a);
+      const x = ax.toX(pk.ea*100), y = ax.toY(pk.q);
+      dotAt(ctx,x,y,5,testColor());
+      ctx.fillStyle=colors.fg; ctx.font='9px IBM Plex Mono,monospace';
+      ctx.textAlign='left'; ctx.textBaseline='bottom';
+      ctx.fillText('q_max='+pk.q.toFixed(1), x+6, y-3);
+    }
+  } else {
+    // Empty axes annotation
+    ctx.fillStyle=colors.fgMuted; ctx.font='9px IBM Plex Sans,sans-serif';
+    ctx.textAlign='center'; ctx.textBaseline='middle';
+    ctx.fillText('Avvia la fase deviatorica →', pad.l+ax.pw/2, pad.t+ax.ph/2);
+  }
+}
+
+// ══════════════════════════════════════════════════════
+// CHART 3: e–ln p' COMPRESSION PLANE
+// ══════════════════════════════════════════════════════
+function drawElpChart(canvasId) {
+  const r = setup(canvasId); if (!r) return;
+  const { ctx, w, h } = r;
+  const colors = tc();
+  ctx.fillStyle = colors.bg; ctx.fillRect(0,0,w,h);
+  const pad = { t:10, b:36, l:50, r:12 };
+
+  const { ncl, csl } = nclCslPts();
+  const pMin=1, pMax=2000;
+  // e range from NCL/CSL
+  const allE = [
+    ...ncl.map(p=>p[1]), ...csl.map(p=>p[1]),
+    ...S.shearData.map(d=>d.e), ...S.history.flatMap(h=>h.pts.map(p=>p[4]||p[1])),
+    S.curSt?S.curSt.e:1,
+  ].filter(v=>!isNaN(v)&&isFinite(v));
+  const eMax = Math.max(...allE, 2)*1.05;
+  const eMin = Math.min(...allE, 0)*0.95;
+  const xMin = Math.log(pMin), xMax = Math.log(pMax);
+
+  const ax = axes(ctx,{w,h,pad,xMin,xMax,yMin:eMin,yMax:eMax,xLabel:'ln p\'',yLabel:'e',nX:5,nY:5,colors});
+
+  const nDone3 = S.history.length;
+  // NCL — sempre visibile (proprietà del materiale)
+  polyline(ctx, ncl, ax.toX, ax.toY, colors.ncl, 1.8, .7, [5,3]);
+  // CSL — solo dopo ≥ 3 prove (emerge dai punti di rottura)
+  if (nDone3 >= 3) {
+    polyline(ctx, csl, ax.toX, ax.toY, colors.c3, 1.8, .85, [6,4]);
+  }
+
+  // Labels NCL e CSL
+  ctx.font='8.5px IBM Plex Mono,monospace'; ctx.textAlign='right'; ctx.textBaseline='bottom'; ctx.globalAlpha=.8;
+  const nclLast = ncl[ncl.length-1];
+  ctx.fillStyle=colors.ncl;
+  ctx.fillText('NCL', ax.toX(nclLast[0])-3, ax.toY(nclLast[1])-3);
+  if (nDone3 >= 3) {
+    const cslLast = csl[csl.length-1];
+    ctx.fillStyle=colors.c3;
+    ctx.fillText('CSL', ax.toX(cslLast[0])-3, ax.toY(cslLast[1])+10);
+  }
+  ctx.globalAlpha=1;
+
+  // History: percorso di consolidazione + pre-carico + rottura
+  S.history.forEach((h,i) => {
+    if (h.pts.length<2) return;
+    const col = getHC(i);
+    // Consolidazione storica
+    if (h.consolPts && h.consolPts.length >= 2) {
+      const cp = h.consolPts.map(d=>[Math.log(d.p), d.e]);
+      polyline(ctx, cp, ax.toX, ax.toY, col, 1.5, .4, [4,3]);
+      arrowOnPts(ctx, cp, ax.toX, ax.toY, col, 0.65);
+    }
+    // Pre-carico storico (prove cq/ka)
+    if ((h.preloadPts||[]).length >= 2) {
+      const pp = h.preloadPts.map(d=>[Math.log(d.p), d.e]);
+      polyline(ctx, pp, ax.toX, ax.toY, col, 1.5, .35, [3,2]);
+      arrowOnPts(ctx, pp, ax.toX, ax.toY, col, 0.5, 5);
+    }
+    // Rottura storica
+    const pts = h.pts.map(d=>[Math.log(d[0]), d[4]||d[2]]);
+    polyline(ctx,pts,ax.toX,ax.toY,col,1.5,.4,[5,3]);
+    arrowOnPts(ctx, pts, ax.toX, ax.toY, col, 0.65, 6);
+    // Punto di rottura enfatizzato (suggerisce la CSL prima che appaia)
+    const fp3 = h.pts[h.pts.length-1];
+    const fx3 = ax.toX(Math.log(Math.max(0.01, fp3[0]))), fy3 = ax.toY(fp3[4]||fp3[2]);
+    ctx.save();
+    ctx.strokeStyle=colors.c3; ctx.lineWidth=1.5; ctx.globalAlpha=0.8;
+    ctx.beginPath(); ctx.arc(fx3, fy3, 6, 0, 2*Math.PI); ctx.stroke();
+    ctx.fillStyle=col; ctx.globalAlpha=1;
+    ctx.beginPath(); ctx.arc(fx3, fy3, 4, 0, 2*Math.PI); ctx.fill();
+    ctx.restore();
+  });
+
+  // Messaggio didattico nel grafico 3
+  if (nDone3 > 0 && nDone3 < 3) {
+    ctx.save(); ctx.fillStyle=colors.c3; ctx.font='9px IBM Plex Sans,sans-serif';
+    ctx.globalAlpha=0.75; ctx.textAlign='right'; ctx.textBaseline='top';
+    ctx.fillText(`${nDone3}/3 prove — CSL disponibile a 3`, pad.l+ax.pw-4, pad.t+4);
+    ctx.restore();
+  }
+
+  // Consolidation path
+  if (S.consolPts.length >= 2) {
+    const cp = S.consolPts.map(d=>[Math.log(d.p), d.e]);
+    polyline(ctx,cp,ax.toX,ax.toY,colors.c3,1.8,.6,[4,3]);
+    arrowOnPts(ctx, cp, ax.toX, ax.toY, colors.c3, 0.65);
+    if (S.consolPts.length > 0) {
+      const last = S.consolPts[S.consolPts.length-1];
+      dotAt(ctx, ax.toX(Math.log(last.p)), ax.toY(last.e), 4, colors.c3);
+    }
+  }
+
+  // Pre-carico corrente in e-ln p'
+  if (S.preloadPts.length >= 2) {
+    const pp = S.preloadPts.map(d=>[Math.log(d.p), d.e]);
+    polyline(ctx,pp,ax.toX,ax.toY,colors.adv,1.8,.6,[3,2]);
+    arrowOnPts(ctx, pp, ax.toX, ax.toY, colors.adv, 0.65);
+  }
+
+  // Current shear path in e-lnp'
+  if (S.shearData.length >= 2) {
+    const pts = S.shearData.map(d=>[Math.log(d.p), d.e]);
+    polyline(ctx,pts,ax.toX,ax.toY,testColor(),2.5);
+    arrowOnPts(ctx, pts, ax.toX, ax.toY, testColor(), 0.65);
+    const last = S.shearData[S.shearData.length-1];
+    dotAt(ctx,ax.toX(Math.log(last.p)),ax.toY(last.e),4,testColor());
+  }
+}
+
+// ══════════════════════════════════════════════════════
+// CHART 4: εv (sx) e Δu (dx) vs εa  — doppio asse y
+// ══════════════════════════════════════════════════════
+function drawVolChart(canvasId) {
+  const r = setup(canvasId); if (!r) return;
+  const { ctx, w, h } = r;
+  const colors = tc();
+  ctx.fillStyle = colors.bg; ctx.fillRect(0,0,w,h);
+  const pad = { t:10, b:36, l:50, r:52 }; // r largo per asse Δu
+
+  const isCurDrained = S.mode==='adv' ? S.advDrained : S.testType==='CD';
+
+  // ── Raccogli εv e Δu separatamente (storico + prova corrente) ────────────
+  const allEv = [
+    ...(isCurDrained ? [...S.shearData.map(d=>d.ev), ...S.preloadPts.map(d=>d.ev)] : []),
+    ...S.history.flatMap(h => !h.undrained
+      ? [...h.pts.map(p=>p[5]), ...(h.preloadPts||[]).map(d=>d.ev)] : [])
+  ].filter(v=>isFinite(v));
+
+  const allDu = [
+    ...(!isCurDrained ? S.shearData.map(d=>d.u) : []),
+    ...S.history.flatMap(h => h.undrained ? h.pts.map(p=>p[6]) : [])
+  ].filter(v=>isFinite(v));
+
+  // ── Scala nice-numbers per entrambi gli assi ─────────────────────────────
+  function niceAxis(data, zeroBottom) {
+    const rMin = data.length ? Math.min(...data) : 0;
+    const rMax = data.length ? Math.max(...data) : 0;
+    const hasNeg = rMin < -1e-9;
+    const pd = (rMax - rMin) * 0.22 + 1e-9;
+    const vMin = (zeroBottom && !hasNeg) ? 0 : rMin - pd;
+    const vMax = rMax + pd;
+    const rng = Math.max(vMax - vMin, 1e-6);
+    const raw = rng / 4;
+    const e = Math.floor(Math.log10(raw));
+    const m = raw / Math.pow(10, e);
+    const nM = m<=1?1:m<=2?2:m<=5?5:10;
+    const sc = nM * Math.pow(10, e);
+    return { min: Math.floor(vMin/sc)*sc, max: Math.ceil(vMax/sc)*sc || sc, scale: sc };
+  }
+  const evSc = niceAxis(allEv, true);
+  const duSc = niceAxis(allDu, false);
+
+  // ── Asse x ───────────────────────────────────────────────────────────────
+  const { min:xMinEa4, max:xMv } = eaRange();
+  const nXvv = niceNX(xMv - xMinEa4);
+
+  // ── Asse sinistro εv con axes() (invertY: compressione in basso) ─────────
+  const ax = axes(ctx, {w,h,pad,
+    xMin:xMinEa4, xMax:xMv,
+    yMin:evSc.min, yMax:evSc.max,
+    xLabel:'εa (%)', yLabel:'εv (%)',
+    nX:nXvv, nY:4, colors, invertY:true });
+
+  // ── Asse destro Δu (manuale) ─────────────────────────────────────────────
+  const rx = pad.l + ax.pw;
+  const duRange = Math.max(duSc.max - duSc.min, 1e-6);
+  // Δu: stessa convenzione di εv — valori positivi verso il basso
+  const toY_du = v => pad.t + ax.ph * (v - duSc.min) / duRange;
+
+  ctx.save();
+  ctx.strokeStyle = colors.cu; ctx.lineWidth = 1; ctx.globalAlpha = 0.65;
+  // linea asse
+  ctx.beginPath(); ctx.moveTo(rx, pad.t); ctx.lineTo(rx, pad.t+ax.ph); ctx.stroke();
+  // tick + etichette
+  ctx.font='9px IBM Plex Mono,monospace';
+  ctx.textAlign='left'; ctx.textBaseline='middle'; ctx.fillStyle=colors.cu;
+  for (let i=0; i<=4; i++) {
+    const v = duSc.min + (duSc.max-duSc.min)*i/4;
+    const y = toY_du(v);
+    ctx.beginPath(); ctx.moveTo(rx,y); ctx.lineTo(rx+4,y); ctx.stroke();
+    const dec = duSc.scale < 1 ? 2 : duSc.scale < 10 ? 1 : 0;
+    ctx.fillText(v.toFixed(dec), rx+6, y);
+  }
+  // titolo asse destro
+  ctx.save();
+  ctx.translate(w-6, pad.t+ax.ph/2); ctx.rotate(Math.PI/2);
+  ctx.textAlign='center'; ctx.textBaseline='middle';
+  ctx.font='10px IBM Plex Sans,sans-serif'; ctx.fillText('Δu (kPa)', 0, 0);
+  ctx.restore();
+  ctx.restore();
+
+  // ── Assi evidenziati ─────────────────────────────────────────────────────
+  { const x0=ax.toX(0); if(x0>=pad.l&&x0<=pad.l+ax.pw){
+    ctx.save();ctx.strokeStyle=colors.fgSec;ctx.lineWidth=1.3;ctx.setLineDash([]);ctx.globalAlpha=0.6;
+    ctx.beginPath();ctx.moveTo(x0,pad.t);ctx.lineTo(x0,pad.t+ax.ph);ctx.stroke();ctx.restore();} }
+  // zero εv (sx)
+  { const y0=ax.toY(0); if(y0>=pad.t&&y0<=pad.t+ax.ph){
+    ctx.save();ctx.strokeStyle=colors.c2;ctx.lineWidth=1;ctx.setLineDash([2,3]);ctx.globalAlpha=0.4;
+    ctx.beginPath();ctx.moveTo(pad.l,y0);ctx.lineTo(rx,y0);ctx.stroke();ctx.restore();} }
+  // zero Δu (dx)
+  { const y0d=toY_du(0); if(y0d>=pad.t&&y0d<=pad.t+ax.ph){
+    ctx.save();ctx.strokeStyle=colors.cu;ctx.lineWidth=1;ctx.setLineDash([2,3]);ctx.globalAlpha=0.35;
+    ctx.beginPath();ctx.moveTo(pad.l,y0d);ctx.lineTo(rx,y0d);ctx.stroke();ctx.restore();} }
+
+  // ── Annotazione direzione CD ──────────────────────────────────────────────
+  ctx.save(); ctx.fillStyle=colors.fgMuted; ctx.font='8px IBM Plex Mono,monospace'; ctx.globalAlpha=.5;
+  ctx.textAlign='left'; ctx.textBaseline='top';    ctx.fillText('↓ compr.', pad.l+2, pad.t+2);
+  ctx.textBaseline='bottom';                        ctx.fillText('↑ dil.',   pad.l+2, pad.t+ax.ph-2);
+  ctx.restore();
+
+  // ── Storico ───────────────────────────────────────────────────────────────
+  S.history.forEach((h,i) => {
+    if (h.pts.length<2) return;
+    const col = getHC(i);
+    const hUnd = !!h.undrained;
+    const toY = hUnd ? toY_du : ax.toY;
+    if (!hUnd && (h.preloadPts||[]).length>=2) {
+      const pp = h.preloadPts.map(d=>[d.ea*100, d.ev]);
+      polyline(ctx,pp,ax.toX,ax.toY,col,1.5,.35,[3,2]);
+    }
+    const pts = h.pts.map(d=>[d[3]*100, hUnd?d[6]:d[5]]);
+    polyline(ctx,pts,ax.toX,toY,col,1.5,.45,[5,3]);
+    arrowOnPts(ctx,pts,ax.toX,toY,col,0.65,6);
+  });
+  if (S.history.length>0) {
+    ctx.font='8px IBM Plex Mono,monospace';
+    S.history.forEach((h,i) => {
+      const ly = pad.t+4+i*13;
+      if (ly+10>pad.t+ax.ph) return;
+      const col = getHC(i);
+      ctx.save();
+      ctx.strokeStyle=col;ctx.lineWidth=2;ctx.globalAlpha=0.65;ctx.setLineDash([4,2]);
+      ctx.beginPath();ctx.moveTo(pad.l+4,ly+5);ctx.lineTo(pad.l+20,ly+5);ctx.stroke();
+      ctx.setLineDash([]);ctx.fillStyle=col;ctx.textAlign='left';ctx.textBaseline='top';
+      ctx.fillText(h.label,pad.l+24,ly);ctx.restore();
+    });
+  }
+
+  // ── Pre-carico corrente (drenato) ─────────────────────────────────────────
+  if (isCurDrained && S.preloadPts.length>=2) {
+    const pp = S.preloadPts.map(d=>[d.ea*100, d.ev]);
+    polyline(ctx,pp,ax.toX,ax.toY,colors.adv,2,.7,[3,2]);
+  }
+
+  // ── Prova corrente ────────────────────────────────────────────────────────
+  if (S.shearData.length>=2) {
+    const toY = isCurDrained ? ax.toY : toY_du;
+    const yKey = isCurDrained ? 'ev' : 'u';
+    const pts = S.shearData.map(d=>[d.ea*100, d[yKey]]);
+    const col = isCurDrained ? colors.c2 : colors.cu;
+    fillPoly(ctx,pts,ax.toX,toY,col,0,0.08);
+    polyline(ctx,pts,ax.toX,toY,col,2.5);
+    const ex = S.shearData[S.shearData.length-1];
+    const v = ex[yKey];
+    const ann = isCurDrained
+      ? (v>0.01?'↓ compr.':v<-0.01?'↑ dil.':'≈ iso') + ' '+Math.abs(v*100).toFixed(2)+'%'
+      : (v>0.1?'Δu>0':v<-0.1?'Δu<0':'Δu≈0')+' '+v.toFixed(1)+' kPa';
+    ctx.fillStyle=col; ctx.font='9px IBM Plex Mono,monospace';
+    ctx.textAlign='right'; ctx.textBaseline='top';
+    ctx.fillText(ann, rx-2, toY(v)+2);
+  } else {
+    ctx.fillStyle=colors.fgMuted; ctx.font='9px IBM Plex Sans,sans-serif';
+    ctx.textAlign='center'; ctx.textBaseline='middle';
+    ctx.fillText('Avvia la fase deviatorica →', pad.l+ax.pw/2, pad.t+ax.ph/2);
+  }
+
+  // Legenda DOM
+  const ll = document.getElementById('leg-vol-line');
+  if (ll) ll.style.background = isCurDrained ? 'var(--c2)' : 'var(--cu)';
+  const lt = document.getElementById('leg-vol-lbl');
+  if (lt) lt.textContent = 'εv (↙ sin) · Δu (↗ des)';
+}
+
+// ══════════════════════════════════════════════════════
+// redrawAll
+// ══════════════════════════════════════════════════════
+function redrawAll() {
+  _zoomDirty = true; // Grafico aggiornato → il modal zoom deve ridisegnare l'offscreen
+  drawPQChart('cv-pq');
+  drawQEaChart('cv-qea');
+  drawElpChart('cv-elp');
+  drawVolChart('cv-vol');
+  if (zoomCanvasId) {
+    // Redraw zoomed canvas too
+    drawChart(zoomCanvasId, 'zoom-canvas');
+  }
+  updateSVG();
+  updateStats();
+}
+
+function testColor() {
+  const c = tc();
+  if (S.testType==='CU') return c.c4rs;
+  if (S.testType==='UU') return c.adv;
+  if (S.mode==='adv') return c.accent2;
+  return c.c1;
+}
+
+function updateStats() {
+  const phi = Math.asin(3*S.pr.M/(6+S.pr.M))*180/Math.PI;
+  document.getElementById('st-phi').textContent = phi.toFixed(1)+'°';
+  const lbl = document.getElementById('st-vol-lbl');
+  const val = document.getElementById('st-vol');
+
+  if (S.shearData.length > 0) {
+    // ── Fase deviatorica (precarico o rottura): legge shearData ──────────────
+    const last = S.shearData[S.shearData.length-1];
+    document.getElementById('st-p').textContent  = last.p.toFixed(1);
+    document.getElementById('st-q').textContent  = last.q.toFixed(1);
+    document.getElementById('st-ea').textContent = ((last.ea||0)*100).toFixed(2);
+    const isDrained = S.mode==='adv' ? S.advDrained : S.testType==='CD';
+    if (isDrained) { if(lbl)lbl.textContent='εv (%)';    if(val)val.textContent=((last.ev||0)*100).toFixed(3); }
+    else           { if(lbl)lbl.textContent='Δu (kPa)';  if(val)val.textContent=(last.u||0).toFixed(1); }
+
+  } else if (S.preloadPts.length > 0) {
+    // ── Dopo precarico, prima della rottura ───────────────────────────────────
+    const last = S.preloadPts[S.preloadPts.length-1];
+    document.getElementById('st-p').textContent  = last.p.toFixed(1);
+    document.getElementById('st-q').textContent  = last.q.toFixed(1);
+    document.getElementById('st-ea').textContent = ((last.ea||0)*100).toFixed(2);
+    if(lbl) lbl.textContent='εv (%)';
+    if(val) val.textContent=((last.ev||0)*100).toFixed(3);
+
+  } else if (S.consolPts.length > 0) {
+    // ── Durante o dopo la consolidazione: legge consolPts (punto corrente) ───
+    const cp  = S.consolPts[S.consolPts.length-1];
+    const cp0 = S.consolPts[0];
+    document.getElementById('st-p').textContent  = cp.p.toFixed(1);
+    document.getElementById('st-q').textContent  = (cp.q||0).toFixed(1);
+    document.getElementById('st-ea').textContent = '0.00';
+    // εv,consol = (e₀ − e) / (1 + e₀)  — compressione positiva
+    const ev_c = cp0.e > 0 ? (cp0.e - cp.e) / (1 + cp0.e) : 0;
+    if(lbl) lbl.textContent='εv,consol (%)';
+    if(val) val.textContent=(ev_c*100).toFixed(3);
+
+  } else if (S.curSt) {
+    // ── Stato iniziale (prima della consolidazione) ───────────────────────────
+    document.getElementById('st-p').textContent  = S.curSt.p.toFixed(1);
+    document.getElementById('st-q').textContent  = (S.curSt.q||0).toFixed(1);
+    document.getElementById('st-ea').textContent = '0.00';
+    if(lbl) lbl.textContent='εv (%)'; if(val) val.textContent='0.000';
+  }
+  if (S.qMax!==null) document.getElementById('st-qmax').textContent=S.qMax.toFixed(1);
+}
+
+// ══════════════════════════════════════════════════════
+// SIMULATION
+// ══════════════════════════════════════════════════════
+let p1Frame=0, p1Total=90;
+
+function runP1() {
+  if (S.running) return;
+  S.consolDone = false; S.preloadDone = false;
+  S.shearData = []; S.preloadPts = [];
+  S.qMax = null; S.pCS = null; S.epsilonCS = null;
+  S.consolPts = [];
+  document.getElementById('btn-p1').disabled  = true;
+  document.getElementById('btn-p1b').disabled = true;
+  document.getElementById('btn-p2').disabled  = true;
+  document.getElementById('btn-stop').disabled = false;
+  document.getElementById('btn-p1').classList.add('running');
+  document.getElementById('bdg1').classList.add('p1');
+  document.getElementById('bdg2').classList.remove('p2');
+  const isK0 = S.consolType === 'k0';
+  setSimMsg(isK0 ? 'Consolidazione K₀ anisotropa in corso…' : 'Consolidazione isotropica in corso…');
+  setProgBar(0,'p1');
+
+  if (isK0) {
+    // ── Consolidazione K₀: percorso anisotropo dalla K₀CL ──────────────
+    S.curSt = initStK0(S.sigma, S.pr);
+    const K0   = Math.min(0.95, Math.max(0.05, S.pr.nu / (1 - S.pr.nu)));
+    const p_K0 = S.curSt.p, q_K0 = S.curSt.q;
+    const etaK0 = q_K0 / Math.max(0.01, p_K0);
+    const C = 1 + (etaK0 * etaK0) / (S.pr.M * S.pr.M);
+    // K₀CL: e = N-1-λ·ln(p) - (λ-κ)·ln(C) [parallela alla NCL]
+    for (let i=1; i<=50; i++) {
+      const frac = i/50;
+      const pVal = p_K0 * frac;
+      const qVal = q_K0 * frac;
+      const eVal = S.pr.N - 1 - S.pr.lam * Math.log(Math.max(0.01, pVal))
+                             - (S.pr.lam - S.pr.kap) * Math.log(Math.max(1, C));
+      S.consolPts.push({ frac, p: pVal, q: qVal, e: Math.max(0.05, eVal) });
+    }
+  } else {
+    // ── Consolidazione isotropica: κ-line o tratto NCL ──────────────────
+    S.curSt = initSt(S.sigma, S.ocr, S.pr);
+
+  // ── Modalità "Fissa e₀ iniziale": percorso dal punto in sito (σ'v,sito, e0_ini) ──
+  if (S.fixE0ini) {
+    const pRef  = S.sigmaRef;
+    const eRef  = S.e0_ini;
+    if (Math.abs(S.sigma - pRef) < 1) {
+      // σ'₃ ≈ σ'v,sito: nessuna consolidazione significativa
+      S.consolPts = [{ frac:1, p:S.sigma, q:0, e:eRef }];
+    } else if (S.sigma < pRef) {
+      // OC: scarico lungo κ-line da pRef → σ'₃
+      for (let i=0; i<=30; i++) {
+        const frac = i/30;
+        const pVal = pRef - (pRef - S.sigma) * frac;
+        const eTmp = eRef + S.pr.kap * Math.log(pRef / Math.max(0.01, pVal));
+        S.consolPts.push({ frac, p:pVal, q:0, e:eTmp });
+      }
+    } else {
+      // NC oltre il sito: carico lungo NCL da pRef → σ'₃
+      for (let i=0; i<=30; i++) {
+        const frac = i/30;
+        const pVal = pRef + (S.sigma - pRef) * frac;
+        const eTmp = eRef - S.pr.lam * Math.log(Math.max(0.01, pVal) / Math.max(0.01, pRef));
+        S.consolPts.push({ frac, p:pVal, q:0, e:eTmp });
+      }
+    }
+  } else {
+
+  // ── Percorso di consolidazione in e–ln p' ────────────────────────────────
+  // Caso 1: σ'3 > σ'p_locked → percorso bifasico
+  //   Tratto A (κ-line): da p→0 a p=σ'p  (identico agli altri provini OC con stesso σ'p)
+  //   Tratto B (NCL):    da p=σ'p a p=σ'3 (il provino supera la sua storia di pre-consolid.)
+  //
+  // Caso 2: standard → pura κ-line da p→0 a p=σ'3
+  const hasNCLSeg = S.lockSigmaP && S.sigma > S.sigmaP + 0.5;
+  if (hasNCLSeg) {
+    const sp = S.sigmaP;
+    const e_ncl_sp = S.pr.N - 1 - S.pr.lam * Math.log(Math.max(0.01, sp));
+    // Tratto A: κ-line, 25 punti da p~0 a p=σ'p
+    for (let i=1; i<=25; i++) {
+      const pVal = sp * (i/25);
+      const eTmp = e_ncl_sp + S.pr.kap * Math.log(sp / pVal);
+      S.consolPts.push({ frac: pVal/S.sigma, p: pVal, q: 0, e: eTmp });
+    }
+    // Tratto B: NCL, 25 punti da p=σ'p a p=σ'3
+    for (let i=0; i<=25; i++) {
+      const pVal = sp + (S.sigma - sp) * (i/25);
+      const eTmp = S.pr.N - 1 - S.pr.lam * Math.log(Math.max(0.01, pVal));
+      S.consolPts.push({ frac: pVal/S.sigma, p: pVal, q: 0, e: eTmp });
+    }
+  } else {
+    // Percorso standard:
+    //   NC (OCR=1): segue la NCL (pendenza λ)  — primo caricamento
+    //   OC (OCR>1): segue la κ-line (pendenza κ) — ricarico
+    const isNC = S.ocr <= 1.01;
+    const slope = isNC ? S.pr.lam : S.pr.kap;
+    for (let i=0; i<=50; i++) {
+      const frac = i/50;
+      const pVal = S.sigma * frac;
+      if (pVal < 1e-6) continue;
+      const eTmp = S.curSt.e + slope * Math.log(S.sigma / pVal);
+      S.consolPts.push({ frac, p: pVal, q: 0, e: eTmp });
+    }
+  } // end isotropic path choice (hasNCLSeg)
+  } // end if (!S.fixE0ini) else
+  } // end else isotropic consolidation type
+
+  S.running = true; S.phase = 1;
+  p1Frame = 0; p1Total = 90;
+  animP1();
+}
+
+function animP1() {
+  p1Frame++;
+  const pct = Math.min(1, p1Frame/p1Total);
+  setProgBar(pct*100,'p1');
+  // Update consolidation path display
+  const nShow = Math.round(pct * S.consolPts.length);
+  // Temporarily slice for display
+  const full = S.consolPts;
+  S.consolPts = full.slice(0, Math.max(2, nShow));
+  redrawAll();
+  S.consolPts = full;
+
+  if (p1Frame < p1Total) {
+    document.getElementById('svgPhaseLabel').textContent = `Consolidazione — ${(pct*100).toFixed(0)}%`;
+    S.animId = requestAnimationFrame(animP1);
+  } else {
+    // Phase 1 complete
+    S.phase = 0; S.consolDone = true; S.running = false;
+    setProgBar(100,'p1');
+    document.getElementById('btn-p1').classList.remove('running');
+    document.getElementById('btn-p1').disabled = true;
+    document.getElementById('btn-stop').disabled = true;
+    // Per percorsi con pre-carico (cq, ka) in modalità avanzata:
+    // abilita il tasto "Pre-carico" invece del tasto "Rottura"
+    const needsPreload = S.mode==='adv' && (S.advPath==='cq' || S.advPath==='ka');
+    if (needsPreload) {
+      document.getElementById('btn-p1b').disabled = false;
+      document.getElementById('btn-p2').disabled  = true;
+      setSimMsg('Consolidazione completata. Avvia ora il pre-carico deviatorico.');
+    } else {
+      document.getElementById('btn-p1b').disabled = true;
+      document.getElementById('btn-p2').disabled  = false;
+      setSimMsg('Consolidazione completata. Avvia la fase di rottura (oppure ↺ Reset per una nuova prova).');
+    }
+    redrawAll();
+  }
+}
+
+// ── PRE-CARICO (Phase 1b): CD fino a q_ref, poi abilita "Rottura" ──────────
+let p1bFrame=0, p1bTotal=60;
+
+function runP1b() {
+  if (S.running || !S.consolDone) return;
+  S.preloadDone = false;
+  S.shearData = [];
+  S.qMax = null; S.pCS = null; S.epsilonCS = null;
+  document.getElementById('btn-p1b').disabled = true;
+  document.getElementById('btn-p2').disabled  = true;
+  document.getElementById('btn-stop').disabled = false;
+  document.getElementById('btn-p1b').classList.add('running');
+  document.getElementById('bdg2').classList.add('p2');
+  const qCs_est = S.pr.M * S.sigma * 3 / Math.max(3-S.pr.M, 0.1);
+  setSimMsg(`Pre-carico in corso… (target q = ${(qCs_est*S.advPreload).toFixed(1)} kPa)`);
+  setProgBar(0,'p1b');
+  S.running = true; S.phase = 2;
+  // Punto iniziale
+  S.shearData.push({ ...S.curSt, ea:0, ev:0, u:0 });
+  p1bFrame=0; p1bTotal=60;
+  animP1b();
+}
+
+function animP1b() {
+  if (!S.running) return;
+  const qCs_est = S.pr.M * S.sigma * 3 / Math.max(3-S.pr.M, 0.1);
+  const q_target = qCs_est * S.advPreload;
+  for (let k=0; k<STEPS_PER_FRAME; k++) {
+    const last = S.shearData[S.shearData.length-1];
+    if (last.q >= q_target - 0.5) { finishPreload(); return; }
+    const dq = Math.min(qCs_est/150, q_target - last.q);
+    const dp = dq/3;
+    const res = doStep({p:last.p, q:last.q, pc:last.pc, e:last.e}, dp, dq);
+    S.shearData.push({ ...res.st, ea:last.ea+res.ds+res.dv/3, ev:last.ev+res.dv, u:0 });
+  }
+  const last = S.shearData[S.shearData.length-1];
+  if (S.qMax===null||last.q>S.qMax){S.qMax=last.q;S.pCS=last.p;S.epsilonCS=last.ea;}
+  setProgBar(Math.min(100, last.q/q_target*100), 'p1b');
+  document.getElementById('st-p').textContent  = last.p.toFixed(1);
+  document.getElementById('st-q').textContent  = last.q.toFixed(1);
+  document.getElementById('st-ea').textContent = (last.ea*100).toFixed(2);
+  redrawAll();
+  S.animId = requestAnimationFrame(animP1b);
+}
+
+function finishPreload() {
+  S.running = false; S.phase = 0; S.preloadDone = true;
+  // Salva il percorso di pre-carico in preloadPts (per la grafica storica)
+  S.preloadPts = [...S.shearData];
+  // Aggiorna curSt allo stato post-precarico e pulisce shearData
+  const ls = S.preloadPts[S.preloadPts.length-1];
+  if (ls) S.curSt = { p:ls.p, q:ls.q, pc:ls.pc, e:ls.e };
+  S.shearData = [];
+  setProgBar(100,'p1b');
+  document.getElementById('btn-p1b').classList.remove('running');
+  document.getElementById('btn-p1b').disabled = true;
+  document.getElementById('btn-p2').disabled  = false;
+  document.getElementById('btn-stop').disabled = true;
+  setSimMsg(`Pre-carico completato: q = ${ls?ls.q.toFixed(1):'?'} kPa. Avvia "Rottura".`);
+  redrawAll();
+}
+
+const STEPS_PER_FRAME = 1;
+let shearFrameCount = 0;
+
+function runP2() {
+  if (!S.consolDone) return;
+  // Forza reset se l'animazione precedente era bloccata
+  if (S.running) { S.running=false; if(S.animId) cancelAnimationFrame(S.animId); }
+  if (!S.curSt) S.curSt = initSt(S.sigma, S.ocr, S.pr);
+  // Sempre azzera shearData: il pre-carico è in S.preloadPts (se esiste)
+  S.shearData = []; S.qMax = null; S.pCS = null; S.epsilonCS = null;
+  document.getElementById('btn-p2').classList.add('running');
+  document.getElementById('btn-p1').disabled  = true;
+  document.getElementById('btn-p1b').disabled = true;
+  document.getElementById('btn-p2').disabled  = true;
+  document.getElementById('btn-stop').disabled = false;
+  document.getElementById('bdg2').classList.add('p2');
+  setSimMsg('Fase di rottura in corso…');
+  setProgBar(0,'p2');
+  S.running = true; S.phase = 2;
+  shearFrameCount = 0;
+  // Per percorsi con pre-carico (cq, ka): S.advSubPhase='main' (il precarico è già in S.preloadPts)
+  // Per gli altri: S.advSubPhase='preload' se necessario (old behavior senza runP1b separato)
+  S.advSubPhase = (S.mode==='adv' && (S.advPath==='cq'||S.advPath==='ka') && !S.preloadDone)
+    ? 'preload' : 'main';
+  if (S.model === 'Real') prepareRealCurve();
+  // Punto iniziale: continua εa/εv dal precarico (se fatto), altrimenti parte da 0
+  const _pl = S.preloadDone && S.preloadPts.length > 0 ? S.preloadPts[S.preloadPts.length-1] : null;
+  S.shearData.push({ ...S.curSt, ea: _pl ? _pl.ea : 0, ev: _pl ? _pl.ev : 0, u: 0 });
+  animP2();
+}
+
+function animP2() {
+  if (!S.running) return;
+  // EA_MAX: MCC/OCC accumulano grandi deformazioni prima della CSL (anche >200%).
+  // La simulazione si ferma comunque appena η attraversa M (nearCSL/justCrossedCSL).
+  const isDrainedTest = S.mode==='adv' ? S.advDrained : S.testType==='CD';
+  const EA_MAX = S.model === 'Real' ? 0.35 : isDrainedTest ? 5.0 : 1.0;
+
+  // Modello Reale: legge dalla curva pre-calcolata
+  if (S.model === 'Real') {
+    for (let k = 0; k < STEPS_PER_FRAME; k++) {
+      if (S.realCurveIdx >= S.realCurve.length) break;
+      S.shearData.push(S.realCurve[S.realCurveIdx++]);
+    }
+    const last = S.shearData[S.shearData.length - 1];
+    if (S.qMax === null || last.q > S.qMax) { S.qMax = last.q; S.pCS = last.p; S.epsilonCS = last.ea; }
+    const pct = Math.min(1, last.ea / EA_MAX);
+    setProgBar(pct * 100, 'p2');
+    document.getElementById('st-p').textContent  = last.p.toFixed(1);
+    document.getElementById('st-q').textContent  = last.q.toFixed(1);
+    document.getElementById('st-ea').textContent = (last.ea * 100).toFixed(2);
+    redrawAll(); shearFrameCount++;
+    const nearCSL = last.ea > 0.10 && Math.abs(last.q - S.pr.M * last.p) < 0.03 * S.pr.M * last.p;
+    if (last.ea >= EA_MAX || nearCSL || S.realCurveIdx >= S.realCurve.length) finishShear();
+    else S.animId = requestAnimationFrame(animP2);
+    return;
+  }
+
+  for (let k=0; k<STEPS_PER_FRAME; k++) {
+    const last = S.shearData[S.shearData.length-1];
+    if (last.ea >= EA_MAX) break;
+
+    let r;
+    const isDrained = S.mode==='adv' ? S.advDrained : S.testType==='CD';
+
+    if (!isDrained) {
+      // CU / UU: strain-controlled, dεv=0
+      const dea = 0.001;
+      const res = stepCU({p:last.p, q:last.q, pc:last.pc, e:last.e}, dea, S.pr, S.model);
+      const newSt = {
+        ...res.st,
+        ea: last.ea + dea,
+        ev: 0,
+        u:  last.u + res.du,
+      };
+      S.shearData.push(newSt);
+    } else if (S.mode==='adv') {
+      // Advanced stress path — con eventuale sottofase di pre-carico (cq, ka)
+      const needsPreload = S.advPath==='cq' || S.advPath==='ka';
+      const qMax = S.pr.M * S.sigma * Math.max(1,S.ocr) * 3;
+
+      let dp0, dq0;
+      if (needsPreload && S.advSubPhase==='preload') {
+        // ── Fase A: carico CD fino a q_ref ─────────────────────────────
+        const qCs_est = S.pr.M * S.sigma * 3 / Math.max(3-S.pr.M, 0.1);
+        const q_target = qCs_est * S.advPreload;
+        if (last.q < q_target - 0.5) {
+          const dq_step = Math.min(qCs_est/200, q_target - last.q);
+          dp0 = dq_step/3; dq0 = dq_step;
+        } else {
+          S.advSubPhase = 'main'; // passa alla fase B
+          continue;               // ricalcola questo k con la fase principale
+        }
+      } else {
+        // ── Fase B (o percorsi senza pre-carico): direzione prescritta ──
+        if (needsPreload) S.advSubPhase='main';
+        const { dp:dpD, dq:dqD } = advDir();
+        const len = Math.sqrt(dpD*dpD+dqD*dqD)||1;
+        const sc = qMax/350/len;
+        dp0=dpD*sc; dq0=dqD*sc;
+      }
+
+      const res = doStep({p:last.p, q:last.q, pc:last.pc, e:last.e}, dp0, dq0);
+      const newSt = {
+        ...res.st,
+        ea: last.ea + res.ds + res.dv/3,
+        ev: last.ev + res.dv,
+        u:  0,
+      };
+      S.shearData.push(newSt);
+      if (Math.abs(newSt.p)<1||newSt.p>S.sigma*8||Math.abs(newSt.q)>qMax*1.2) break;
+    } else {
+      // CD: stress-controlled, dp=dq/3
+      const qMax = S.pr.M * S.sigma * Math.max(1,S.ocr) * 2.8;
+      const dq = qMax/350;
+      const dp = dq/3;
+
+      // ── MCC lato secco: f_p = M²(2p−pc) < 0 → la correzione plastica standard
+      //    darebbe dL<0 (Math.max=0) → percorso puramente elastico oltre la CSL.
+      //    Quando il passo elastico tocca la superficie di snervamento, si salta
+      //    direttamente allo stato CSL teorico: p_cs=pc/2, q_cs=M·pc/2.
+      if (S.model === 'MCC') {
+        const fp_now = S.pr.M*S.pr.M*(2*last.p - last.pc);
+        if (fp_now < 0) {
+          // Lato secco: p < pc/2
+          const f1_trial = fMCC(last.p+dp, last.q+dq, last.pc, S.pr.M);
+          if (f1_trial > 1e-4 * last.pc * last.pc) {
+            // Il passo elastico supera la superficie → picco, poi CSL teorica
+            const p_cs = last.pc / 2;
+            const q_cs = S.pr.M * p_cs;
+            const v_now = last.e + 1;
+            const K_now = last.p * v_now / S.pr.kap;
+            const G_now = 3 * K_now * (1 - 2*S.pr.nu) / (2 * (1 + S.pr.nu));
+            const dp_to = p_cs - last.p;
+            const dq_to = q_cs - last.q;
+            const dev_e  = dp_to / Math.max(K_now, 1);
+            const des_e  = dq_to / Math.max(3*G_now, 1);
+            const dea_e  = dev_e / 3 + des_e;
+            const e_cs   = last.e - v_now * dev_e; // compressione elastica
+            S.shearData.push({
+              p:  Math.max(0.1, p_cs),
+              q:  Math.max(0,   q_cs),
+              pc: last.pc,
+              ea: last.ea + Math.max(0, dea_e),
+              ev: last.ev + dev_e,
+              u:  0,
+              e:  Math.max(0.05, e_cs),
+            });
+            break; // esce dal loop k → poi verifica nearCSL che scatterà finishShear
+          }
+        }
+      }
+
+      const res = doStep({p:last.p, q:last.q, pc:last.pc, e:last.e}, dp, dq);
+      const newSt = {
+        ...res.st,
+        ea: last.ea + res.ds + res.dv/3,
+        ev: last.ev + res.dv,
+        u:  0,
+      };
+      S.shearData.push(newSt);
+    }
+  }
+
+  const last = S.shearData[S.shearData.length-1];
+  // Track max q
+  if (S.qMax===null || last.q>S.qMax) {
+    S.qMax = last.q;
+    S.pCS  = last.p;
+    S.epsilonCS = last.ea;
+  }
+
+  // Barra di progressione: per percorsi a p' decrescente (cq, ka fase principale)
+  // usa η/M come indicatore di avanzamento; altrimenti usa εa/EA_MAX
+  const inAdvMain = S.mode==='adv' && S.advSubPhase==='main' &&
+                    (S.advPath==='cq' || S.advPath==='ka');
+  const eta  = last.p > 0 ? last.q / last.p : 0;
+  // Progress: per percorsi a p' decrescente usa η/M; per estensione usa |η|/M
+  const pct  = inAdvMain
+    ? Math.min(1, Math.abs(eta) / S.pr.M)
+    : Math.min(1, last.ea / EA_MAX);
+  setProgBar(pct*100,'p2');
+  document.getElementById('st-p').textContent = last.p.toFixed(1);
+  document.getElementById('st-q').textContent = last.q.toFixed(1);
+  document.getElementById('st-ea').textContent = (last.ea*100).toFixed(2);
+
+  redrawAll();
+  shearFrameCount++;
+
+  const prevPt  = S.shearData.length >= 2 ? S.shearData[S.shearData.length - 2] : null;
+  const prevEta = prevPt && prevPt.p > 0 ? prevPt.q / prevPt.p : 0;
+  // Soglia su |εa|: vale per compressione (εa>0) ed estensione (εa<0)
+  const eaThresh = inAdvMain ? 0 : 0.005;
+  const eaCheck  = Math.abs(last.ea) > eaThresh;
+  // Per prove non drenate: i check CSL devono essere attivi SOLO quando il punto
+  // è sulla superficie di snervamento (non nella regione elastica interna).
+  // Altrimenti per OC la retta verticale (fase elastica, p'=cost) attraversa
+  // η=M già prima di raggiungere la YS, fermando la simulazione prematuramente.
+  const isDrainedStop = S.mode==='adv' ? S.advDrained : S.testType==='CD';
+  let onYS = true; // per prove drenate controlla sempre
+  if (!isDrainedStop && S.model !== 'Real') {
+    // Verifica che il punto sia sulla YS (fMCC o fOCC ≈ 0, non dentro)
+    const fNorm = S.model==='MCC' ? last.pc*last.pc : 1;
+    const fVal  = S.model==='MCC'
+      ? fMCC(last.p, last.q, last.pc, S.pr.M)
+      : fOCC(last.p, last.q, last.pc, S.pr.M);
+    onYS = (fVal / fNorm) >= -0.08; // dentro del 8% dalla YS = ancora elastico
+  }
+  // Ramo di compressione (η → +M da sotto — NC)
+  const justCrossedCSL_cmp = eaCheck && onYS && prevEta < S.pr.M  && eta >= S.pr.M;
+  // Ramo di estensione (η → −M da sopra — estensione)
+  const justCrossedCSL_ext = eaCheck && onYS && prevEta > -S.pr.M && eta <= -S.pr.M;
+  // Lato secco OC: η scende VERSO M dall'alto (dry side plastic softening)
+  const justCrossedCSL_dry = eaCheck && onYS && prevEta > S.pr.M  && eta <= S.pr.M;
+  const justCrossedCSL = justCrossedCSL_cmp || justCrossedCSL_ext || justCrossedCSL_dry;
+  // Prossimità asintotica: solo per η che si avvicina a M dal BASSO (OCC CU)
+  // NON attivare per OC dry side (η viene dall'alto) altrimenti ferma troppo presto
+  const nearCSL_prox = eaCheck && onYS && (
+    (prevEta <= S.pr.M  && Math.abs(eta - S.pr.M)  / S.pr.M < 0.015) ||
+    (prevEta >= -S.pr.M && Math.abs(eta + S.pr.M)  / S.pr.M < 0.015)
+  );
+  // Stagnazione: q e Δu non cambiano più da almeno 10 frame (CU/UU post-CSL)
+  const refPt = S.shearData.length >= 11 ? S.shearData[S.shearData.length - 11] : null;
+  const isDrainedCheck = S.mode==='adv' ? S.advDrained : S.testType==='CD';
+  const stagnated = !isDrainedCheck && refPt &&
+    Math.abs(last.q - refPt.q) < 0.05 &&
+    Math.abs(last.u - refPt.u) < 0.05;
+  const nearCSL = justCrossedCSL || nearCSL_prox || stagnated;
+  // last.q < 0.5: solo se q è POSITIVO e piccolo (non per estensione dove q è intenzionalmente negativo)
+  const qStalled = shearFrameCount > 5 && last.q > 0 && last.q < 0.5;
+  if (last.ea >= EA_MAX || nearCSL || last.p < 1 || qStalled) {
+    finishShear();
+  } else {
+    S.animId = requestAnimationFrame(animP2);
+  }
+}
+
+function finishShear() {
+  S.running = false; S.phase = 0;
+  setProgBar(100,'p2');
+  document.getElementById('btn-p2').classList.remove('running');
+  document.getElementById('btn-stop').disabled = true;
+  if (S.testType === 'UU') {
+    // UU: nessuna consolidazione — il tasto rottura resta disponibile per il prossimo provino
+    document.getElementById('btn-p1').disabled = true;   // non applicabile in UU
+    document.getElementById('btn-p2').disabled = false;  // pronto per un'altra prova UU
+    setSimMsg(`Prova UU completata. q_max=${S.qMax?S.qMax.toFixed(1):'—'} kPa. Cambia σ₃ e avvia una nuova rottura.`);
+  } else {
+    document.getElementById('btn-p1').disabled = false;  // nuova consolidazione possibile
+    document.getElementById('btn-p2').disabled = true;   // richiede prima una nuova consolidazione
+  }
+  if (S.testType !== 'UU') {
+    const phi = Math.asin(3*S.pr.M/(6+S.pr.M))*180/Math.PI;
+    setSimMsg(`Prova completata. q_max=${S.qMax?S.qMax.toFixed(1):'—'} kPa, p'_cs≈${S.pCS?S.pCS.toFixed(1):'—'} kPa, φ'≈${phi.toFixed(1)}°`);
+  }
+  // Store in history
+  const idx = S.history.length;
+  // ── Etichetta descrittiva ────────────────────────────────────────────────
+  let _lPath;
+  if (S.mode === 'adv') {
+    const _pNames = { std: "CD std", cp: "p'=cost", cq: "q=cost", ka: "Kₐ", kp: "Kₚ" };
+    _lPath = S.advPath === 'cu' ? `η=${S.advEta.toFixed(1)}` : (_pNames[S.advPath]||S.advPath);
+    if ((S.advPath==='cq'||S.advPath==='ka') && S.advPreload>0)
+      _lPath += ` ${(S.advPreload*100).toFixed(0)}%`;
+    if (!S.advDrained) _lPath = 'CU ' + _lPath;
+  } else {
+    _lPath = S.testType;
+  }
+  const _lOcr   = S.ocr > 1.05 ? ` OCR=${S.ocr.toFixed(1)}` : '';
+  const _lK0    = S.consolType === 'k0' ? ' K₀' : '';
+  const _label  = `${_lPath} · σ'₃=${S.sigma}${_lOcr} · ${S.model}${_lK0}`;
+  const _undrained = S.mode==='adv' ? !S.advDrained : (S.testType==='CU'||S.testType==='UU');
+  S.history.push({
+    pts: S.shearData.map(d=>[d.p, d.q, d.pc, d.ea, d.e, d.ev, d.u]),
+    consolPts:  [...S.consolPts],
+    preloadPts: [...S.preloadPts],
+    sigma:      S.sigma,          // pressione di cella (per TSP)
+    p0_uu:      S.p0_uu || null,  // p'₀ per UU (null per CU/CD)
+    undrained:  _undrained,
+    label: _label,
+    color: getHC(idx),
+  });
+  redrawAll();
+}
+
+function stopSim() {
+  if (!S.running) return;
+  S.running = false;
+  if (S.animId) cancelAnimationFrame(S.animId);
+  document.getElementById('btn-p1').disabled = false;
+  document.getElementById('btn-p2').disabled = !S.consolDone;
+  document.getElementById('btn-stop').disabled = true;
+  document.getElementById('btn-p1').classList.remove('running');
+  document.getElementById('btn-p2').classList.remove('running');
+  setSimMsg('Simulazione interrotta.');
+  if (S.phase===2 && S.shearData.length>5) finishShear();
+  else { S.phase=0; redrawAll(); }
+}
+
+function resetAll() {
+  if (S.running) stopSim();
+  S.phase=0; S.consolDone=false; S.preloadDone=false; S.running=false;
+  S.consolPts=[]; S.shearData=[]; S.preloadPts=[]; S.history=[];
+  S.qMax=null; S.pCS=null; S.epsilonCS=null; S.curSt=null; S.p0_uu=null;
+  document.getElementById('btn-p1').disabled=false;
+  document.getElementById('btn-p1b').disabled=true;
+  document.getElementById('btn-p2').disabled=true;
+  document.getElementById('btn-stop').disabled=true;
+  document.getElementById('bdg1').classList.remove('p1');
+  document.getElementById('bdg2').classList.remove('p2');
+  setProgBar(0,'p1');
+  // UU: ricostituisce subito lo stato naturale
+  if (S.testType==='UU') { setTest('UU'); return; }
+  setSimMsg('Seleziona il terreno e imposta i parametri, poi avvia la consolidazione.');
+  redrawAll();
+}
+
+// ══════════════════════════════════════════════════════
+// UI HELPERS
+// ══════════════════════════════════════════════════════
+function setSimMsg(msg) { document.getElementById('sim-msg').textContent=msg; }
+function setProgBar(pct, cls) {
+  const b=document.getElementById('prog');
+  b.style.width=pct+'%';
+  b.className='prog-bar '+cls;
+}
+
+function setSoil(key) {
+  const soil = SOILS[key];
+  if (!soil) return;
+  S.soilKey = key;
+  S.pr = { lam:soil.lam, kap:soil.kap, M:soil.M, N:soil.N, nu:soil.nu };
+  document.querySelectorAll('.soil-btn').forEach(b=>b.classList.remove('active'));
+  document.getElementById('sb-'+key)?.classList.add('active');
+  document.getElementById('soil-info').textContent = soil.info;
+  // Set defaults
+  const ocrDef = soil.is_nc ? 1 : (soil.ocr_def || 1);
+  S.sigma = 100; S.ocr = ocrDef; S.sigmaP = ocrDef * 100;
+  document.getElementById('r-sigma').value=100; document.getElementById('v-sigma').textContent='100';
+  document.getElementById('r-ocr').value=Math.log10(Math.max(1,ocrDef));
+  document.getElementById('v-ocr').textContent=ocrDef.toFixed(1);
+  // Calcola e_c di default dalla NCL/κ-line del terreno selezionato
+  const pc_def = S.sigma * ocrDef;
+  const ec_def = soil.N - 1 - soil.lam * Math.log(Math.max(0.01, pc_def))
+                         + soil.kap * Math.log(Math.max(0.01, pc_def / S.sigma));
+  S.e0 = Math.max(0.3, Math.min(2.0, Math.max(0.05, ec_def)));
+  document.getElementById('r-e0').value = S.e0;
+  document.getElementById('v-e0').textContent = S.e0.toFixed(2);
+  // Aggiorna S.curSt pre-consolidazione
+  if (!S.consolDone && !S.running) S.curSt = initSt(S.sigma, ocrDef, S.pr);
+  refreshOCRUI();
+  updateRefTable();
+  const phi=Math.asin(3*soil.M/(6+soil.M))*180/Math.PI;
+  document.getElementById('st-phi').textContent=phi.toFixed(1)+'°';
+  if (!S.running) redrawAll();
+}
+
+function setP(k, v) {
+  v = parseFloat(v);
+  if (isNaN(v)) return;
+  if (k==='ocr') { setOCR(v); return; }
+  else if (k==='sigma') {
+    S.sigma=v; document.getElementById('v-sigma').textContent=v.toFixed(0);
+    if (S.fixE0ini) { applyFixE0(); return; }
+    // UU: gestione σ₃ in base allo stato della prova
+    if (S.testType==='UU' && S.consolDone && !S.running) {
+      if (S.history.length === 0 && !S.shearData.length) {
+        // Prima di qualsiasi prova: σ'₃ = stato naturale del campione → aggiorna p'₀
+        S.curSt = initSt(S.sigma, S.ocr, S.pr);
+        S.p0_uu = S.curSt.p;
+        setSimMsg(`UU: stato naturale p'₀=${S.p0_uu.toFixed(1)} kPa (OCR=${S.ocr.toFixed(1)}). Avvia la rottura o cambia σ₃ per variare la pressione di cella.`);
+      } else {
+        // Dopo la prima prova: σ₃ è pressione di cella totale, p'₀ invariato
+        setSimMsg(`UU: σ₃=${S.sigma.toFixed(0)} kPa (cella totale) · p'₀=${S.p0_uu?.toFixed(1)||'—'} kPa (invariato) · Δu₀=${((S.sigma-(S.p0_uu||S.sigma))).toFixed(1)} kPa`);
+      }
+      redrawAll(); return;
+    }
+    if (S.lockSigmaP) {
+      S.ocr = Math.max(1, Math.min(10, S.sigmaP / S.sigma));
+      document.getElementById('r-ocr').value = Math.log10(S.ocr);
+      document.getElementById('v-ocr').textContent = S.ocr.toFixed(1);
+    } else { S.sigmaP = S.ocr * S.sigma; }
+    // e₀ insegue la κ-line al variare di σ'₃: lo slider mostra sempre il reale e_c del provino
+    if (!S.consolDone && !S.running) {
+      const pc2 = S.sigma * S.ocr;
+      const ec2 = S.pr.N - 1 - S.pr.lam * Math.log(Math.max(0.01, pc2))
+                              + S.pr.kap * Math.log(Math.max(0.01, pc2 / S.sigma));
+      S.e0 = Math.max(0.3, Math.min(2.0, Math.max(0.05, ec2)));
+      document.getElementById('r-e0').value = S.e0;
+      document.getElementById('v-e0').textContent = S.e0.toFixed(2);
+      S.curSt = initSt(S.sigma, S.ocr, S.pr);
+    }
+    updateOCRInfo();
+  }
+  else if (k==='e0') {
+    S.e0=v; document.getElementById('v-e0').textContent=v.toFixed(2);
+    // Aggiorna N affinché la NCL passi per (σ'₃, e₀) → e_c = e₀ alla consolidazione attuale
+    if (!S.consolDone && !S.running) {
+      const pc = S.sigma * S.ocr;
+      S.pr.N = S.e0 + 1 + S.pr.lam * Math.log(Math.max(0.01, pc))
+                       - S.pr.kap * Math.log(Math.max(0.01, pc / S.sigma));
+      S.curSt = initSt(S.sigma, S.ocr, S.pr);
+    }
+    updateOCRInfo();
+  }
+  else if (k==='eta') { S.advEta=v; document.getElementById('v-eta').textContent=v.toFixed(1); updatePathInfo(); }
+  if (!S.running && k!=='eta') redrawAll();
+}
+
+// ══════════════════════════════════════════════════════
+// MODALITÀ "FISSA e₀ INIZIALE"
+// ══════════════════════════════════════════════════════
+function toggleFixE0() {
+  S.fixE0ini = !S.fixE0ini;
+  const panel = document.getElementById('fix-e0-panel');
+  const btn   = document.getElementById('btn-fix-e0');
+  panel.style.display = S.fixE0ini ? 'block' : 'none';
+  btn.style.background  = S.fixE0ini ? 'color-mix(in srgb,var(--accent) 15%,var(--bg-ctrl))' : '';
+  btn.style.borderColor = S.fixE0ini ? 'var(--accent)' : '';
+  btn.style.color       = S.fixE0ini ? 'var(--accent)' : '';
+  // blocca / sblocca slider e₀ e OCR
+  document.getElementById('r-e0').disabled  = S.fixE0ini;
+  document.getElementById('r-ocr').disabled = S.fixE0ini;
+  if (S.fixE0ini) applyFixE0();
+  else { document.getElementById('fix-e0-info').textContent=''; redrawAll(); }
+}
+
+function setE0Ini(v) {
+  S.e0_ini = parseFloat(v);
+  document.getElementById('v-e0ini').textContent = S.e0_ini.toFixed(2);
+  if (S.fixE0ini) applyFixE0();
+}
+
+function setSigmaRef(v) {
+  S.sigmaRef = parseFloat(v);
+  document.getElementById('v-sigmaref').textContent = S.sigmaRef.toFixed(0);
+  if (S.fixE0ini) applyFixE0();
+}
+
+function applyFixE0() {
+  if (!S.fixE0ini) return;
+  const { lam, kap } = S.pr;
+  // NCL posizionata dal punto (sigmaRef, e0_ini): N = e0_ini + 1 + λ·ln(σ'v,sito)
+  S.pr.N = S.e0_ini + 1 + lam * Math.log(Math.max(1, S.sigmaRef));
+
+  // OCR e σ'p derivati
+  if (S.sigma <= S.sigmaRef - 0.5) {
+    // campione OC: σ'p = sigmaRef, OCR = sigmaRef/σ'₃
+    S.ocr    = Math.min(10, S.sigmaRef / Math.max(1, S.sigma));
+    S.sigmaP = S.sigmaRef;
+  } else {
+    // campione NC o consolidato oltre: OCR=1, σ'p=σ'₃
+    S.ocr    = 1.0;
+    S.sigmaP = S.sigma;
+  }
+
+  // e_c (void ratio a fine consolidazione = inizio taglio)
+  const pc = S.sigma * S.ocr;
+  const ec = S.pr.N - 1
+           - lam * Math.log(Math.max(0.01, pc))
+           + kap * Math.log(Math.max(0.01, pc / S.sigma));
+  S.e0 = Math.max(0.1, Math.min(2.5, ec));
+
+  // Aggiorna slider e₀ e OCR (readonly)
+  document.getElementById('r-e0').value  = S.e0;
+  document.getElementById('v-e0').textContent = S.e0.toFixed(2);
+  document.getElementById('r-ocr').value = Math.log10(Math.max(1, S.ocr));
+  document.getElementById('v-ocr').textContent = S.ocr.toFixed(1);
+
+  // Info box
+  const tipo = S.ocr > 1.05 ? `OC  OCR=${S.ocr.toFixed(1)}` : 'NC (σ\'₃ ≥ σ\'v,sito)';
+  document.getElementById('fix-e0-info').textContent =
+    `σ'₃=${S.sigma} kPa → ${tipo}\ne_c=${S.e0.toFixed(3)}  (inizio taglio)`;
+
+  if (!S.consolDone && !S.running) S.curSt = initSt(S.sigma, S.ocr, S.pr);
+  updateOCRInfo();
+  if (!S.running) redrawAll();
+}
+
+function setOCR(v) {
+  S.ocr = Math.max(1, Math.min(10, v));
+  S.sigmaP = S.ocr * S.sigma;
+  document.getElementById('r-ocr').value = Math.log10(S.ocr);
+  document.getElementById('v-ocr').textContent = S.ocr.toFixed(1);
+  // UU prima della prima prova: OCR cambia lo stato naturale del campione → aggiorna curSt e p'₀
+  if (S.testType==='UU' && S.consolDone && !S.running &&
+      S.history.length===0 && !S.shearData.length) {
+    S.curSt = initSt(S.sigma, S.ocr, S.pr);
+    S.p0_uu = S.curSt.p;
+    updateOCRInfo(); redrawAll(); return;
+  }
+  // e₀ insegue la κ-line al variare di OCR: lo slider mostra sempre il reale e_c del provino
+  if (!S.consolDone && !S.running) {
+    const pc3 = S.sigma * S.ocr;
+    const ec3 = S.pr.N - 1 - S.pr.lam * Math.log(Math.max(0.01, pc3))
+                            + S.pr.kap * Math.log(Math.max(0.01, pc3 / S.sigma));
+    S.e0 = Math.max(0.3, Math.min(2.0, Math.max(0.05, ec3)));
+    document.getElementById('r-e0').value = S.e0;
+    document.getElementById('v-e0').textContent = S.e0.toFixed(2);
+    S.curSt = initSt(S.sigma, S.ocr, S.pr);
+  }
+  updateOCRInfo();
+  if (!S.running) redrawAll();
+}
+
+function setLockSigmaP(on) {
+  S.lockSigmaP = on;
+  S.sigmaP = S.ocr * S.sigma;
+  updateOCRInfo();
+}
+
+function refreshOCRUI() {
+  const isNC = !!(SOILS[S.soilKey]?.is_nc);
+  const ocrDiv  = document.getElementById('ctrl-ocr');
+  const ncNote  = document.getElementById('ctrl-nc-note');
+  if (ocrDiv) ocrDiv.style.display = isNC ? 'none' : '';
+  if (ncNote) ncNote.style.display = isNC ? '' : 'none';
+  if (isNC) { S.ocr = 1; S.sigmaP = S.sigma; S.lockSigmaP = false; }
+  updateOCRInfo();
+}
+
+function updateOCRInfo() {
+  const ib = document.getElementById('ocr-info');
+  if (!ib) return;
+  const ocr = S.ocr;
+  const sp = S.lockSigmaP ? S.sigmaP.toFixed(0) : (S.ocr * S.sigma).toFixed(0);
+  const state = ocr <= 1.05 ? 'NC (normalconsolidato)' : ocr < 2.5 ? 'liev. sovracons.' : 'sovraconsolidato (OC)';
+  const vol = ocr <= 1.05 ? '→ contraente in CD, Δu>0 in CU' : '→ dilatante in CD, Δu<0 in CU';
+  // e_c a fine consolidazione (dalla NCL/κ-line, parametri MCC)
+  const pc = S.sigma * ocr;
+  const vc  = S.pr.N - S.pr.lam * Math.log(Math.max(0.01, pc))
+                     + S.pr.kap * Math.log(Math.max(0.01, pc / S.sigma));
+  const ec  = Math.max(0.05, vc - 1);
+  // Parametro di stato ψ = e_c − e_CSL(σ'₃): >0 lato umido (contraente), <0 lato secco (dilatante)
+  const Gam = S.pr.N - (S.pr.lam - S.pr.kap) * Math.log(2); // MCC CSL in e–ln p'
+  const eCSL = Gam - 1 - S.pr.lam * Math.log(Math.max(0.01, S.sigma));
+  const psi  = ec - eCSL;
+  const psiTxt = psi >= 0
+    ? `+${psi.toFixed(3)} (lato umido → contraente)`
+    : `${psi.toFixed(3)} (lato secco → dilatante)`;
+    ib.innerHTML =
+    `${state} · OCR=${ocr.toFixed(1)} · σ'_p=${sp} kPa<br>`+
+    `<span style="color:var(--fg-muted)">${vol}</span><br>`+
+    `<span style="color:var(--c3)">e_c = e₀ = <strong>${ec.toFixed(3)}</strong> · `+
+    `ψ = e_c − e_CSL = ${psiTxt}</span>`;
+}
+
+function updateRefTable() {
+  const tbody=document.getElementById('ref-e0-body');
+  if (!tbody) return;
+  tbody.innerHTML='';
+  REF_E0.forEach(r=>{
+    const tr=document.createElement('tr');
+    const isTyp=r.name===SOILS[S.soilKey]?.name;
+    if(isTyp)tr.className='typical';
+    tr.innerHTML=`<td>${r.name}</td><td>${r.e0_typ.toFixed(2)}</td><td>${r.range}</td>`;
+    tbody.appendChild(tr);
+  });
+}
+
+function setModel(m) {
+  S.model = m;
+  document.getElementById('btn-mcc').className  = 'mode-btn' + (m==='MCC'  ? ' active-mcc'  : '');
+  document.getElementById('btn-occ').className  = 'mode-btn' + (m==='OCC'  ? ' active-occ'  : '');
+  document.getElementById('btn-real').className = 'mode-btn' + (m==='Real' ? ' active-real' : '');
+  updatePathInfo(); // Aggiorna nota ⚠ Real se in modalità avanzata
+  _rearmP2('Modello cambiato — premi "Applica carico deviatorico" per applicarlo.');
+  if (!S.running) redrawAll();
+}
+
+function setMode(m) {
+  S.mode=m;
+  document.getElementById('btn-mode-trad').classList.toggle('active-trad', m==='trad');
+  document.getElementById('btn-mode-trad').classList.toggle('active-adv',  false);
+  document.getElementById('btn-mode-adv').classList.toggle('active-adv',   m==='adv');
+  document.getElementById('btn-mode-adv').classList.toggle('active-trad',  false);
+  document.getElementById('trad-controls').style.display = m==='trad'?'':'none';
+  document.getElementById('adv-controls').style.display  = m==='adv'?'':'none';
+  document.getElementById('test-sec-lbl').textContent = m==='trad'?'② Tipo di Prova':'② Percorso di Carico';
+  // In modalità tradizionale nasconde anche la consolidazione K₀
+  const consolToggleEl = document.querySelector('.consol-toggle');
+  if (consolToggleEl) {
+    consolToggleEl.style.display = m==='trad' ? 'none' : '';
+    if (m==='trad') { S.consolType='iso'; setConsolType('iso'); }
+  }
+
+  // Modalità tradizionale: solo "Reale" (triennale, no modelli costitutivi)
+  // Modalità avanzata: solo MCC e OCC (magistrale), nasconde "Reale"
+  const btnMCC  = document.getElementById('btn-mcc');
+  const btnOCC  = document.getElementById('btn-occ');
+  const btnReal = document.getElementById('btn-real');
+  if (m === 'trad') {
+    if (btnMCC)  btnMCC.style.display  = 'none';
+    if (btnOCC)  btnOCC.style.display  = 'none';
+    if (btnReal) btnReal.style.display = '';
+    if (S.model !== 'Real') setModel('Real'); // forza Reale in tradizionale
+  } else {
+    if (btnMCC)  btnMCC.style.display  = '';
+    if (btnOCC)  btnOCC.style.display  = '';
+    if (btnReal) btnReal.style.display = 'none';
+    if (S.model === 'Real') setModel('MCC'); // forza MCC in avanzata
+  }
+  if (!S.running) redrawAll();
+}
+
+function setTest(t) {
+  S.testType=t;
+  ['cd','cu','uu'].forEach(x=>document.getElementById('btn-'+x)?.classList.toggle('active',x===t.toLowerCase()));
+  document.getElementById('test-info').innerHTML=TEST_DESC[t]||'';
+  // Update legend colors
+  const col = t==='CU'?'var(--c4-rs)': t==='UU'?'var(--adv)':'var(--c1)';
+  ['leg-path-line','leg-qea-line','leg-elp-line'].forEach(id=>{
+    const el=document.getElementById(id); if(el) el.style.background=col;
+  });
+  ['leg-path-lbl','leg-qea-lbl','leg-elp-lbl'].forEach(id=>{
+    const el=document.getElementById(id); if(el) el.textContent=t+' percorso';
+  });
+  // Update chart 4 title/sub
+  const title4=document.getElementById('cp4-title');
+  const sub4=document.getElementById('cp4-sub');
+  if(title4) title4.textContent='⑤ εv (asse sin.) · Δu (asse des.) vs εa';
+  if(sub4)   sub4.textContent='εv (%): prove drenate, compressione ↓ — Δu (kPa): prove non drenate, ascendente';
+
+  // Mostra la voce TSP in legenda solo per prove non drenate
+  const _tspLeg = document.getElementById('leg-tsp-item');
+  if (_tspLeg) _tspLeg.style.display = (t==='CU'||t==='UU') ? '' : 'none';
+
+  // e₀ in UU: non è una variabile indipendente (dipende dallo stato naturale)
+  // → nasconde lo slider per non creare confusione; appare di nuovo per CD/CU
+  const _e0ctrl = document.querySelector('.ctrl:has(#r-e0)') ||
+                  document.getElementById('r-e0')?.closest('.ctrl');
+  if (_e0ctrl) _e0ctrl.style.display = t==='UU' ? 'none' : '';
+
+  // ── UU: nessuna consolidazione — passa direttamente alla rottura ──────────
+  const btnP1       = document.getElementById('btn-p1');
+  const consolToggle= document.querySelector('.consol-toggle');
+  if (t === 'UU') {
+    // Nasconde consolidazione e toggle iso/K₀
+    if (btnP1)        btnP1.style.display        = 'none';
+    if (consolToggle) consolToggle.style.display  = 'none';
+    // Imposta consolDone senza animazione: il campione è già al suo stato naturale
+    if (!S.running) {
+      S.consolDone  = true;
+      S.preloadDone = false;
+      S.consolPts   = [];   // nessun percorso di consolidazione da mostrare
+      S.curSt       = initSt(S.sigma, S.ocr, S.pr);
+      S.p0_uu       = S.curSt.p;  // memorizza p'₀: invariante anche al variare di σ₃
+      document.getElementById('btn-p1').disabled  = true;
+      document.getElementById('btn-p2').disabled  = false;
+      document.getElementById('btn-stop').disabled= true;
+      setSimMsg(`Prova UU: campione al suo stato naturale (p'₀=${S.p0_uu.toFixed(1)} kPa). Cambia σ₃ per spostare il percorso totale, poi avvia la rottura.`);
+    }
+  } else {
+    // Mostra consolidazione per CD e CU
+    if (btnP1)        btnP1.style.display        = '';
+    if (consolToggle) consolToggle.style.display  = '';
+    // Se non già consolidato, re-imposta
+    if (!S.running && !S.consolDone) {
+      document.getElementById('btn-p1').disabled  = false;
+      document.getElementById('btn-p2').disabled  = true;
+    }
+  }
+
+  if (!S.running) redrawAll();
+}
+
+// Ri-abilita il carico deviatorico se la consolidazione è già fatta
+function _rearmP2(msg) {
+  if (S.consolDone && !S.running) {
+    document.getElementById('btn-p2').disabled = false;
+    setSimMsg(msg || 'Parametro cambiato — premi "Applica carico deviatorico" per la nuova simulazione.');
+  }
+}
+
+function setConsolType(t) {
+  S.consolType = t;
+  const iso = document.getElementById('btn-consol-iso');
+  const k0  = document.getElementById('btn-consol-k0');
+  // Reset entrambi, poi attiva il selezionato
+  [iso, k0].forEach(b => { if(b){ b.style.background=''; b.style.color=''; b.style.borderColor=''; b.classList.remove('active-k0'); } });
+  if (t==='k0') {
+    k0.style.background='var(--accent)'; k0.style.color='#fff'; k0.style.borderColor='var(--accent)';
+    document.getElementById('btn-p1').textContent='▶ Consolida (K₀ anisotropa)';
+  } else {
+    iso.style.background='var(--accent)'; iso.style.color='#fff'; iso.style.borderColor='var(--accent)';
+    document.getElementById('btn-p1').textContent='▶ Consolida (isotropa)';
+  }
+}
+
+function _updatePreloadBtn() {
+  const show = S.mode==='adv' && (S.advPath==='cq' || S.advPath==='ka');
+  document.getElementById('btn-p1b').style.display = show ? '' : 'none';
+  // Per cq e ka il test è sempre drenato (aumento back-pressure a cella fissa)
+  // → nasconde il toggle drenato/non-drenato e forza drenato
+  const drainRow = document.getElementById('adv-drain-on')?.parentElement;
+  if (drainRow) drainRow.style.display = show ? 'none' : '';
+  if (show) { S.advDrained = true; setAdvDrain(true); }
+  if (!show && S.consolDone && !S.preloadDone)
+    document.getElementById('btn-p2').disabled = false;
+}
+
+function setPath(p) {
+  S.advPath=p;
+  document.querySelectorAll('.path-btn').forEach(b=>b.classList.remove('active'));
+  document.getElementById('pb-'+p)?.classList.add('active');
+  document.getElementById('eta-ctrl').style.display     = p==='cu' ? ''    : 'none';
+  document.getElementById('preload-ctrl').style.display = (p==='cq'||p==='ka') ? '' : 'none';
+  _updatePreloadBtn();
+  updatePathInfo();
+  _rearmP2('Percorso tensionale cambiato — premi il tasto appropriato per applicarlo.');
+}
+
+function updatePathInfo() {
+  const ib=document.getElementById('path-info');
+  if (!ib) return;
+  let txt = PATH_INFO[S.advPath] || '';
+  if (S.model === 'Real') txt += (txt?'  ':'') + '⚠ Il modello Reale usa una curva empirica indipendente dal percorso.';
+  // Avviso per η personalizzato: |η| ≤ M → il percorso non raggiunge mai la CSL
+  if (S.advPath === 'cu') {
+    const etaAbs = Math.abs(S.advEta);
+    const M = S.pr.M;
+    const etaLbl = document.getElementById('v-eta');
+    if (etaAbs <= M + 0.01 && etaAbs > 0.01) {
+      txt = `⚠ |η| = ${etaAbs.toFixed(1)} ≤ M = ${M.toFixed(2)}: percorso parallelo o divergente dalla CSL → nessuna rottura possibile.\n`
+          + `  Per la rottura in compressione: η > M (es. η=${(M+0.5).toFixed(1)}+)\n`
+          + `  Per la rottura in estensione:   η < −M (es. η=${(-(M+0.5)).toFixed(1)}−)`;
+      if (etaLbl) etaLbl.style.color = 'var(--err,#e55)';
+    } else {
+      if (etaLbl) etaLbl.style.color = '';
+    }
+  }
+  ib.textContent = txt;
+}
+
+function setAdvDrain(d) {
+  S.advDrained=d;
+  document.getElementById('adv-drain-on').style.background  = d?'var(--accent)':'';
+  document.getElementById('adv-drain-on').style.color  = d?'#fff':'';
+  document.getElementById('adv-drain-off').style.background = !d?'var(--accent2)':'';
+  document.getElementById('adv-drain-off').style.color = !d?'#fff':'';
+  _rearmP2('Condizioni di drenaggio cambiate — premi "Applica carico deviatorico" per applicarle.');
+  if (!S.running) redrawAll();
+}
+
+function toggleTheme() {
+  const root=document.documentElement;
+  const nxt=root.getAttribute('data-theme')==='dark'?'light':'dark';
+  root.setAttribute('data-theme',nxt);
+  document.getElementById('theme-btn').textContent=nxt==='dark'?'☀':'🌙';
+  redrawAll();
+}
+
+// ══════════════════════════════════════════════════════
+// ZOOM MODAL  —  con pan/zoom interattivo
+// ══════════════════════════════════════════════════════
+let zoomCanvasId = null;
+let _zoomOffscreen = null;   // canvas offscreen con il grafico renderizzato
+let _zoomVP = {x:0,y:0,w:1,h:1}; // viewport normalizzato [0-1]
+let _zoomDirty = true;
+let _zoomDragging = false, _zoomDragLast = null;
+
+function drawChart(srcId, dstId) {
+  if (!srcId) return;
+  if      (srcId==='cv-pq')  drawPQChart(dstId);
+  else if (srcId==='cv-qea') drawQEaChart(dstId);
+  else if (srcId==='cv-elp') drawElpChart(dstId);
+  else if (srcId==='cv-vol') drawVolChart(dstId);
+}
+
+function _zoomRenderOffscreen(w, h, dpr) {
+  if (!_zoomOffscreen) _zoomOffscreen = document.createElement('canvas');
+  _zoomOffscreen.width  = w * dpr;
+  _zoomOffscreen.height = h * dpr;
+  const zf = Math.min(2.0, Math.max(1.3, w / 540));
+  const lw = w / zf, lh = h / zf;
+  const _orig = setup;
+  setup = (_id) => {
+    const ctx = _zoomOffscreen.getContext('2d');
+    ctx.setTransform(dpr*zf, 0, 0, dpr*zf, 0, 0);
+    return { ctx, w:lw, h:lh };
+  };
+  drawChart(zoomCanvasId, 'zoom-canvas');
+  setup = _orig;
+}
+
+function drawZoom() {
+  if (!zoomCanvasId) return;
+  const zCanvas = document.getElementById('zoom-canvas');
+  if (!zCanvas) return;
+  const body = document.getElementById('zoom-body');
+  const dpr  = window.devicePixelRatio || 1;
+  const w = body.clientWidth - 24, h = body.clientHeight - 24;
+  if (w < 2 || h < 2) return;
+
+  if (_zoomDirty || !_zoomOffscreen
+      || _zoomOffscreen.width !== w*dpr || _zoomOffscreen.height !== h*dpr) {
+    _zoomRenderOffscreen(w, h, dpr);
+    _zoomDirty = false;
+  }
+
+  zCanvas.width  = w * dpr;
+  zCanvas.height = h * dpr;
+  const ctx = zCanvas.getContext('2d');
+  ctx.setTransform(1,0,0,1,0,0);
+  const ow = _zoomOffscreen.width, oh = _zoomOffscreen.height;
+  ctx.drawImage(_zoomOffscreen,
+    _zoomVP.x*ow, _zoomVP.y*oh, _zoomVP.w*ow, _zoomVP.h*oh,
+    0, 0, w*dpr, h*dpr);
+
+  // Overlay: indicatore zoom se viewport non pieno
+  if (_zoomVP.w < 0.99) {
+    ctx.save();
+    ctx.scale(dpr, dpr);
+    ctx.font = '11px IBM Plex Sans,sans-serif';
+    ctx.fillStyle = 'rgba(128,128,128,0.7)';
+    ctx.textAlign = 'right'; ctx.textBaseline = 'bottom';
+    ctx.fillText(`zoom ×${(1/_zoomVP.w).toFixed(1)}  –  doppio click per reset`, w-6, h-4);
+    ctx.restore();
+  }
+}
+
+function _zoomAttachEvents() {
+  const zCanvas = document.getElementById('zoom-canvas');
+  if (!zCanvas || zCanvas._zoomEventsAttached) return;
+  zCanvas._zoomEventsAttached = true;
+
+  // Mouse wheel → zoom centrato sul cursore
+  zCanvas.addEventListener('wheel', e => {
+    e.preventDefault();
+    const rect = zCanvas.getBoundingClientRect();
+    const mx = (e.clientX - rect.left) / rect.width;
+    const my = (e.clientY - rect.top)  / rect.height;
+    const factor = e.deltaY > 0 ? 1.3 : (1/1.3);
+    const nw = Math.min(1, Math.max(0.08, _zoomVP.w * factor));
+    const nh = Math.min(1, Math.max(0.08, _zoomVP.h * factor));
+    _zoomVP.x = Math.min(1-nw, Math.max(0, _zoomVP.x + mx*(_zoomVP.w - nw)));
+    _zoomVP.y = Math.min(1-nh, Math.max(0, _zoomVP.y + my*(_zoomVP.h - nh)));
+    _zoomVP.w = nw; _zoomVP.h = nh;
+    drawZoom();
+  }, { passive:false });
+
+  // Drag → pan
+  zCanvas.addEventListener('mousedown', e => {
+    if (e.button !== 0) return;
+    _zoomDragging = true;
+    _zoomDragLast = { x:e.clientX, y:e.clientY };
+    zCanvas.style.cursor = 'grabbing';
+    e.preventDefault();
+  });
+  zCanvas.addEventListener('mousemove', e => {
+    if (!_zoomDragging) return;
+    const rect = zCanvas.getBoundingClientRect();
+    const dx = (e.clientX - _zoomDragLast.x) / rect.width  * _zoomVP.w;
+    const dy = (e.clientY - _zoomDragLast.y) / rect.height * _zoomVP.h;
+    _zoomDragLast = { x:e.clientX, y:e.clientY };
+    _zoomVP.x = Math.min(1-_zoomVP.w, Math.max(0, _zoomVP.x - dx));
+    _zoomVP.y = Math.min(1-_zoomVP.h, Math.max(0, _zoomVP.y - dy));
+    drawZoom();
+  });
+  const endDrag = () => {
+    _zoomDragging = false;
+    if (zCanvas) zCanvas.style.cursor = 'grab';
+  };
+  zCanvas.addEventListener('mouseup', endDrag);
+  zCanvas.addEventListener('mouseleave', endDrag);
+
+  // Touch: pinch zoom + drag
+  let _touches = [];
+  zCanvas.addEventListener('touchstart', e => {
+    _touches = [...e.touches];
+    e.preventDefault();
+  }, { passive:false });
+  zCanvas.addEventListener('touchmove', e => {
+    if (e.touches.length === 1 && _touches.length === 1) {
+      // single finger drag
+      const rect = zCanvas.getBoundingClientRect();
+      const dx = (e.touches[0].clientX - _touches[0].clientX) / rect.width  * _zoomVP.w;
+      const dy = (e.touches[0].clientY - _touches[0].clientY) / rect.height * _zoomVP.h;
+      _zoomVP.x = Math.min(1-_zoomVP.w, Math.max(0, _zoomVP.x - dx));
+      _zoomVP.y = Math.min(1-_zoomVP.h, Math.max(0, _zoomVP.y - dy));
+    } else if (e.touches.length === 2 && _touches.length >= 2) {
+      // pinch zoom
+      const prevDist = Math.hypot(_touches[0].clientX-_touches[1].clientX,
+                                   _touches[0].clientY-_touches[1].clientY);
+      const curDist  = Math.hypot(e.touches[0].clientX-e.touches[1].clientX,
+                                   e.touches[0].clientY-e.touches[1].clientY);
+      if (prevDist > 0) {
+        const factor = prevDist / curDist;
+        const rect = zCanvas.getBoundingClientRect();
+        const mx = ((e.touches[0].clientX+e.touches[1].clientX)/2 - rect.left) / rect.width;
+        const my = ((e.touches[0].clientY+e.touches[1].clientY)/2 - rect.top)  / rect.height;
+        const nw = Math.min(1, Math.max(0.08, _zoomVP.w * factor));
+        const nh = Math.min(1, Math.max(0.08, _zoomVP.h * factor));
+        _zoomVP.x = Math.min(1-nw, Math.max(0, _zoomVP.x + mx*(_zoomVP.w - nw)));
+        _zoomVP.y = Math.min(1-nh, Math.max(0, _zoomVP.y + my*(_zoomVP.h - nh)));
+        _zoomVP.w = nw; _zoomVP.h = nh;
+      }
+    }
+    _touches = [...e.touches];
+    drawZoom();
+    e.preventDefault();
+  }, { passive:false });
+
+  // Double-click / double-tap → reset zoom
+  zCanvas.addEventListener('dblclick', () => {
+    _zoomVP = {x:0,y:0,w:1,h:1};
+    drawZoom();
+  });
+}
+
+function openZoom(canvasId, title) {
+  zoomCanvasId = canvasId;
+  _zoomVP  = {x:0, y:0, w:1, h:1};
+  _zoomDirty = true;
+  document.getElementById('zoom-title').textContent = title;
+  const modal = document.getElementById('zoom-modal');
+  const body  = document.getElementById('zoom-body');
+  if (modal._schematic) {
+    modal._schematic = false;
+    body.innerHTML = '<canvas id="zoom-canvas" style="cursor:grab"></canvas>';
+  } else {
+    // Resetta il canvas (rimuovi flag eventi vecchi)
+    const old = document.getElementById('zoom-canvas');
+    if (old) old._zoomEventsAttached = false;
+  }
+  modal.classList.add('open');
+  document.addEventListener('keydown', onZoomKey);
+  requestAnimationFrame(() => { drawZoom(); _zoomAttachEvents(); });
+}
+
+function openZoomSVG() {
+  const modal = document.getElementById('zoom-modal');
+  const body  = document.getElementById('zoom-body');
+  const title = document.getElementById('zoom-title');
+  title.textContent = 'Schema apparecchiatura — Cella Triassiale';
+  // Clona l'SVG e sostituisce il canvas nel modal
+  body.innerHTML = '';
+  const origSvg = document.getElementById('triax-svg');
+  const clone = origSvg.cloneNode(true);
+  clone.removeAttribute('id');
+  clone.style.cssText = 'width:100%;height:100%;display:block;cursor:zoom-out';
+  clone.setAttribute('preserveAspectRatio','xMidYMid meet');
+  body.appendChild(clone);
+  modal._schematic = true;
+  modal.classList.add('open');
+  document.addEventListener('keydown', onZoomKey);
+}
+
+function closeZoom() {
+  const modal = document.getElementById('zoom-modal');
+  if (modal._schematic) {
+    modal._schematic = false;
+    document.getElementById('zoom-body').innerHTML = '<canvas id="zoom-canvas"></canvas>';
+  }
+  zoomCanvasId = null;
+  modal.classList.remove('open');
+  document.removeEventListener('keydown', onZoomKey);
+}
+
+function handleZoomClick(e) {
+  if (e.target === document.getElementById('zoom-modal')) closeZoom();
+}
+
+function onZoomKey(e) { if (e.key === 'Escape') closeZoom(); }
+
+// Durante la simulazione la finestra ingrandita si aggiorna
+setInterval(() => {
+  const modal = document.getElementById('zoom-modal');
+  if (!S.running || !modal.classList.contains('open')) return;
+  if (modal._schematic) {
+    const body = document.getElementById('zoom-body');
+    const clone = document.getElementById('triax-svg').cloneNode(true);
+    clone.removeAttribute('id');
+    clone.style.cssText = 'width:100%;height:100%;display:block;cursor:zoom-out';
+    clone.setAttribute('preserveAspectRatio','xMidYMid meet');
+    body.replaceChildren(clone);
+  } else {
+    drawZoom();
+  }
+}, 120);
+
+// ResizeObserver per ricalcolare lo zoom al ridimensionamento
+new ResizeObserver(() => { redrawAll(); if (zoomCanvasId) requestAnimationFrame(drawZoom); })
+  .observe(document.getElementById('zoom-body'));
+
+// ══════════════════════════════════════════════════════
+// BOOT
+// ══════════════════════════════════════════════════════
+function boot() {
+  setSoil('soft_clay');
+  setMode('trad');
+  setTest('CD');
+  setPath('cp');
+  setAdvDrain(true);
+  setConsolType('iso');
+  document.getElementById('theme-btn').textContent =
+    window.matchMedia('(prefers-color-scheme:dark)').matches ? '☀' : '🌙';
+  redrawAll();
+}
+
+if (document.readyState === 'loading') {
+  document.addEventListener('DOMContentLoaded', () => requestAnimationFrame(boot));
+} else {
+  requestAnimationFrame(boot);
+}
+</script>
+</body>
+</html>
+
+</body></html>

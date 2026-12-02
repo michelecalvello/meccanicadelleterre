@@ -1,0 +1,2216 @@
+<!doctype html><html><head><meta charset=utf8><meta name=viewport content="width=device-width,initial-scale=1,viewport-fit=cover"><style>:root{color-scheme:light;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}html{scroll-padding-top:env(safe-area-inset-top,0px)}body{margin:0;padding:0;font:14px -apple-system,BlinkMacSystemFont,sans-serif;background:#fff;color:#000}img{max-width:100%}[hidden]:not([hidden=until-found i]){display:none!important}</style></head><body>
+<!-- Layout: header sticky | main = sidebar-left (fixed+scroll) + charts-right (2 col grid) -->
+<title>Prova Edometrica</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500&family=IBM+Plex+Sans:ital,wght@0,400;0,500;0,600;1,400&display=swap">
+
+<style>
+/* ===== DESIGN TOKENS ===== */
+:root {
+  --bg:        #F5F4F0;
+  --bg-panel:  #FFFFFF;
+  --bg-ctrl:   #EDEBE6;
+  --bg-active: #E3EEF5;
+  --fg:        #18171A;
+  --fg-sec:    #56535E;
+  --fg-muted:  #9893A0;
+  --border:    #DDDAD4;
+  --accent:    #2460A7;
+  --accent2:   #9B3060;
+  --c-nc:      #2460A7;
+  --c-cr:      #9B3060;
+  --c-oed:     #1E7A52;
+  --c-isoc:    #B07010;
+  --c-consol:  #1E7A52;
+  --warn:      #B84C10;
+  --radius:    5px;
+  --font-b: 'IBM Plex Sans', system-ui, sans-serif;
+  --font-m: 'IBM Plex Mono', monospace;
+  color-scheme: light;
+}
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]) {
+    --bg:        #131215; --bg-panel:  #1C1B1F; --bg-ctrl:   #242228;
+    --bg-active: #1A2535; --fg:        #E8E6EC; --fg-sec:    #A09CB0;
+    --fg-muted:  #625E72; --border:    #302D38; --accent:    #5B92D8;
+    --accent2:   #D86098; --c-nc:      #5B92D8; --c-cr:      #D86098;
+    --c-oed:     #3CB87A; --c-isoc:    #D8A848; --c-consol:  #3CB87A; --warn: #E07848;
+    color-scheme: dark;
+  }
+}
+:root[data-theme="dark"] {
+  --bg:        #131215; --bg-panel:  #1C1B1F; --bg-ctrl:   #242228;
+  --bg-active: #1A2535; --fg:        #E8E6EC; --fg-sec:    #A09CB0;
+  --fg-muted:  #625E72; --border:    #302D38; --accent:    #5B92D8;
+  --accent2:   #D86098; --c-nc:      #5B92D8; --c-cr:      #D86098;
+  --c-oed:     #3CB87A; --c-isoc:    #D8A848; --c-consol:  #3CB87A; --warn: #E07848;
+  color-scheme: dark;
+}
+
+*, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+[hidden] { display: none !important; }
+html, body { height: 100%; background: var(--bg); color: var(--fg); font-family: var(--font-b); font-size: 13px; }
+body {
+  display: flex; flex-direction: column;
+  padding-left: max(0px, env(safe-area-inset-left,0px));
+  padding-right: max(0px, env(safe-area-inset-right,0px));
+  padding-block: 0; min-height: 100%;
+}
+
+/* ── HEADER ── */
+.hdr {
+  display: flex; align-items: center; justify-content: space-between; gap: 10px;
+  padding: 8px max(16px,env(safe-area-inset-right,0px)) 8px max(16px,env(safe-area-inset-left,0px));
+  background: var(--bg-panel); border-bottom: 1px solid var(--border);
+  position: sticky; top: env(safe-area-inset-top,0px); z-index: 20; flex-shrink: 0;
+}
+.hdr-left { display: flex; flex-direction: column; gap: 1px; }
+.hdr-title { font-size: 14px; font-weight: 600; letter-spacing: -.01em; }
+.hdr-sub { font-size: 10px; color: var(--fg-muted); font-family: var(--font-m); }
+.hdr-right { display: flex; align-items: center; gap: 8px; flex-shrink: 0; }
+.phase-badges { display: flex; gap: 5px; flex-wrap: wrap; }
+.pbadge {
+  font-size: 10px; font-family: var(--font-m); font-weight: 500; padding: 2px 8px; border-radius: 20px;
+  border: 1px solid var(--border); color: var(--fg-muted); background: var(--bg-ctrl); transition: all .2s; white-space: nowrap;
+}
+.pbadge.active-load   { background: var(--accent);  color: #fff; border-color: var(--accent); }
+.pbadge.active-unload { background: var(--accent2); color: #fff; border-color: var(--accent2); }
+
+/* ── MAIN ── */
+.main { display: flex; flex: 1; min-height: 0; overflow: hidden; }
+
+/* ── SIDEBAR ──
+   La sidebar è divisa in due zone a altezza fissa:
+   - .sb-fixed (60% dell'altezza disponibile): schema + controlli, scorre internamente
+   - .sb-scroll (40% rimanente): terreno, campione, note, scorre internamente
+   Nessuna zona sticky: entrambe le sezioni hanno la loro scrollbar.
+*/
+.sb {
+  width: 240px; flex-shrink: 0; background: var(--bg-panel);
+  border-right: 1px solid var(--border);
+  display: flex; flex-direction: column;
+  overflow: hidden;
+}
+.sb-fixed {
+  flex: 0 0 60%;
+  display: flex; flex-direction: column;
+  overflow-y: auto; overflow-x: hidden;
+  border-bottom: 2px solid var(--border);
+}
+.sb-ctrl-scroll { /* non usato, tenuto per compatibilità */ }
+.sb-scroll {
+  flex: 0 0 40%;
+  overflow-y: auto; overflow-x: hidden;
+  display: flex; flex-direction: column;
+}
+.sb-sec { padding: 12px 14px; border-bottom: 1px solid var(--border); }
+.sb-sec:last-child { border-bottom: none; }
+.sec-lbl {
+  font-size: 9.5px; font-family: var(--font-m); font-weight: 500; letter-spacing: .08em;
+  text-transform: uppercase; color: var(--fg-muted); margin-bottom: 9px;
+}
+
+/* Soil buttons */
+.soil-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 5px; }
+.soil-btn {
+  padding: 6px 5px; border-radius: var(--radius); border: 1px solid var(--border);
+  background: var(--bg-ctrl); color: var(--fg-sec); font-size: 10.5px; font-family: var(--font-b);
+  cursor: pointer; text-align: center; transition: all .15s; line-height: 1.3;
+}
+.soil-btn:hover { border-color: var(--accent); color: var(--accent); }
+.soil-btn.active { background: var(--accent); border-color: var(--accent); color: #fff; }
+
+/* Range controls */
+.ctrls { display: flex; flex-direction: column; gap: 7px; }
+.ctrl { display: flex; flex-direction: column; gap: 2px; }
+.ctrl-lbl { display: flex; justify-content: space-between; align-items: center; font-size: 11px; color: var(--fg-sec); }
+.ctrl-lbl span { font-family: var(--font-m); font-size: 11px; font-variant-numeric: tabular-nums; color: var(--fg); }
+input[type=range] { width: 100%; height: 4px; accent-color: var(--accent); cursor: pointer; }
+
+/* Info box */
+.infobox {
+  font-size: 10.5px; color: var(--fg-sec); line-height: 1.55;
+  background: var(--bg-ctrl); border: 1px solid var(--border);
+  border-radius: var(--radius); padding: 7px 9px; margin-top: 7px;
+}
+
+/* Phase / action buttons */
+.pbtn {
+  flex: 1; padding: 8px 11px; border-radius: var(--radius); border: 1px solid var(--border);
+  background: var(--bg-ctrl); color: var(--fg-sec); font-size: 11.5px; font-family: var(--font-b);
+  cursor: pointer; text-align: left; transition: all .15s; font-weight: 500;
+  display: flex; align-items: center; gap: 7px;
+}
+.pbtn:hover:not(:disabled) { border-color: var(--accent); color: var(--accent); }
+.pbtn.p-load   { border-left: 3px solid var(--accent); }
+.pbtn.p-unload { border-left: 3px solid var(--accent2); }
+.pbtn.running.p-load   { background: color-mix(in srgb,var(--accent) 12%,var(--bg-ctrl)); }
+.pbtn.running.p-unload { background: color-mix(in srgb,var(--accent2) 12%,var(--bg-ctrl)); }
+.pbtn:disabled { opacity: .38; cursor: not-allowed; }
+.pbtn-icon { width: 14px; height: 14px; flex-shrink: 0; }
+
+.sbtn {
+  padding: 6px 11px; border-radius: var(--radius); border: 1px solid var(--border);
+  background: var(--bg-ctrl); font-size: 11px; font-family: var(--font-b); cursor: pointer; transition: all .15s;
+}
+.sbtn.stop  { color: var(--warn); }
+.sbtn.reset { color: var(--fg-sec); }
+.sbtn.stop:hover  { border-color: var(--warn); background: color-mix(in srgb,var(--warn) 10%,var(--bg-ctrl)); }
+.sbtn.reset:hover { border-color: var(--fg-muted); color: var(--fg); }
+.sbtn:disabled { opacity: .3; cursor: not-allowed; }
+
+.btn-row { display: flex; gap: 5px; margin-top: 7px; }
+.prog-wrap { margin-top: 7px; background: var(--bg-ctrl); border-radius: 20px; height: 4px; overflow: hidden; }
+.prog-bar { height: 100%; border-radius: 20px; width: 0%; transition: width .08s; }
+.prog-bar.p-load   { background: var(--accent); }
+.prog-bar.p-unload { background: var(--accent2); }
+
+/* Loading sequence table */
+.load-table { width: 100%; border-collapse: collapse; font-size: 10px; font-family: var(--font-m); margin-top: 5px; }
+.load-table th {
+  font-size: 8.5px; text-transform: uppercase; letter-spacing: .05em;
+  color: var(--fg-muted); font-weight: 500; text-align: left;
+  padding: 2px 4px; border-bottom: 1px solid var(--border);
+}
+.load-table td {
+  padding: 2px 4px; color: var(--fg-sec);
+  border-bottom: 1px solid color-mix(in srgb,var(--border) 50%,transparent);
+  font-variant-numeric: tabular-nums;
+}
+.load-table tr.lt-active td { background: var(--bg-active); color: var(--fg); font-weight: 500; }
+.load-table tr.lt-done td   { color: var(--fg-muted); }
+.load-table td.type-load   { color: var(--accent); }
+.load-table td.type-unload { color: var(--accent2); }
+
+/* Notes */
+.notes {
+  margin-top: 10px; border: 1px solid var(--accent2); border-radius: var(--radius);
+  background: color-mix(in srgb,var(--accent2) 6%,var(--bg-panel));
+}
+.notes summary { cursor: pointer; padding: 6px 9px; font-size: 10.5px; font-weight: 600; color: var(--accent2); list-style-position: inside; }
+.notes ul { margin: 0; padding: 0 10px 8px 22px; display: flex; flex-direction: column; gap: 5px; }
+.notes li { font-size: 10.5px; line-height: 1.5; color: var(--fg-sec); }
+.notes li strong { color: var(--fg); font-weight: 600; }
+
+/* Results panel */
+.results-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 5px; margin-top: 7px; }
+.res-item { background: var(--bg-ctrl); border: 1px solid var(--border); border-radius: var(--radius); padding: 6px 8px; }
+.res-lbl { font-size: 9.5px; color: var(--fg-muted); font-family: var(--font-m); margin-bottom: 1px; }
+.res-val { font-size: 12.5px; font-family: var(--font-m); font-variant-numeric: tabular-nums; font-weight: 500; color: var(--fg); }
+
+/* ── APPARATUS SVG ── */
+.apparatus-panel { padding: 10px 14px 8px; border-bottom: 1px solid var(--border); }
+.ap-title {
+  font-size: 9.5px; font-family: var(--font-m); font-weight: 500; letter-spacing: .08em;
+  text-transform: uppercase; color: var(--fg-muted); margin-bottom: 6px;
+  display: flex; justify-content: space-between; align-items: center;
+}
+.ap-title span { font-size: 9px; color: var(--fg-sec); font-weight: 400; letter-spacing: 0; text-transform: none; font-family: var(--font-m); }
+#oed-svg { width: 100%; height: auto; display: block; }
+
+/* SVG theme tokens */
+.oed-frame   { fill: none; stroke: var(--fg-sec); stroke-width: 1.5; }
+.oed-ring    { stroke: var(--fg); stroke-width: 4; fill: none; }
+.oed-soil    { fill: var(--border); }
+.oed-water   { fill: color-mix(in srgb,var(--accent) 18%,transparent); }
+.oed-stone   { fill: var(--bg-ctrl); stroke: var(--fg-sec); stroke-width: 1; stroke-dasharray: 2 2; }
+.oed-piston  { fill: var(--bg-ctrl); stroke: var(--fg); stroke-width: 1.5; }
+.oed-load-bar{ fill: var(--accent); }
+.oed-label   { font-size: 6.5px; font-family: 'IBM Plex Mono', monospace; fill: var(--fg-muted); text-anchor: middle; }
+.oed-label-b { font-size: 6.5px; font-family: 'IBM Plex Mono', monospace; fill: var(--accent); text-anchor: middle; font-weight: 600; }
+.oed-label-g { font-size: 6.5px; font-family: 'IBM Plex Mono', monospace; fill: var(--c-oed); text-anchor: middle; font-weight: 600; }
+.oed-water-line { fill: none; stroke: var(--accent); stroke-width: 1; stroke-dasharray: 3 2; }
+.oed-dim     { fill: none; stroke: var(--fg-muted); stroke-width: .6; }
+.oed-pore    { fill: var(--c-isoc); }
+.oed-micro   { fill: none; stroke: var(--c-oed); stroke-width: 1; }
+
+/* ── CHART AREA ── */
+.charts {
+  flex: 1; display: grid; grid-template-columns: 1fr 1fr;
+  gap: 1px; background: var(--border);
+  overflow-y: auto; overflow-x: hidden; min-width: 0;
+}
+.col-left, .col-right { display: flex; flex-direction: column; gap: 1px; background: var(--border); min-width: 0; }
+.chart-panel {
+  background: var(--bg-panel); display: flex; flex-direction: column;
+  padding: 12px 14px 9px; min-height: 260px; min-width: 0; flex: 1;
+}
+.cp-title {
+  font-size: 10.5px; font-weight: 600; color: var(--fg-sec); margin-bottom: 1px;
+  min-height: 20px; display: flex; align-items: center; justify-content: space-between; gap: 8px;
+}
+.cp-sub { font-size: 9.5px; color: var(--fg-muted); font-family: var(--font-m); margin-bottom: 8px; }
+.chart-wrap { flex: 1; position: relative; min-height: 0; }
+canvas { position: absolute; inset: 0; width: 100%; height: 100%; }
+.legend { display: flex; gap: 10px; margin-top: 5px; flex-wrap: wrap; }
+.leg-item { display: flex; align-items: center; gap: 5px; font-size: 9.5px; color: var(--fg-sec); font-family: var(--font-m); }
+.leg-line { width: 16px; height: 2.5px; border-radius: 2px; flex-shrink: 0; }
+.leg-dash { width: 16px; height: 0; border-top: 2px dashed; flex-shrink: 0; }
+.leg-dot  { width: 8px; height: 8px; border-radius: 50%; border: 2px solid; flex-shrink: 0; }
+
+/* ── TABELLA DI ELABORAZIONE (a tutta larghezza sotto i grafici) ── */
+.table-panel {
+  grid-column: 1 / -1; background: var(--bg-panel);
+  padding: 12px 14px 14px; display: flex; flex-direction: column; gap: 10px; min-width: 0;
+}
+.tp-head { display:flex; justify-content:space-between; align-items:baseline; gap:12px; flex-wrap:wrap; }
+.tp-title { font-size: 10.5px; font-weight: 600; color: var(--fg-sec); }
+.tp-hint { font-size: 9.5px; color: var(--fg-muted); font-family: var(--font-m); }
+.tp-scroll { overflow-x: auto; min-width: 0; }
+.elab-table { width: 100%; border-collapse: collapse; font-family: var(--font-m); font-size: 10.5px; }
+.elab-table th {
+  font-size: 9px; font-weight: 500; color: var(--fg-muted); text-align: right;
+  padding: 4px 7px; border-bottom: 1px solid var(--border); white-space: nowrap; vertical-align: bottom;
+}
+.elab-table th .grp { display:block; font-size: 8px; letter-spacing:.06em; text-transform: uppercase; margin-bottom: 2px; }
+.elab-table th.g1 .grp { color: var(--c-consol); }
+.elab-table th.g2 .grp { color: var(--c-nc); }
+.elab-table th.g4 .grp { color: var(--c-oed); }
+.elab-table th:first-child, .elab-table td:first-child { text-align: left; }
+.elab-table td {
+  padding: 4px 7px; text-align: right; color: var(--fg-sec);
+  border-bottom: 1px solid var(--border); font-variant-numeric: tabular-nums; white-space: nowrap;
+}
+.elab-table tbody tr { cursor: pointer; }
+.elab-table tbody tr:hover td { background: var(--bg-ctrl); }
+.elab-table tbody tr.sel td { background: var(--bg-active); color: var(--fg); }
+.elab-table tbody tr.sel td:first-child { box-shadow: inset 3px 0 0 var(--accent); }
+.elab-table tbody tr.live td { color: var(--fg-muted); font-style: italic; cursor: default; }
+.elab-table td.t-load { color: var(--accent); }
+.elab-table td.t-unload { color: var(--accent2); }
+.elab-table td.k-e { color: var(--c-nc); font-weight: 600; }
+.elab-table td.k-m { color: var(--c-oed); font-weight: 600; }
+.elab-table tr.init td { color: var(--fg-muted); cursor: default; }
+.elab-empty { font-size: 10.5px; color: var(--fg-muted); padding: 8px 0; }
+
+/* Scheda con i calcoli della fase selezionata */
+.deriv { display: grid; grid-template-columns: repeat(3, minmax(0,1fr)); gap: 8px; }
+.deriv-step {
+  border: 1px solid var(--border); border-radius: var(--radius); padding: 8px 10px;
+  background: var(--bg); min-width: 0;
+}
+.deriv-step h4 { font-size: 10px; font-weight: 600; margin-bottom: 5px; display:flex; gap:6px; align-items:center; }
+.deriv-step h4 .n {
+  display:inline-flex; width:16px; height:16px; border-radius:50%; align-items:center; justify-content:center;
+  font-size: 9px; color: #fff; flex-shrink:0;
+}
+.deriv-step.s1 h4 { color: var(--c-consol); } .deriv-step.s1 h4 .n { background: var(--c-consol); }
+.deriv-step.s2 h4 { color: var(--c-nc); }     .deriv-step.s2 h4 .n { background: var(--c-nc); }
+.deriv-step.s4 h4 { color: var(--c-oed); }    .deriv-step.s4 h4 .n { background: var(--c-oed); }
+.deriv-step p { font-family: var(--font-m); font-size: 10px; line-height: 1.6; color: var(--fg-sec); overflow-wrap: anywhere; }
+.deriv-step p b { color: var(--fg); font-weight: 600; }
+.deriv-step p .note { color: var(--fg-muted); }
+@media (max-width: 900px) { .deriv { grid-template-columns: 1fr; } }
+
+/* MSG BAR */
+.sim-msg { font-size: 10.5px; color: var(--fg-sec); font-family: var(--font-m); min-height: 32px; line-height: 1.4; padding: 5px 0 0; }
+
+/* Zoom hint */
+.zoom-hint {
+  position: absolute; bottom: 4px; right: 6px;
+  font-size: 8.5px; color: var(--fg-muted); font-family: var(--font-m);
+  pointer-events: none; opacity: 0; transition: opacity .3s;
+}
+.chart-wrap:hover .zoom-hint { opacity: 1; }
+.chart-wrap { cursor: default; }
+.chart-wrap.zoomed { cursor: grab; }
+.chart-wrap.zoomed:active { cursor: grabbing; }
+
+/* Drainage toggle */
+.drain-toggle { display: flex; align-items: center; gap: 6px; font-size: 10px; color: var(--fg-sec); margin-top:5px; }
+.drain-toggle label { display:flex; align-items:center; gap:4px; cursor:pointer; }
+.drain-toggle input { accent-color: var(--accent); cursor:pointer; }
+
+@media (max-width: 700px) {
+  .sb { width: 100%; max-height: 44vh; }
+  .main { flex-direction: column; overflow: auto; }
+  .charts { grid-template-columns: 1fr; }
+}
+</style>
+
+<!-- ═══════════════════════ HEADER ═══════════════════════ -->
+<header class="hdr">
+  <div class="hdr-left">
+    <div class="hdr-title">Prova di Compressione Edometrica</div>
+    <div class="hdr-sub">Curva di compressibilità · Cc · Cr · OCR · M_oed</div>
+  </div>
+  <div class="hdr-right">
+    <div class="phase-badges" id="phase-badges">
+      <span class="pbadge">Pronto</span>
+    </div>
+  </div>
+</header>
+
+<div class="main">
+<!-- ═══════════════════════ SIDEBAR ═══════════════════════ -->
+<aside class="sb">
+<div class="sb-fixed">
+
+  <!-- APPARATUS -->
+  <div class="apparatus-panel">
+    <div class="ap-title">
+      Schema Apparecchiatura
+      <span id="ap-s-label">s_tot = 0.00 mm</span>
+    </div>
+    <!--
+      SVG coordinate system: y increases downward.
+      FIXED elements (never move): base, cell walls, bottom stone, bottom drainage.
+      MOVING elements: top stone, piston, shaft, weights, water fill, micrometer arm.
+      The soil block bottom is pinned to the bottom stone (y=174).
+      Soil height shrinks upward as consolidation proceeds.
+    -->
+    <svg id="oed-svg" viewBox="0 0 230 210" xmlns="http://www.w3.org/2000/svg">
+      <!-- === FIXED STRUCTURE === -->
+      <!-- Base plate -->
+      <rect x="20" y="194" width="170" height="7" rx="1" class="oed-piston"/>
+      <!-- Cell walls (outer frame) -->
+      <!-- Cella esterna: 10 unità di spazio su entrambi i lati dell'anello (pareti a x=48 e x=162) -->
+      <rect x="38" y="96" width="134" height="98" rx="1" class="oed-frame"/>
+      <!-- Lateral ring (thick, inside walls) -->
+      <line x1="48" y1="174" x2="48" y2="104" class="oed-ring"/>
+      <line x1="162" y1="174" x2="162" y2="104" class="oed-ring"/>
+      <!-- Bottom porous stone (fixed at y=174, h=8) -->
+      <rect x="50" y="174" width="110" height="8" class="oed-stone"/>
+      <!-- Bottom drainage line -->
+      <line x1="106" y1="182" x2="106" y2="194" class="oed-water-line"/>
+      <text x="106" y="193" class="oed-label" style="fill:var(--accent)">↓ dren.</text>
+
+      <!-- === WATER FILL (between walls, above bottom stone) — clipped === -->
+      <clipPath id="cell-clip">
+        <rect x="50" y="104" width="110" height="70"/>
+      </clipPath>
+      <rect id="oed-water" x="50" y="104" width="110" height="70" class="oed-water" clip-path="url(#cell-clip)"/>
+
+      <!-- === SOIL SAMPLE (bottom pinned to y=174, grows upward) === -->
+      <rect id="oed-soil" x="50" y="129" width="110" height="45" class="oed-soil"/>
+
+      <!-- === TOP POROUS STONE === -->
+      <rect id="oed-topstone" x="50" y="121" width="110" height="8" class="oed-stone"/>
+
+      <!-- === PISTON CAP (dentro l'anello: x=52..158, più stretto delle pareti) === -->
+      <rect id="oed-piston" x="52" y="111" width="106" height="10" rx="2" class="oed-piston"/>
+
+      <!-- === LOAD SHAFT === -->
+      <rect id="oed-shaft" x="98" y="48" width="14" height="63" class="oed-piston"/>
+
+      <!-- === LOAD WEIGHTS (stacked, animate opacity with number of loads) === -->
+      <g id="oed-weights">
+        <rect id="w1" x="80" y="38" width="50" height="10" rx="2" class="oed-load-bar" opacity="0"/>
+        <rect id="w2" x="84" y="28" width="42" height="10" rx="2" class="oed-load-bar" opacity="0"/>
+        <rect id="w3" x="88" y="18" width="34" height="10" rx="2" class="oed-load-bar" opacity="0"/>
+        <rect id="w4" x="92" y="9"  width="26" height="9"  rx="2" class="oed-load-bar" opacity="0"/>
+      </g>
+      <!-- Load arrow -->
+      <polygon id="oed-arrow" points="105,47 99,36 111,36" style="fill:var(--accent)" opacity="0"/>
+
+      <!-- === TOP DRAINAGE (shown/hidden by drainage mode) === -->
+      <line id="drain-top-line" x1="106" y1="111" x2="106" y2="104" class="oed-water-line" opacity="0"/>
+      <text id="drain-top-label" x="106" y="102" class="oed-label" style="fill:var(--accent)" opacity="0">↑ dren.</text>
+
+      <!-- === PORE PRESSURE BUBBLES === -->
+      <g id="oed-pore-group" opacity="0">
+        <circle cx="75"  cy="155" r="3" class="oed-pore"/>
+        <circle cx="106" cy="148" r="3.5" class="oed-pore"/>
+        <circle cx="137" cy="155" r="3" class="oed-pore"/>
+        <circle cx="90"  cy="163" r="2.5" class="oed-pore"/>
+        <circle cx="122" cy="163" r="2.5" class="oed-pore"/>
+      </g>
+
+      <!-- === LVDT / SENSORE DI SPOSTAMENTO (schema reale Controls) ===
+           - Colonna verticale del telaio a destra (x=170), va dalla base al traverso in alto
+           - Il corpo del sensore (LVDT) è agganciato alla colonna con un morsetto
+           - Il braccetto orizzontale mobile parte dal corpo e tocca il fianco del pistone (x=158)
+           - Il corpo resta fisso; il braccetto scende con il pistone
+      -->
+      <!-- Colonna verticale destra del telaio LVDT (fissa, ben separata dall'anello) -->
+      <line x1="185" y1="15" x2="185" y2="194" stroke="var(--fg-sec)" stroke-width="3"/>
+      <!-- Braccio orizzontale fisso: dalla colonna (x=185) al corpo del micrometro -->
+      <line x1="151" y1="76" x2="185" y2="76" stroke="var(--fg-sec)" stroke-width="2"/>
+      <!-- Morsetto sulla colonna -->
+      <rect x="182" y="72" width="7" height="8" rx="1" class="oed-piston"/>
+      <!-- Corpo del micrometro (fisso), sopra la testa di carico, a destra dell'asta -->
+      <rect x="139" y="68" width="12" height="24" rx="2" class="oed-piston"/>
+      <!-- Gambetto verticale mobile: dalla base del corpo (y=92) alla faccia superiore
+           della testa di carico (y = pistonY). Si allunga quando il provino si comprime,
+           si accorcia quando rigonfia in scarico. -->
+      <line id="micro-arm" x1="145" y1="92" x2="145" y2="111" stroke="var(--c-oed)" stroke-width="2"/>
+      <!-- Punta di contatto, appoggiata sulla testa di carico -->
+      <circle id="micro-tip" cx="145" cy="111" r="2" style="fill:var(--c-oed)"/>
+      <!-- Valore letto -->
+      <text id="micro-val" x="153" y="66" class="oed-label-g" style="text-anchor:start;font-size:6.5px">0.00 mm</text>
+
+      <!-- === QUOTA H a sinistra === -->
+      <line x1="34" y1="174" x2="34" y2="129" class="oed-dim" id="dim-h-line"/>
+      <line x1="30" y1="174" x2="38" y2="174" class="oed-dim"/>
+      <line id="dim-h-top" x1="30" y1="129" x2="38" y2="129" class="oed-dim"/>
+      <text x="27" y="155" class="oed-label" id="lbl-h" style="text-anchor:middle">H</text>
+
+      <!-- === LOAD LABEL === -->
+      <text x="106" y="10" class="oed-label-b" id="lbl-load" style="font-size:7px">σ_v = 10 kPa</text>
+
+      <!-- === U BAR (right of micrometer) === -->
+      <rect x="192" y="129" width="5" height="45" rx="1" class="oed-frame" opacity=".5"/>
+      <rect id="oed-u-bar" x="192" y="174" width="5" height="0" rx="1" style="fill:var(--c-isoc);transition:height .15s,y .15s"/>
+      <text x="200" y="140" class="oed-label" style="text-anchor:start">U</text>
+      <text id="lbl-u-val" x="200" y="150" class="oed-label" style="text-anchor:start;font-size:7px;font-weight:600;fill:var(--c-isoc)">0%</text>
+    </svg>
+  </div>
+
+  <!-- LOAD CONTROLS (fixed) -->
+  <div class="sb-sec" style="border-bottom:none; padding-bottom:10px">
+    <div class="sec-lbl">Sequenza di Carico</div>
+    <div class="ctrls">
+      <div class="ctrl">
+        <div class="ctrl-lbl">Prossimo carico (kPa) <span id="v-next">100</span></div>
+        <input type="range" id="r-next" min="10" max="3200" step="10" value="100" oninput="setParam('nextLoad',+this.value)">
+      </div>
+    </div>
+    <div class="btn-row">
+      <button class="pbtn p-load" id="btn-load" onclick="startPhase('load')">
+        <svg class="pbtn-icon" viewBox="0 0 14 14" fill="none"><path d="M7 2v9M4 8l3 3 3-3" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/></svg>
+        Carica
+      </button>
+      <button class="pbtn p-unload" id="btn-unload" onclick="startPhase('unload')" disabled>
+        <svg class="pbtn-icon" viewBox="0 0 14 14" fill="none"><path d="M7 12V3M4 6l3-3 3 3" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/></svg>
+        Scarica
+      </button>
+    </div>
+    <div style="margin-top:5px; display:flex; gap:5px;">
+      <button class="sbtn stop" id="btn-stop" onclick="stopSim()" disabled style="flex:1">Stop</button>
+      <button class="sbtn reset" onclick="resetSim()" style="flex:1">Reset</button>
+    </div>
+    <div class="prog-wrap"><div class="prog-bar p-load" id="prog" style="width:0%"></div></div>
+    <div class="sim-msg" id="sim-msg">Seleziona il carico e premi <strong>Carica</strong>.</div>
+
+    <div class="sec-lbl" style="margin-top:8px">Risultati (dai punti misurati)</div>
+    <div class="results-grid">
+      <div class="res-item"><div class="res-lbl">Cc (tratto NC)</div><div class="res-val" id="res-cc">—</div></div>
+      <div class="res-item"><div class="res-lbl">Cr (scar./ric.)</div><div class="res-val" id="res-cr">—</div></div>
+      <div class="res-item"><div class="res-lbl">OCR</div><div class="res-val" id="res-ocr">—</div></div>
+      <div class="res-item"><div class="res-lbl">M_oed ultimo (MPa)</div><div class="res-val" id="res-moed">—</div></div>
+    </div>
+  </div>
+
+</div><!-- .sb-fixed -->
+
+<!-- SCROLLABLE: soil type, sample params, notes -->
+<div class="sb-scroll">
+
+  <div class="sb-sec">
+    <div class="sec-lbl">Tipo di Terreno</div>
+    <div class="soil-grid">
+      <button class="soil-btn active" onclick="setSoil('soft_clay')">Argilla<br>Tenera</button>
+      <button class="soil-btn" onclick="setSoil('stiff_clay')">Argilla<br>Consistente</button>
+      <button class="soil-btn" onclick="setSoil('silt')">Limo</button>
+      <button class="soil-btn" onclick="setSoil('peat')">Torba</button>
+    </div>
+    <div class="infobox" id="soil-info"></div>
+  </div>
+
+  <div class="sb-sec">
+    <div class="sec-lbl">Campione</div>
+    <div class="ctrls">
+      <div class="ctrl">
+        <div class="ctrl-lbl">e₀ (indice vuoti) <span id="v-e0">1.10</span></div>
+        <input type="range" id="r-e0" min="0.4" max="2.5" step="0.05" value="1.10" oninput="setParam('e0',+this.value)">
+      </div>
+      <div class="ctrl">
+        <div class="ctrl-lbl">σ'_p (kPa) <span id="v-sp">50</span></div>
+        <input type="range" id="r-sp" min="10" max="800" step="10" value="50" oninput="setParam('sp',+this.value)">
+      </div>
+      <div class="ctrl">
+        <div class="ctrl-lbl">c_v (m²/anno) <span id="v-cv">0.05</span></div>
+        <input type="range" id="r-cv" min="0.01" max="10" step="0.01" value="0.05" oninput="setParam('cv',+this.value)">
+      </div>
+    </div>
+  </div>
+
+  <div class="sb-sec">
+    <div class="sec-lbl">Drenaggio Isocrone</div>
+    <div class="drain-toggle">
+      <label><input type="radio" name="drain" value="double" checked onchange="setDrain('double')"> Doppio</label>
+      <label><input type="radio" name="drain" value="top"    onchange="setDrain('top')">    Solo sup.</label>
+      <label><input type="radio" name="drain" value="bottom" onchange="setDrain('bottom')"> Solo inf.</label>
+    </div>
+    <div style="font-size:9.5px;color:var(--fg-muted);margin-top:4px;font-family:var(--font-m)" id="drain-info">
+      Hdr = H/2 — dissipazione simmetrica verso i due contorni
+    </div>
+  </div>
+
+  <div class="sb-sec">
+    <details class="notes">
+      <summary>Note Didattiche</summary>
+      <ul>
+        <li><strong>Forma reale della curva.</strong> Nel simulatore il passaggio dal ricarico al tratto vergine è graduale (non c'è uno spigolo in σ'p): per questo nella pratica σ'p si stima con la costruzione di Casagrande sul punto di massima curvatura. Scarico e ricarico sono non lineari e formano un cappio di isteresi: lo scarico è più ripido alle basse tensioni, il ricarico resta sopra lo scarico e si raccorda alla NCL dopo aver superato la tensione massima raggiunta in precedenza.</li>
+        <li><strong>Curva di compressibilità.</strong> Si riportano le coppie (e, log σ'_v): nel tratto vergine NC la pendenza è C_c; nei tratti di scarico/ricarico la pendenza è C_r ≈ C_s, tipicamente 4–10 volte minore di C_c.</li>
+        <li><strong>Pressione di preconsolidazione σ'_p.</strong> Separa il tratto OC (ramo elastico, pendenza C_r) dal tratto NC (ramo plastico, C_c). Si individua sulla curva e-logσ' con il metodo di Casagrande o di Butterfield.</li>
+        <li><strong>OCR.</strong> Rapporto OCR = σ'_p / σ'_v: terreno NC se OCR = 1, OC se OCR > 1. Governa cedimenti e resistenza al taglio.</li>
+        <li><strong>Modulo edometrico.</strong> M_oed = Δσ'_v / Δε_v cresce con la tensione efficace nel tratto NC e dipende dalla storia tensionale.</li>
+        <li><strong>Costruzione di Casagrande (grafico ①).</strong> Sulla curva lettura–log t di ogni gradino: d₀ si ricava dal tratto parabolico iniziale (letture a t₁ e 4t₁: d₀ = d₁ − (d₄ − d₁)); d₁₀₀ è l'intersezione tra la tangente nel punto di flesso e la retta del tratto di compressione secondaria. d₅₀ = (d₀+d₁₀₀)/2 fornisce t₅₀ e quindi c_v = 0,197·H²dr/t₅₀.</li>
+        <li><strong>Costruzione di Taylor (grafico ①, vista √t).</strong> Il tratto iniziale della curva lettura–√t è rettilineo: la sua intercetta dà d₀. Da d₀ si traccia una seconda retta con ascisse 1,15 volte maggiori; l'intersezione con la curva individua d₉₀ e t₉₀. Quindi d₁₀₀ = d₀ + (d₉₀ − d₀)/0,9 e c_v = 0,848·H²dr/t₉₀.</li>
+        <li><strong>Dalla lettura all'indice dei vuoti.</strong> Il volume dei solidi è costante, quindi ΔH/H₀ = Δe/(1+e₀): e₁₀₀ = e₀ − (1+e₀)·d₁₀₀/H₀. Ogni gradino dà un punto (σ', e₁₀₀) del grafico ②; il modulo M_oed = Δσ'/(ΔH/Hᵢ) dà un punto del grafico ④.</li>
+        <li><strong>Isocrone di pressione interstiziale.</strong> Le isocrone mostrano la distribuzione di u lungo lo spessore. All'applicazione del carico u = u₀ è uniforme; la dissipazione avviene dal centro verso i bordi drenanti (Terzaghi 1D). U% = s_t / s_fin è il grado di consolidazione medio.</li>
+        <li><strong>Drenaggio.</strong> Con drenaggio doppio Hdr = H/2: la consolidazione è 4× più rapida rispetto al drenaggio singolo (Hdr = H). La scelta dei contorni drenanti modifica la forma delle isocrone.</li>
+      </ul>
+    </details>
+  </div>
+
+</div><!-- .sb-scroll -->
+</aside>
+
+<!-- ═══════════════════════ CHARTS ═══════════════════════ -->
+<div class="charts">
+  <div class="col-left">
+
+    <!-- ① Consolidazione log-t / √t -->
+    <div class="chart-panel">
+      <div class="cp-title">① Consolidazione — letture del micrometro
+        <span style="display:flex;gap:4px">
+        <button onclick="toggleConsolScope()" id="btn-consol-scope" style="font-size:9px;padding:2px 7px;border-radius:12px;border:1px solid var(--border);background:var(--bg-ctrl);color:var(--fg-sec);cursor:pointer;white-space:nowrap">Mostra tutte</button>
+        <button onclick="toggleConsolView()" id="btn-consol-view"
+          style="font-size:9px;padding:2px 7px;border-radius:12px;border:1px solid var(--border);background:var(--bg-ctrl);color:var(--fg-sec);cursor:pointer;white-space:nowrap">
+          Vista √t
+        </button>
+        </span>
+      </div>
+      <div class="cp-sub" id="consol-sub">d (mm) ↓ vs log t (min) — costruzione di Casagrande sulla fase selezionata</div>
+      <div class="chart-wrap" id="wrap-consol"><canvas id="cv-consol"></canvas><span class="zoom-hint">scroll=zoom · drag=pan · dbl=reset</span></div>
+      <div class="legend">
+        <div class="leg-item"><div class="leg-line" style="background:var(--c-consol)"></div>Fase carico</div>
+        <div class="leg-item"><div class="leg-line" style="background:var(--c-cr)"></div>Fase scarico</div>
+        <div class="leg-item"><div class="leg-dash" style="border-color:var(--fg-muted)"></div>Fasi prec.</div>
+      </div>
+    </div>
+
+    <!-- ③ Isocrone di pressione interstiziale -->
+    <div class="chart-panel">
+      <div class="cp-title">③ Isocrone di pressione interstiziale u(z)</div>
+      <div class="cp-sub" id="isoc-sub">u/u₀ (%) — dissipazione centro→bordi drenanti</div>
+      <div class="chart-wrap" id="wrap-isoc"><canvas id="cv-isoc"></canvas><span class="zoom-hint">scroll=zoom · drag=pan · dbl=reset</span></div>
+      <div class="legend">
+        <div class="leg-item"><div class="leg-line" style="background:var(--c-isoc)"></div>Tv piccoli</div>
+        <div class="leg-item"><div class="leg-line" style="background:color-mix(in srgb,var(--c-isoc) 35%,transparent)"></div>Tv grandi</div>
+        <div class="leg-item"><div class="leg-dash" style="border-color:var(--accent)"></div>Tv corrente</div>
+      </div>
+    </div>
+
+  </div>
+  <div class="col-right">
+
+    <!-- ② Curva di compressibilità e-logσ' -->
+    <div class="chart-panel">
+      <div class="cp-title">② Curva di compressibilità — e vs log σ'_v</div>
+      <div class="cp-sub">○ punti (σ'_v ; e₁₀₀) della tabella ⑤ · linea continua: percorso del provino</div>
+      <div class="chart-wrap" id="wrap-comp"><canvas id="cv-comp"></canvas><span class="zoom-hint">scroll=zoom · drag=pan · dbl=reset</span></div>
+      <div class="legend">
+        <div class="leg-item"><div class="leg-line" style="background:var(--c-nc)"></div>Ramo vergine (C_c)</div>
+        <div class="leg-item"><div class="leg-line" style="background:var(--c-cr)"></div>Scarico / ricarico</div>
+        <div class="leg-item"><div class="leg-dot" style="border-color:var(--fg-sec)"></div>e₁₀₀ misurato</div>
+        <div class="leg-item"><div class="leg-dot" style="border-color:var(--fg)"></div>Fase selezionata</div>
+        <div class="leg-item"><div class="leg-dash" style="border-color:var(--fg-muted)"></div>σ'_p</div>
+      </div>
+    </div>
+
+    <!-- ④ Modulo edometrico M_oed(σ') -->
+    <div class="chart-panel">
+      <div class="cp-title">④ Modulo edometrico M_oed vs σ'_v</div>
+      <div class="cp-sub">M_oed = Δσ'_v / Δε_v — cresce con la tensione (tratto NC)</div>
+      <div class="chart-wrap" id="wrap-moed"><canvas id="cv-moed"></canvas><span class="zoom-hint">scroll=zoom · drag=pan · dbl=reset</span></div>
+      <div class="legend">
+        <div class="leg-item"><div class="leg-line" style="background:var(--c-oed)"></div>M_oed vergine</div>
+        <div class="leg-item"><div class="leg-line" style="background:var(--c-cr)"></div>M_oed scarico</div>
+        <div class="leg-item"><div class="leg-dot" style="border-color:var(--c-cr)"></div>ricarico</div>
+        <div class="leg-item"><div class="leg-dot" style="border-color:var(--fg)"></div>Fase selezionata</div>
+      </div>
+    </div>
+
+  </div>
+
+  <!-- ⑤ Tabella di elaborazione: dalla misura al punto sui grafici -->
+  <section class="table-panel" aria-labelledby="tp-title">
+    <div class="tp-head">
+      <div class="tp-title" id="tp-title">⑤ Elaborazione delle fasi di carico — dalla lettura del micrometro ai punti dei grafici ② e ④</div>
+      <div class="tp-hint">clic su una riga per vedere la costruzione e i calcoli</div>
+    </div>
+    <div class="tp-scroll">
+      <table class="elab-table">
+        <thead><tr>
+          <th>#</th>
+          <th>σ_v<br>(kPa)</th>
+          <th class="g1"><span class="grp" id="th-method">① Casagrande</span>d₀ (mm)</th>
+          <th class="g1">d₁₀₀<br>(mm)</th>
+          <th class="g1" id="th-tx">t₅₀<br>(min)</th>
+          <th class="g1">c_v<br>(m²/anno)</th>
+          <th class="g2"><span class="grp">② compressibilità</span>H₁₀₀ (mm)</th>
+          <th class="g2">e₁₀₀</th>
+          <th class="g2">Δe / Δlog σ'</th>
+          <th class="g4"><span class="grp">④ modulo</span>ΔH/Hᵢ (%)</th>
+          <th class="g4">σ'_media<br>(kPa)</th>
+          <th class="g4">M_oed<br>(MPa)</th>
+        </tr></thead>
+        <tbody id="elab-body"></tbody>
+      </table>
+    </div>
+    <div class="deriv" id="deriv"></div>
+  </section>
+</div>
+</div><!-- .main -->
+
+<!-- ═══════════════════════ SCRIPT ═══════════════════════ -->
+<script>
+// ════════════════════════════════════════
+// SOIL DATABASE
+// ════════════════════════════════════════
+const SOILS = {
+  soft_clay:  { name:'Argilla Tenera',      Cc:0.40, Cr:0.05,  e0_def:1.10, sp_def:50,  cv_def:0.05, H0:20, desc:'Argilla NC / lievemente OC · Cc 0.3–0.5 · OCR tipico 1–3' },
+  stiff_clay: { name:'Argilla Consistente', Cc:0.20, Cr:0.03,  e0_def:0.75, sp_def:200, cv_def:0.3,  H0:20, desc:'Argilla OC · Cc 0.1–0.3 · OCR tipico 4–15' },
+  silt:       { name:'Limo',               Cc:0.15, Cr:0.025, e0_def:0.80, sp_def:80,  cv_def:1.0,  H0:20, desc:'Limo fine · Cc 0.1–0.2 · permeabilità intermedia' },
+  peat:       { name:'Torba',              Cc:1.50, Cr:0.20,  e0_def:2.20, sp_def:20,  cv_def:0.02, H0:20, desc:'Torba · Cc 1–3 · cedimenti enormi e lenti' },
+};
+
+// ════════════════════════════════════════
+// STATE
+// ════════════════════════════════════════
+const S = {
+  soilKey: 'soft_clay', soil: SOILS.soft_clay,
+  e0: 1.10, sp: 50, cv: 0.05,
+  nextLoad: 100,
+  sigmaV: 10, eCur: 1.10, sigmaMax: 10,
+  dirLast: 'unload', sigRev: 10,   // ultima direzione di carico e tensione dell'ultima inversione
+  phase: null, running: false,
+  consolView: 'log',   // 'log' | 'sqrt'
+  consolScope: 'phase', // 'phase' = solo la fase selezionata a piena scala | 'all' = tutte
+  drain: 'double',     // 'double' | 'top' | 'bottom'
+  // animation state
+  consolData: [], animId: null,
+  // cumulative settlement for apparatus/chart continuity
+  sTot: 0,       // total settlement so far (mm), grows monotonically for loads
+  sPhaseStart: 0,// s_tot at start of current phase (apparatus base)
+  // history of completed phases
+  history: [],
+  sel: null,          // indice della fase selezionata nella tabella (null = ultima)
+};
+
+// Stato zoom/pan dei grafici: dichiarato qui perché i grafici vengono disegnati già all'avvio
+const ZV = {};       // { consol|comp|isoc|moed : {sc, tx, ty} }
+let ZV_lastTv = 0;
+
+// Compressione secondaria (creep): Cα/Cc ≈ 0,04 (Mesri & Godlewski, 1977).
+// Serve perché la costruzione di Casagrande abbia un tratto finale inclinato su cui
+// tracciare la seconda tangente.
+const CA_RATIO = 0.04;
+const TV_MIN = 1e-4, TV_END = 10, PHASE_STEPS = 320;
+
+function cv_mm2_min() { return S.cv * 1e6 / (365*24*60); }
+
+function getHdr() {
+  // Percorso di drenaggio riferito all'altezza del provino all'inizio del gradino
+  const H = S.soil.H0 - S.sPhaseStart;
+  return S.drain === 'double' ? H / 2 : H;
+}
+
+// ════════════════════════════════════════
+// TERZAGHI CONSOLIDATION
+// ════════════════════════════════════════
+function terzaghiU(Tv) {
+  if(Tv <= 0) return 0;
+  // Per Tv piccoli la serie converge lentamente: si usa U = √(4Tv/π), esatta fino a U ≈ 0,6
+  if(Tv < 0.2) return Math.sqrt(4*Tv/Math.PI);
+  let U = 0;
+  for(let m=0; m<30; m++){
+    const M = Math.PI*(2*m+1)/2;
+    U += (8/(Math.PI*Math.PI*(2*m+1)*(2*m+1))) * Math.exp(-M*M*Tv);
+  }
+  return Math.min(1.0, 1.0 - U);
+}
+
+// ── Isocrone di Terzaghi (soluzione esatta in serie) ──────────────────────────
+// Soluzione generale: u(z,t)/u₀ = Σ_{m=0}^∞ (2/M)·sin(M·ζ)·exp(−M²·Tv)
+// dove M = (2m+1)·π/2,  ζ = z/Hdr ∈ [0,1],  Tv = cv·t/Hdr²
+//
+// Il piano ζ=0 è sempre il bordo DRENANTE (u=0 per t>0).
+// Il piano ζ=1 è il bordo IMPERMEABILE (∂u/∂z=0) nel singolo drenaggio,
+// oppure un secondo bordo drenante nel doppio drenaggio (sfruttando simmetria).
+//
+// Drenaggio DOPPIO (Hdr=H/2): per simmetria si modella solo la metà superiore
+//   ζ = z / (H/2)  con z ∈ [0, H/2],  poi si rispecchia per z ∈ [H/2, H].
+//   Il grafico mostra z su [0,H] con asse verticale z=0 in alto.
+//
+// Drenaggio SINGOLO SUPERIORE (Hdr=H): z=0 (top) drenante, z=H impermeabile.
+//   ζ = z / H,  Tv basato su H.
+//
+// Drenaggio SINGOLO INFERIORE (Hdr=H): z=H (bottom) drenante, z=0 impermeabile.
+//   Si usa ζ = (H−z)/H = 1−z/H.
+
+function isochroneU(zNorm, Tv, drain) {
+  // zNorm ∈ [0,1]: z/H, 0=top, 1=bottom
+  // Returns u/u₀ ∈ [0,1]
+  let u = 0;
+  const N = 50; // termini della serie
+  if(drain === 'double') {
+    // Drenaggio doppio: Hdr = H/2, simmetria attorno a z=0.5
+    // Per z ∈ [0,0.5]: ζ = zNorm / 0.5 = 2·zNorm ∈ [0,1]
+    // Per z ∈ [0.5,1]: ζ = (1-zNorm) / 0.5 = 2·(1-zNorm) ∈ [0,1] (simmetria)
+    const zeta = zNorm <= 0.5 ? 2*zNorm : 2*(1-zNorm);
+    for(let m=0; m<N; m++){
+      const M = (2*m+1)*Math.PI/2;
+      u += (2/M) * Math.sin(M * zeta) * Math.exp(-M*M*Tv);
+    }
+  } else if(drain === 'top') {
+    // Drenaggio singolo superiore: Hdr=H, z=0 drenante, z=1 impermeabile
+    // ζ = zNorm ∈ [0,1]
+    for(let m=0; m<N; m++){
+      const M = (2*m+1)*Math.PI/2;
+      u += (2/M) * Math.sin(M * zNorm) * Math.exp(-M*M*Tv);
+    }
+  } else {
+    // Drenaggio singolo inferiore: Hdr=H, z=1 drenante, z=0 impermeabile
+    // ζ = 1 - zNorm  (si rispecchia: bordo drenante a ζ=0 ↔ z=1)
+    const zeta = 1 - zNorm;
+    for(let m=0; m<N; m++){
+      const M = (2*m+1)*Math.PI/2;
+      u += (2/M) * Math.sin(M * zeta) * Math.exp(-M*M*Tv);
+    }
+  }
+  return Math.max(0, Math.min(1, u));
+}
+
+// ════════════════════════════════════════
+// GEOMECHANICS
+// ════════════════════════════════════════
+// ════════════════════════════════════════
+// LEGGE e–log σ' (curva di fine consolidazione primaria)
+// - Linea di normale consolidazione (NCL): pendenza C_c, passa per σ'p.
+// - Carico: la pendenza tangente passa con continuità dal valore di ricarico a C_c
+//   man mano che lo stato si avvicina alla NCL:  C = C_ric + (C_c − C_ric)·exp(−x/x₀),
+//   con x = distanza dalla NCL espressa come log OCR. Niente spigolo: lo stato
+//   raggiunge la NCL in modo asintotico.
+// - Scarico e ricarico non lineari (isteresi): dopo ogni inversione il provino è
+//   inizialmente rigido e diventa più deformabile allontanandosi dal punto di
+//   inversione:  C = C_r·(a + b·(1 − exp(−z/λ))),  z = |log(σ'/σ'_inv)|.
+// ════════════════════════════════════════
+const LAW = { x0: 0.07, lam: 0.4, aU: 0.5, bU: 0.9, aR: 0.2, bR: 0.3, N: 240 };
+
+function eNCL(sig) {
+  const eP = S.e0 - S.soil.Cr * Math.log10(S.sp / 10);   // e a σ'p (stato iniziale bilineare)
+  return eP - S.soil.Cc * Math.log10(sig / S.sp);
+}
+
+// Integra la legge da (σ0, e) a σ1. Restituisce e finale e il percorso [{s, e, w}]
+function compress(sigma0, e, sigma1, type, sRev) {
+  const {Cc, Cr} = S.soil;
+  const path = [{ s: sigma0, e, w: 0 }];
+  const l0 = Math.log10(sigma0), l1 = Math.log10(Math.max(sigma1, 0.1)), dl = (l1 - l0) / LAW.N;
+  for(let i = 0; i < LAW.N; i++) {
+    const s = 10 ** (l0 + (i + 0.5) * dl);
+    let w = 0;
+    if(type === 'unload') {
+      const z = Math.log10(sRev / s);
+      const C = Cr * (LAW.aU + LAW.bU * (1 - Math.exp(-z / LAW.lam)));
+      e -= C * dl;                                    // dl < 0 → e cresce (rigonfiamento)
+    } else {
+      const y = Math.log10(s / sRev);
+      const Crel = Cr * (LAW.aR + LAW.bR * (1 - Math.exp(-y / LAW.lam)));
+      const x = Math.max(0, (eNCL(s) - e) / (Cc - Cr));
+      w = Math.exp(-x / LAW.x0);                      // 1 sulla NCL, → 0 lontano
+      e -= (Crel + (Cc - Crel) * w) * dl;
+    }
+    path.push({ s: 10 ** (l0 + (i + 1) * dl), e, w });
+  }
+  return { e, path };
+}
+
+// Tensione di inversione da usare per un nuovo gradino
+function reversalFor(type, sigma0) { return type !== S.dirLast ? sigma0 : S.sigRev; }
+
+function eFinal(sigma0, sigma1, type) {
+  return compress(sigma0, S.eCur, sigma1, type, reversalFor(type, sigma0)).e;
+}
+
+function settlementForStep(sigma0, sigma1, type) {
+  // Volume dei solidi costante: ΔH/H₀ = Δe/(1+e₀)
+  const e1 = eFinal(sigma0, sigma1, type);
+  const de = S.eCur - e1; // positivo = compressione
+  return (S.soil.H0 / (1 + S.e0)) * de; // mm (positivo = verso il basso)
+}
+
+// ════════════════════════════════════════
+// COSTRUZIONE DI CASAGRANDE su una curva lettura–log t
+// data: [{t (min), sTot (mm)}] con t crescente e > 0
+// ════════════════════════════════════════
+function casagrande(data) {
+  const X = data.map(p => Math.log10(p.t)), Y = data.map(p => p.sTot), n = X.length;
+  if(n < 20) return null;
+  const span = Y[n-1] - Y[0];
+  if(Math.abs(span) < 1e-4) return null;
+  const yAt = x => {               // lettura alla quota log t = x (interpolazione lineare)
+    if(x <= X[0]) return Y[0];
+    for(let i=1;i<n;i++) if(X[i] >= x) { const f=(x-X[i-1])/(X[i]-X[i-1]); return Y[i-1]+f*(Y[i]-Y[i-1]); }
+    return Y[n-1];
+  };
+  const xAt = y => {               // log t alla quale si raggiunge la lettura y
+    const dir = Math.sign(span);
+    for(let i=1;i<n;i++) if(dir*(Y[i]-y) >= 0) { const f=(y-Y[i-1])/((Y[i]-Y[i-1])||1e-12); return X[i-1]+f*(X[i]-X[i-1]); }
+    return X[n-1];
+  };
+  // 1) d₀: tratto parabolico iniziale, letture a t₁ e 4t₁
+  const x1 = xAt(Y[0] + 0.12*span), x4 = x1 + Math.log10(4);
+  const d1 = yAt(x1), d4 = yAt(x4), d0 = d1 - (d4 - d1);
+  // 2) Tangente nel punto di flesso (massima pendenza in log t)
+  let iF = 1, mF = 0;
+  for(let i=2;i<n-2;i++) {
+    const m = (Y[i+1]-Y[i-1])/(X[i+1]-X[i-1]);
+    if(Math.abs(m) > Math.abs(mF)) { mF = m; iF = i; }
+  }
+  const xF = X[iF], yF = Y[iF];
+  // 3) Retta del tratto secondario: regressione sull'ultimo mezzo ciclo logaritmico
+  const xs=[], ys=[];
+  for(let i=0;i<n;i++) if(X[i] >= X[n-1]-0.5) { xs.push(X[i]); ys.push(Y[i]); }
+  const mx = xs.reduce((a,v)=>a+v,0)/xs.length, my = ys.reduce((a,v)=>a+v,0)/ys.length;
+  let sxx=0, sxy=0; xs.forEach((x,i)=>{ sxx+=(x-mx)*(x-mx); sxy+=(x-mx)*(ys[i]-my); });
+  const mS = sxx>0 ? sxy/sxx : 0;
+  // 4) d₁₀₀ = intersezione delle due rette
+  const xI = (my - mS*mx - yF + mF*xF) / (mF - mS);
+  const d100 = yF + mF*(xI - xF);
+  // 5) d₅₀ e t₅₀
+  const d50 = (d0 + d100)/2;
+  const x50 = xAt(d50);
+  return { d0, d1, d4, t1: 10**x1, t4: 10**x4, d100, t100: 10**xI, d50, t50: 10**x50,
+           xF, yF, mF, xS: mx, yS: my, mS };
+}
+
+// ════════════════════════════════════════
+// COSTRUZIONE DI TAYLOR su una curva lettura–√t
+// ════════════════════════════════════════
+function taylor(data) {
+  const X = data.map(p => Math.sqrt(p.t)), Y = data.map(p => p.sTot), n = X.length;
+  if(n < 20) return null;
+  const span = Y[n-1] - Y[0];
+  if(Math.abs(span) < 1e-4) return null;
+  const dir = Math.sign(span);
+  // 1) Tratto iniziale rettilineo: letture tra il 10% e il 50% dell'escursione
+  const xs=[], ys=[];
+  for(let i=0;i<n;i++){ const r=(Y[i]-Y[0])/span; if(r>=0.10 && r<=0.50){ xs.push(X[i]); ys.push(Y[i]); } }
+  if(xs.length < 3) return null;
+  const mx=xs.reduce((a,v)=>a+v,0)/xs.length, my=ys.reduce((a,v)=>a+v,0)/ys.length;
+  let sxx=0, sxy=0; xs.forEach((x,i)=>{ sxx+=(x-mx)*(x-mx); sxy+=(x-mx)*(ys[i]-my); });
+  const b = sxy/sxx, d0 = my - b*mx;          // d = d₀ + b·√t
+  // 2) Seconda retta con ascisse ×1,15  →  pendenza b/1,15
+  const b2 = b/1.15;
+  // 3) Intersezione con la curva (la curva passa dall'"esterno" all'"interno" della retta)
+  let x90 = null;
+  for(let i=1;i<n;i++){
+    const g0 = dir*(Y[i-1] - d0 - b2*X[i-1]), g1 = dir*(Y[i] - d0 - b2*X[i]);
+    if(X[i] > mx && g0 > 0 && g1 <= 0){ x90 = X[i-1] + (X[i]-X[i-1]) * g0/(g0-g1); break; }
+  }
+  if(x90 == null) return null;
+  const d90 = d0 + b2*x90;
+  const d100 = d0 + (d90 - d0)/0.9;
+  return { d0, b, b2, x90, t90: x90*x90, d90, d100, d50: (d0+d100)/2 };
+}
+
+// Metodo di elaborazione attivo: segue la vista del grafico ①
+function activeMethod() { return S.consolView === 'sqrt' ? 'taylor' : 'casagrande'; }
+
+// Ricalcola le grandezze derivate di tutte le fasi (tabella, grafici ② e ④, risultati)
+function elaborate() {
+  const H0 = S.soil.H0, e0 = S.e0;
+  let dPrev = 0, ePrev = e0, sigPrev = 10, sMaxBefore = S.sp;
+  const method = activeMethod();
+  S.history.forEach((ph, i) => {
+    const k = method === 'taylor' ? ph.tay : ph.cg;   // costruzione usata
+    const d100 = k ? k.d100 : ph.dEnd;
+    const e100 = e0 - (1 + e0) * d100 / H0;
+    const H100 = H0 - d100;
+    const Hi = H0 - dPrev;                       // altezza a inizio gradino (fine primaria precedente)
+    const dH = d100 - dPrev;                     // variazione di altezza nel gradino (+ = compressione)
+    const eps = dH / Hi;
+    const dSig = ph.sigma1 - ph.sigma0;
+    const Moed = Math.abs(eps) > 1e-9 ? Math.abs(dSig / eps) / 1000 : null;
+    const slope = (ePrev - e100) / Math.log10(ph.sigma1 / sigPrev);   // Δe/Δlog σ' (positivo in carico)
+    // c_v dalla costruzione: Hdr riferito all'altezza a metà consolidazione
+    const H50 = H0 - (k ? k.d50 : d100);
+    const Hdr50 = ph.drain === 'double' ? H50/2 : H50;
+    const toYr = 365*24*60/1e6;                       // mm²/min → m²/anno
+    const cvMeas = !k ? null : method === 'taylor'
+      ? 0.848 * Hdr50*Hdr50 / k.t90 * toYr
+      : 0.197 * Hdr50*Hdr50 / k.t50 * toYr;
+    // Il gradino è "vergine" solo se parte già sulla NCL (il precedente era un carico
+    // che ha superato la tensione massima storica)
+    const prev = S.history[i-1];
+    const startOnNCL = !!prev && prev.type === 'load' && prev.subtype === 'nc';
+    const branch = ph.type === 'unload' ? 'scarico'
+                 : ph.sigma1 <= sMaxBefore ? 'ricarico'
+                 : startOnNCL ? 'vergine'
+                 : (sMaxBefore === S.sp ? 'attraversa σ\'p' : 'supera σ\'max');
+    Object.assign(ph, { n: i+1, k, method, d100, e100, H100, Hi, dH, eps, Moed, slope, cvMeas,
+      sigM: (ph.sigma0 + ph.sigma1)/2, dPrev, ePrev, sigPrev,
+      subtype: (ph.type==='load' && ph.sigma1 > sMaxBefore) ? 'nc' : 'oc', branch });
+    if(ph.type === 'load') sMaxBefore = Math.max(sMaxBefore, ph.sigma1);
+    dPrev = d100; ePrev = e100; sigPrev = ph.sigma1;
+  });
+}
+
+function selIndex() {
+  if(!S.history.length) return null;
+  return (S.sel == null || S.sel >= S.history.length) ? S.history.length - 1 : S.sel;
+}
+
+function selectPhase(i) {
+  S.sel = i;
+  renderTable(); renderDeriv();
+  drawConsolChart(); drawCompChart(); drawMoedChart();
+}
+
+const f = (v, d=2) => (v == null || !isFinite(v)) ? '—' : (Math.abs(v) < 0.5*10**-d ? 0 : v).toFixed(d);
+
+function renderTable(live) {
+  const tb = document.getElementById('elab-body');
+  if(!tb) return;
+  const si = selIndex();
+  const tay = activeMethod() === 'taylor';
+  document.getElementById('th-method').textContent = tay ? '① Taylor' : '① Casagrande';
+  document.getElementById('th-tx').innerHTML = tay ? 't₉₀<br>(min)' : 't₅₀<br>(min)';
+  let html = `<tr class="init"><td>0</td><td>10</td><td colspan="4" style="text-align:left">stato iniziale (assestamento)</td>
+    <td>${f(S.soil.H0)}</td><td class="k-e">${f(S.e0,3)}</td><td>—</td><td>—</td><td>—</td><td>—</td></tr>`;
+  S.history.forEach((ph, i) => {
+    const tcls = ph.type === 'load' ? 't-load' : 't-unload';
+    html += `<tr class="${i===si && !live ? 'sel' : ''}" data-i="${i}" title="Fase ${ph.n}: ${ph.branch}">
+      <td class="${tcls}">${ph.n} ${ph.type==='load'?'↓':'↑'}</td>
+      <td>${ph.sigma1}</td>
+      <td>${f(ph.k?.d0)}</td><td>${f(ph.d100)}</td><td>${f(tay ? ph.k?.t90 : ph.k?.t50,1)}</td><td>${f(ph.cvMeas,3)}</td>
+      <td>${f(ph.H100)}</td><td class="k-e">${f(ph.e100,3)}</td><td>${f(ph.slope,3)}</td>
+      <td>${f(ph.eps*100,2)}</td><td>${f(ph.sigM,0)}</td><td class="k-m">${f(ph.Moed,2)}</td></tr>`;
+  });
+  if(live) html += `<tr class="live"><td>${S.history.length+1} ${live.type==='load'?'↓':'↑'}</td><td>${live.sigma1}</td>
+      <td colspan="10" style="text-align:left">consolidazione in corso — U = ${(live.U*100).toFixed(0)}%, lettura ${live.s.toFixed(3)} mm</td></tr>`;
+  tb.innerHTML = html;
+  tb.querySelectorAll('tr[data-i]').forEach(tr => tr.addEventListener('click', () => {
+    if(!S.running) selectPhase(+tr.dataset.i);
+  }));
+}
+
+function renderDeriv() {
+  const box = document.getElementById('deriv');
+  if(!box) return;
+  const i = selIndex();
+  if(i == null) {
+    box.innerHTML = `<div class="elab-empty" style="grid-column:1/-1">Applica il primo gradino di carico: al termine della consolidazione la riga compare in tabella e qui si vedono i passaggi del calcolo.</div>`;
+    return;
+  }
+  const ph = S.history[i], k = ph.k, H0 = S.soil.H0, e0 = S.e0;
+  const hdrTxt = ph.drain === 'double' ? 'H₅₀/2' : 'H₅₀';
+  const head = `Gradino ${ph.n}: σ_v ${ph.sigma0} → <b>${ph.sigma1} kPa</b> (${ph.branch})<br>`;
+  const step1 = ph.method === 'taylor'
+    ? `<div class="deriv-step s1"><h4><span class="n">1</span>Grafico ① · Taylor (vista √t)</h4>
+    <p>${head}
+    tratto iniziale: d = d₀ + ${f(k?.b,4)}·√t → d₀ = <b>${f(k?.d0,3)} mm</b><br>
+    retta con ascisse ×1,15: d = d₀ + ${f(k?.b2,4)}·√t<br>
+    intersezione: √t₉₀ = ${f(k?.x90,2)} → t₉₀ = <b>${f(k?.t90,1)} min</b>, d₉₀ = ${f(k?.d90,3)} mm<br>
+    d₁₀₀ = d₀ + (d₉₀ − d₀)/0,9 = <b>${f(ph.d100,3)} mm</b><br>
+    c_v = 0,848·(${hdrTxt})²/t₉₀ = <b>${f(ph.cvMeas,3)} m²/anno</b> <span class="note">(impostato ${S.cv})</span></p></div>`
+    : `<div class="deriv-step s1"><h4><span class="n">1</span>Grafico ① · Casagrande (vista log t)</h4>
+    <p>${head}
+    d(t₁=${f(k?.t1,2)}′) = ${f(k?.d1,3)} · d(4t₁) = ${f(k?.d4,3)} mm<br>
+    d₀ = d₁ − (d₄ − d₁) = <b>${f(k?.d0,3)} mm</b><br>
+    d₁₀₀ = intersezione delle tangenti = <b>${f(ph.d100,3)} mm</b><br>
+    d₅₀ = ${f(k?.d50,3)} mm → t₅₀ = <b>${f(k?.t50,1)} min</b><br>
+    c_v = 0,197·(${hdrTxt})²/t₅₀ = <b>${f(ph.cvMeas,3)} m²/anno</b> <span class="note">(impostato ${S.cv})</span></p></div>`;
+  box.innerHTML = step1 + `
+  <div class="deriv-step s2"><h4><span class="n">2</span>Grafico ② · indice dei vuoti</h4>
+    <p>Solidi incompressibili: Δe = (1+e₀)·ΔH/H₀<br>
+    e₁₀₀ = e₀ − (1+e₀)·d₁₀₀/H₀<br>
+    = ${f(e0,3)} − ${f(1+e0,3)}·${f(ph.d100,3)}/${H0}<br>
+    = <b>${f(ph.e100,3)}</b> → punto (${ph.sigma1} kPa; ${f(ph.e100,3)})<br>
+    Δe/Δlog σ' = (${f(ph.ePrev,3)} − ${f(ph.e100,3)}) / log(${ph.sigma1}/${ph.sigPrev}) = <b>${f(ph.slope,3)}</b>
+    <span class="note">${ph.branch==='vergine' ? '→ stima di C_c' : ph.type==='unload' ? '→ stima di C_r' : ''}</span></p></div>
+  <div class="deriv-step s4"><h4><span class="n">3</span>Grafico ④ · modulo edometrico</h4>
+    <p>Hᵢ = H₀ − d₁₀₀,prec = ${H0} − ${f(ph.dPrev,3)} = ${f(ph.Hi,3)} mm<br>
+    ΔH = ${f(ph.d100,3)} − ${f(ph.dPrev,3)} = ${f(ph.dH,3)} mm<br>
+    ε = ΔH/Hᵢ = ${f(ph.eps*100,3)} %<br>
+    M_oed = Δσ'/ε = ${ph.sigma1-ph.sigma0} kPa / ${f(Math.abs(ph.eps),5)}<br>
+    = <b>${f(ph.Moed,2)} MPa</b> → punto (σ'_media = ${f(ph.sigM,0)} kPa)</p></div>`;
+}
+
+// ════════════════════════════════════════
+// UI — Soil & Params
+// ════════════════════════════════════════
+function setSoil(key) {
+  if(S.running) return;
+  S.soilKey = key; S.soil = SOILS[key];
+  document.querySelectorAll('.soil-btn').forEach((b,i) => {
+    b.classList.toggle('active', Object.keys(SOILS)[i] === key);
+  });
+  S.e0 = S.soil.e0_def; S.sp = S.soil.sp_def; S.cv = S.soil.cv_def; S.eCur = S.e0;
+  document.getElementById('r-e0').value = S.e0;
+  document.getElementById('v-e0').textContent = S.e0.toFixed(2);
+  document.getElementById('r-sp').value = S.sp;
+  document.getElementById('v-sp').textContent = S.sp;
+  document.getElementById('r-cv').value = S.cv;
+  document.getElementById('v-cv').textContent = S.cv;
+  document.getElementById('soil-info').textContent = S.soil.desc;
+  resetSim();
+}
+
+function setParam(k, v) {
+  if(S.running) return;
+  if(k==='e0')      { S.e0=v; S.eCur=v; document.getElementById('v-e0').textContent=v.toFixed(2); }
+  if(k==='sp')      { S.sp=v; document.getElementById('v-sp').textContent=v;
+                      if(S.history.length===0) S.sigmaMax=v; }
+  if(k==='cv')      { S.cv=v; document.getElementById('v-cv').textContent=v; }
+  if(k==='nextLoad'){ S.nextLoad=v; document.getElementById('v-next').textContent=v; }
+  if(k==='e0'||k==='sp') redrawAll();
+}
+
+function setDrain(mode) {
+  S.drain = mode;
+  const info = { double:'Hdr = H/2 — dissipazione simmetrica verso i due contorni',
+                 top:'Hdr = H — drenaggio solo superiore, z=0 in alto',
+                 bottom:'Hdr = H — drenaggio solo inferiore, z=1 in basso' };
+  document.getElementById('drain-info').textContent = info[mode];
+  // Show/hide top drain line in SVG
+  const showTop = mode==='double'||mode==='top';
+  document.getElementById('drain-top-line').setAttribute('opacity', showTop?'1':'0');
+  document.getElementById('drain-top-label').setAttribute('opacity', showTop?'1':'0');
+  const lastTv = S.consolData.length>0 ? S.consolData[S.consolData.length-1].Tv : 0;
+  drawIsochroneChart(lastTv);
+}
+
+function toggleConsolScope() {
+  S.consolScope = S.consolScope === 'phase' ? 'all' : 'phase';
+  document.getElementById('btn-consol-scope').textContent = S.consolScope === 'phase' ? 'Mostra tutte' : 'Solo fase';
+  drawConsolChart();
+}
+
+function toggleConsolView() {
+  S.consolView = S.consolView==='log' ? 'sqrt' : 'log';
+  const btn = document.getElementById('btn-consol-view');
+  btn.textContent = S.consolView==='log' ? 'Vista √t' : 'Vista log t';
+  document.getElementById('consol-sub').textContent =
+    S.consolView==='log' ? 'd (mm) ↓ vs log t (min) — costruzione di Casagrande sulla fase selezionata'
+                         : 'd (mm) ↓ vs √t (min) — costruzione di Taylor sulla fase selezionata';
+  // Il metodo di elaborazione segue la vista: si ricalcolano tabella, grafici ② ④ e risultati
+  elaborate(); computeResults(); renderTable(); renderDeriv();
+  redrawAll();
+}
+
+// ════════════════════════════════════════
+// SVG APPARATUS — cumulative, no reset
+// ════════════════════════════════════════
+// SVG geometry constants
+const SVG_SOIL_BOTTOM = 174; // y of top of bottom stone (fixed)
+const SVG_SOIL_H0     = 45;  // px height of undeformed sample
+const SVG_MICRO_REF   = 121; // y of micrometer arm at s=0
+
+function updateApparatus(sCum, U) {
+  // Carico mostrato: quello applicato nella fase in corso (applicato all'istante iniziale del gradino)
+  const sigLoad = S.sigmaApplied ?? S.sigmaV;
+  // sCum: cumulative settlement in mm (monotonically increasing for loads, decreasing for unloads)
+  // The soil shrinks: soilH = H0_px * (H_cur / H0)
+  const H0 = S.soil.H0;
+  // current H in mm: H0 - sCum (but sCum can decrease on unload)
+  const Hcur = Math.max(H0 * 0.3, H0 - sCum);
+  const soilH_px = SVG_SOIL_H0 * (Hcur / H0);
+  const soilY = SVG_SOIL_BOTTOM - soilH_px; // top of soil block
+
+  // Soil block: bottom fixed at SVG_SOIL_BOTTOM, top moves up
+  document.getElementById('oed-soil').setAttribute('y', soilY);
+  document.getElementById('oed-soil').setAttribute('height', soilH_px);
+
+  // Top porous stone sits on soil
+  const topStoneY = soilY - 8;
+  document.getElementById('oed-topstone').setAttribute('y', topStoneY);
+
+  // Piston sits on top stone
+  const pistonY = topStoneY - 10;
+  document.getElementById('oed-piston').setAttribute('y', pistonY);
+
+  // Shaft from piston top to weights
+  const shaftBottom = pistonY;
+  const shaftTop = 48;
+  document.getElementById('oed-shaft').setAttribute('y', shaftTop);
+  document.getElementById('oed-shaft').setAttribute('height', Math.max(0, shaftBottom - shaftTop));
+
+  // Water fill: between piston underside and bottom stone, inside ring
+  const waterTop = topStoneY; // just below piston cap
+  const waterH = SVG_SOIL_BOTTOM - waterTop;
+  document.getElementById('oed-water').setAttribute('y', waterTop);
+  document.getElementById('oed-water').setAttribute('height', Math.max(0, waterH));
+
+  // LVDT laterale: il braccetto mobile è orizzontale e segue verticalmente il pistone.
+  // Il corpo del sensore è fisso sulla colonna (y=90–112); il braccetto parte da x=162
+  // e tocca il fianco dx del piston cap (x=158) all'altezza pistonY + 5 (metà cap).
+  // Micrometro verticale: corpo fisso (base a y=92), gambetto fino alla faccia
+  // superiore della testa di carico (pistonY). La lunghezza del gambetto segue
+  // direttamente la variazione di altezza del provino.
+  const arm = document.getElementById('micro-arm');
+  arm.setAttribute('x1', '145'); arm.setAttribute('x2', '145');
+  arm.setAttribute('y1', '92');  arm.setAttribute('y2', pistonY);
+  document.getElementById('micro-tip').setAttribute('cx', '145');
+  document.getElementById('micro-tip').setAttribute('cy', pistonY);
+  document.getElementById('micro-val').textContent = sCum.toFixed(2) + ' mm';
+
+  // Dimension line H (left side)
+  document.getElementById('dim-h-line').setAttribute('y1', SVG_SOIL_BOTTOM);
+  document.getElementById('dim-h-line').setAttribute('y2', soilY);
+  document.getElementById('dim-h-top').setAttribute('y1', soilY);
+  document.getElementById('dim-h-top').setAttribute('y2', soilY);
+  document.getElementById('lbl-h').setAttribute('y', (SVG_SOIL_BOTTOM + soilY) / 2 + 3);
+
+  // Pore pressure bubbles
+  const poreOp = U < 0.99 ? (1 - U) * 0.85 : 0;
+  document.getElementById('oed-pore-group').setAttribute('opacity', poreOp);
+
+  // Reposition bubbles inside current soil block
+  const soilMid = soilY + soilH_px * 0.5;
+  const bubbles = document.querySelectorAll('#oed-pore-group circle');
+  const bzOffsets = [0, -7, 0, 7, 7];
+  const bxOffsets = [-31, 0, 31, -16, 16];
+  bubbles.forEach((c,i) => {
+    c.setAttribute('cy', soilMid + bzOffsets[i]);
+    c.setAttribute('cx', 106 + bxOffsets[i]);
+  });
+
+  // Load weights: 1 per 100 kPa, up to 4
+  const nW = Math.min(4, Math.round(sigLoad / 100));
+  ['w1','w2','w3','w4'].forEach((id,i) => {
+    document.getElementById(id).setAttribute('opacity', i < nW ? (1 - i*0.2) : 0);
+  });
+  document.getElementById('oed-arrow').setAttribute('opacity', sigLoad > 10 ? 1 : 0);
+
+  // U bar (right)
+  const barH = 45 * Math.min(1, U);
+  document.getElementById('oed-u-bar').setAttribute('y', SVG_SOIL_BOTTOM - barH);
+  document.getElementById('oed-u-bar').setAttribute('height', barH);
+  document.getElementById('lbl-u-val').textContent = (U*100).toFixed(0) + '%';
+
+  // Load label
+  // σ_v (totale): è il carico applicato; σ'_v lo raggiunge solo a fine consolidazione
+  document.getElementById('lbl-load').textContent = `σ_v = ${sigLoad} kPa`;
+
+  // Cumulative settlement label
+  document.getElementById('ap-s-label').textContent = `s_tot = ${sCum.toFixed(2)} mm`;
+}
+
+// ════════════════════════════════════════
+// PHASE SIMULATION
+// ════════════════════════════════════════
+function startPhase(type) {
+  if(S.running) return;
+  const sigma0 = S.sigmaV;
+  const sigma1 = S.nextLoad;
+  if(type==='unload' && sigma1 >= sigma0) {
+    document.getElementById('sim-msg').textContent = 'Per scaricare: valore < σ\'_v corrente.'; return;
+  }
+  if(type==='load' && sigma1 <= sigma0) {
+    document.getElementById('sim-msg').textContent = 'Per caricare: valore > σ\'_v corrente.'; return;
+  }
+
+  // Lettura di fine consolidazione primaria prevista per questo gradino.
+  // Si riferisce alla curva e–log σ' di fine primaria (unica, ipotesi A di Mesri):
+  // il creep avvenuto dopo la fine primaria del gradino precedente viene
+  // "riassorbito" (funziona come una piccola preconsolidazione apparente).
+  const sRev = reversalFor(type, sigma0);
+  const law = compress(sigma0, S.eCur, sigma1, type, sRev);
+  const eTarget = law.e;
+  const dTarget = S.soil.H0 / (1 + S.e0) * (S.e0 - eTarget);
+  const delta_s = dTarget - S.sTot;                 // positivo = compressione
+  if(Math.abs(delta_s) < 0.001) {
+    document.getElementById('sim-msg').textContent = 'Incremento di carico troppo piccolo.'; return;
+  }
+
+  S.phase = type;
+  S.running = true;
+  S.consolData = [];
+  S.sPhaseStart = S.sTot;
+  S.sigmaApplied = sigma1;   // il nuovo carico è applicato subito, all'inizio del gradino
+
+  document.getElementById('btn-load').disabled = true;
+  document.getElementById('btn-unload').disabled = true;
+  document.getElementById('btn-stop').disabled = false;
+  document.getElementById('btn-load').classList.toggle('running', type==='load');
+  document.getElementById('btn-unload').classList.toggle('running', type==='unload');
+  document.getElementById('prog').className = 'prog-bar p-' + type;
+  document.getElementById('prog').style.width = '0%';
+  document.getElementById('sim-msg').textContent =
+    (type==='load' ? '⬇ Carico' : '⬆ Scarico') + ` ${sigma0}→${sigma1} kPa…`;
+
+  updateBadge(type);
+
+  // Percorso di drenaggio riferito all'altezza media del provino nel gradino
+  const Hmid = S.soil.H0 - S.sTot - delta_s/2;
+  const Hdr = S.drain === 'double' ? Hmid/2 : Hmid;
+  const cv2 = cv_mm2_min();
+  const tOf = Tv => Tv * Hdr * Hdr / cv2;          // minuti
+  const tRef = tOf(1);                             // riferimento per l'avvio del creep
+  // Compressione secondaria solo in carico; Cα proporzionale alla pendenza locale (Cc o Cr)
+  const isNCstep = type==='load' && sigma1 > S.sigmaMax;
+  const cAlpha = type==='load' ? CA_RATIO * (isNCstep ? S.soil.Cc : S.soil.Cr) : 0;
+  const sSec = cAlpha * S.soil.H0 / (1 + S.e0);     // mm per ciclo logaritmico
+  let step = 0;
+  const e0_step = S.eCur;
+
+  function tick() {
+    if(!S.running) return;
+    // Tempi spaziati in modo logaritmico (come le letture di laboratorio)
+    const Tv = TV_MIN * Math.pow(TV_END / TV_MIN, step / (PHASE_STEPS - 1));
+    const t_real = tOf(Tv);
+    const U = terzaghiU(Tv);
+    // Compressione secondaria: inizia a fine primaria (T_v ≈ 1) e cresce linearmente con log t
+    const sCreep = sSec * Math.max(0, Math.log10(t_real / tRef));
+    const ds_phase = delta_s * U + sCreep;
+    const sTotNow = S.sPhaseStart + ds_phase;
+
+    S.consolData.push({ t: t_real, sTot: sTotNow, U, Tv });
+
+    updateApparatus(sTotNow, U);
+    document.getElementById('prog').style.width = (step/(PHASE_STEPS-1)*100)+'%';
+    drawConsolChart();
+    drawIsochroneChart(Tv);
+    if(step % 8 === 0) renderTable({ type, sigma1, U, s: sTotNow });
+
+    step++;
+    if(step < PHASE_STEPS) {
+      S.animId = requestAnimationFrame(tick);
+    } else {
+      // Fine gradino: stato "vero" del provino (primaria + secondaria)
+      const e1 = eTarget;   // stato del modello sulla curva di fine primaria
+      S.sTot = sTotNow;
+      S.eCur = e1;
+      S.sigmaV = sigma1;
+      if(type==='load') S.sigmaMax = Math.max(S.sigmaMax, sigma1);
+      S.dirLast = type; S.sigRev = sRev;
+
+      // Elaborazione "da laboratorio": costruzione di Casagrande sulla curva misurata
+      const cg = casagrande(S.consolData);
+      const tay = taylor(S.consolData);
+      S.history.push({ type, sigma0, sigma1, drain: S.drain,
+        consolData: [...S.consolData], cg, tay, path: law.path, dEnd: sTotNow, sPhaseStart: S.sPhaseStart });
+      elaborate();
+      S.sel = null;   // seleziona l'ultima fase
+      computeResults();
+      renderTable(); renderDeriv();
+
+      const ph = S.history[S.history.length-1];
+      S.running = false;
+      document.getElementById('btn-stop').disabled = true;
+      document.getElementById('btn-load').disabled = false;
+      document.getElementById('btn-unload').disabled = false;
+      document.getElementById('btn-load').classList.remove('running');
+      document.getElementById('btn-unload').classList.remove('running');
+      document.getElementById('prog').style.width = '100%';
+      document.getElementById('sim-msg').innerHTML =
+        `✓ σ'_v = <strong>${sigma1} kPa</strong> · d₁₀₀ = ${ph.d100.toFixed(3)} mm · e₁₀₀ = ${ph.e100.toFixed(3)}`;
+      updateBadge(null);
+      redrawAll();
+    }
+  }
+  S.animId = requestAnimationFrame(tick);
+}
+
+function stopSim() {
+  S.sigmaApplied = S.sigmaV;
+  S.running = false;
+  if(S.animId) cancelAnimationFrame(S.animId);
+  document.getElementById('btn-stop').disabled = true;
+  document.getElementById('btn-load').disabled = false;
+  document.getElementById('btn-unload').disabled = false;
+  document.getElementById('btn-load').classList.remove('running');
+  document.getElementById('btn-unload').classList.remove('running');
+  updateBadge(null);
+  document.getElementById('sim-msg').textContent = 'Simulazione interrotta.';
+}
+
+function resetSim() {
+  stopSim();
+  // La tensione massima "storica" del provino è la pressione di preconsolidazione:
+  // finché σ'_v < σ'_p il provino segue il ramo di ricompressione (C_r).
+  S.sigmaV=10; S.eCur=S.e0; S.sigmaMax=S.sp; S.sTot=0; S.sPhaseStart=0;
+  // Il provino estratto ha subito uno scarico da σ'p: il primo carico è un ricarico da 10 kPa
+  S.dirLast='unload'; S.sigRev=10;
+  S.consolData=[]; S.history=[]; S.sel=null;
+  renderTable(); renderDeriv();
+  document.getElementById('res-cc').textContent='—';
+  document.getElementById('res-cr').textContent='—';
+  document.getElementById('res-ocr').textContent='—';
+  document.getElementById('res-moed').textContent='—';
+  document.getElementById('prog').style.width='0%';
+  document.getElementById('sim-msg').textContent='Seleziona il carico e premi Carica.';
+  updateApparatus(0, 0);
+  redrawAll();
+}
+
+function addHistoryRow() { /* sostituita dalla tabella di elaborazione (renderTable) */ }
+
+function computeResults() {
+  // C_c: media delle pendenze dei gradini interamente sul tratto vergine
+  const nc = S.history.filter(p => p.branch === 'vergine').map(p => p.slope);
+  // C_r: media delle pendenze (in valore assoluto) dei gradini di scarico
+  const ur = S.history.filter(p => p.type === 'unload').map(p => Math.abs(p.slope));
+  const avg = a => a.reduce((x,y)=>x+y,0)/a.length;
+  document.getElementById('res-cc').textContent = nc.length ? avg(nc).toFixed(3) : '—';
+  document.getElementById('res-cr').textContent = ur.length ? avg(ur).toFixed(3) : '—';
+  document.getElementById('res-ocr').textContent = (S.sigmaMax / S.sigmaV).toFixed(1);
+  const last = S.history[S.history.length-1];
+  document.getElementById('res-moed').textContent = last && last.Moed ? last.Moed.toFixed(2) : '—';
+}
+
+function updateBadge(type) {
+  const bc = document.getElementById('phase-badges');
+  bc.innerHTML='';
+  const b = document.createElement('span');
+  if(!type) {
+    b.className='pbadge';
+    b.textContent = S.history.length>0 ? `σ'_v = ${S.sigmaV} kPa` : 'Pronto';
+  } else {
+    b.className=`pbadge active-${type}`;
+    b.textContent = type==='load' ? '↓ Caricamento' : '↑ Scarico';
+  }
+  bc.appendChild(b);
+}
+
+// ════════════════════════════════════════
+// DRAWING HELPERS
+// ════════════════════════════════════════
+function getC() {
+  const st = getComputedStyle(document.documentElement);
+  const g = k => st.getPropertyValue(k).trim();
+  return {
+    fg:g('--fg'), fgSec:g('--fg-sec'), fgMut:g('--fg-muted'),
+    border:g('--border'), bgCtrl:g('--bg-ctrl'),
+    cNc:g('--c-nc'), cCr:g('--c-cr'), cOed:g('--c-oed'),
+    cIsoc:g('--c-isoc'), cCons:g('--c-consol'), accent:g('--accent'), bgPanel:g('--bg-panel'),
+  };
+}
+
+function setup(id) {
+  const canvas = document.getElementById(id); if(!canvas) return null;
+  const wrap = canvas.parentElement;
+  const dpr = window.devicePixelRatio||1;
+  const w = wrap.clientWidth, h = wrap.clientHeight;
+  if(w<2||h<2) return null;
+  canvas.width=w*dpr; canvas.height=h*dpr;
+  canvas.style.width=w+'px'; canvas.style.height=h+'px';
+  const ctx = canvas.getContext('2d');
+  ctx.scale(dpr,dpr);
+  return {ctx,w,h};
+}
+
+function xSc(v,vmin,vmax,pl,pw){ return pl+(v-vmin)/(vmax-vmin)*pw; }
+function ySc(v,vmin,vmax,pt,ph){ return pt+ph-(v-vmin)/(vmax-vmin)*ph; }
+function logXSc(v,vmin,vmax,pl,pw){ return pl+(Math.log10(v)-Math.log10(vmin))/(Math.log10(vmax)-Math.log10(vmin))*pw; }
+
+function drawGrid(ctx,w,h,pad,C) {
+  ctx.strokeStyle=C.border; ctx.lineWidth=0.5;
+}
+function drawYAxis(ctx,w,h,pad,C,yLabel) {
+  ctx.strokeStyle=C.border; ctx.lineWidth=1;
+  ctx.beginPath(); ctx.moveTo(pad.l,pad.t); ctx.lineTo(pad.l,h-pad.b); ctx.lineTo(w-pad.r,h-pad.b); ctx.stroke();
+  ctx.fillStyle=C.fgMut; ctx.font='9px sans-serif'; ctx.textAlign='center';
+  ctx.fillText(yLabel, (pad.l+w-pad.r)/2, h-1);
+  ctx.save(); ctx.translate(10,(pad.t+h-pad.b)/2); ctx.rotate(-Math.PI/2);
+  ctx.fillText('', 0, 0); ctx.restore();
+}
+
+// ════════════════════════════════════════
+// CHART 1 — Consolidation log-t or sqrt-t
+// Geotechnical convention: s downward (s=0 at top, increases down)
+// ════════════════════════════════════════
+// Disegna la costruzione di Taylor sul grafico ① (vista √t)
+function drawTaylorConstruction(ctx, ph, si, g) {
+  const tz = ph.tay; if(!tz) return;
+  const {pad, plotW, plotH, w, h, xT, yGeo, C} = g;
+  const xS = sq => xT(sq*sq);                 // ascissa da √t
+  const cCon = C.fg, cAux = C.accent;
+  ctx.save();
+  ctx.beginPath(); ctx.rect(pad.l, pad.t, plotW, plotH); ctx.clip();
+  // retta del tratto iniziale
+  const xEnd1 = (tz.d100 - tz.d0)/tz.b * 1.15;
+  ctx.strokeStyle=cCon; ctx.lineWidth=1; ctx.setLineDash([5,3]);
+  ctx.beginPath(); ctx.moveTo(xS(0), yGeo(tz.d0)); ctx.lineTo(xS(xEnd1), yGeo(tz.d0 + tz.b*xEnd1)); ctx.stroke();
+  // retta con ascisse ×1,15
+  ctx.strokeStyle=cAux;
+  const xEnd2 = tz.x90*1.3;
+  ctx.beginPath(); ctx.moveTo(xS(0), yGeo(tz.d0)); ctx.lineTo(xS(xEnd2), yGeo(tz.d0 + tz.b2*xEnd2)); ctx.stroke();
+  ctx.setLineDash([]);
+  // indicatore "×1,15" a una quota intermedia
+  const yRef = tz.d0 + 0.55*(tz.d90 - tz.d0), xa = (yRef - tz.d0)/tz.b, xb = 1.15*xa;
+  ctx.strokeStyle=cAux; ctx.lineWidth=1;
+  ctx.beginPath(); ctx.moveTo(xS(xa), yGeo(yRef)); ctx.lineTo(xS(xb), yGeo(yRef)); ctx.stroke();
+  [xa, xb].forEach(x => { ctx.beginPath(); ctx.moveTo(xS(x), yGeo(yRef)-3); ctx.lineTo(xS(x), yGeo(yRef)+3); ctx.stroke(); });
+  ctx.fillStyle=cAux; ctx.font='bold 8px sans-serif'; ctx.textAlign='left';
+  ctx.fillText('×1,15', xS(xb)+4, yGeo(yRef)+3);
+  // livelli d₀, d₉₀, d₁₀₀
+  [[tz.d0,cAux],[tz.d90,cAux],[tz.d100,cCon]].forEach(([d,col])=>{
+    ctx.strokeStyle=col; ctx.setLineDash([2,2]);
+    ctx.beginPath(); ctx.moveTo(pad.l, yGeo(d)); ctx.lineTo(w-pad.r, yGeo(d)); ctx.stroke(); ctx.setLineDash([]);
+  });
+  // √t₉₀
+  ctx.strokeStyle=cAux; ctx.setLineDash([1.5,2]);
+  ctx.beginPath(); ctx.moveTo(xS(tz.x90), yGeo(tz.d90)); ctx.lineTo(xS(tz.x90), h-pad.b); ctx.stroke(); ctx.setLineDash([]);
+  ctx.beginPath(); ctx.arc(xS(tz.x90), yGeo(tz.d90), 3.5, 0, 2*Math.PI);
+  ctx.strokeStyle=cCon; ctx.lineWidth=1.5; ctx.stroke();
+  ctx.restore();
+  ctx.font='bold 8px sans-serif'; ctx.textAlign='left';
+  [[tz.d0,'d₀',cAux],[tz.d90,'d₉₀',cAux],[tz.d100,'d₁₀₀',cCon]].forEach(([d,lab,col])=>{
+    ctx.fillStyle=col; ctx.fillText(lab, w-pad.r+3, yGeo(d)+3);
+  });
+  ctx.fillStyle=cAux; ctx.textAlign='center';
+  ctx.fillText('√t₉₀', xS(tz.x90), h-pad.b-3);
+  ctx.fillStyle=cCon; ctx.textAlign='left';
+  ctx.fillText(`Taylor · fase #${si+1}`, pad.l+4, pad.t+11);
+}
+
+function drawConsolChart() {
+  const r=setup('cv-consol'); if(!r) return;
+  const {ctx,w,h}=r; const C=getC();
+  const pad={l:46,r:30,t:14,b:34};
+  const plotW=w-pad.l-pad.r, plotH=h-pad.t-pad.b;
+  ctx.clearRect(0,0,w,h);
+  applyZoom(ctx,'consol');
+
+  const isLog = S.consolView==='log';
+  const si = S.running ? null : selIndex();
+  const phases = S.history.map((ph,i)=>({ data: ph.consolData, type: ph.type, i, cg: ph.cg }));
+  if(S.running && S.consolData.length>1) phases.push({ data:S.consolData, type:S.phase, current:true });
+  const onlyOne = S.consolScope === 'phase';
+  if(onlyOne) { const keep = phases.filter(ph => ph.current || (!S.running && ph.i === si)); phases.length = 0; phases.push(...keep); }
+
+  if(phases.length===0) {
+    ctx.fillStyle=C.fgMut; ctx.font='11px sans-serif'; ctx.textAlign='center';
+    ctx.fillText('Nessuna fase avviata', w/2, h/2); return;
+  }
+
+  let tmax=0.1, tminData=Infinity, smax=-Infinity, smin=Infinity;
+  phases.forEach(ph=>ph.data.forEach(p=>{
+    if(p.t>tmax) tmax=p.t; if(p.t<tminData) tminData=p.t;
+    if(p.sTot>smax) smax=p.sTot; if(p.sTot<smin) smin=p.sTot;
+  }));
+  if(onlyOne) {
+    // scala sulla sola fase: include d₀ della costruzione e un margine
+    const cg0 = (!S.running && si!=null) ? S.history[si].k : null;
+    if(cg0) { smin=Math.min(smin,cg0.d0); smax=Math.max(smax,cg0.d100); }
+    const m=(smax-smin)*0.12 || 0.05; smin-=m; smax+=m;
+  } else { smin=0; smax*=1.12; if(smax<0.5) smax=0.5; }
+  const tmin = isLog ? Math.max(tminData, tmax*1e-6) : 0;
+  // Vista √t sulla sola fase: asse limitato a ~2,2·√t₉₀ perché la costruzione sia leggibile
+  if(!isLog && onlyOne && !S.running && si!=null && S.history[si].tay)
+    tmax = Math.min(tmax, Math.pow(2.2*S.history[si].tay.x90, 2));
+
+  // Convenzione geotecnica: letture crescenti verso il basso
+  const yGeo = (s) => pad.t + ((s-smin)/(smax-smin))*plotH;
+  const xT   = (t) => isLog ? logXSc(Math.max(t,tmin),tmin,tmax,pad.l,plotW) : xSc(Math.sqrt(t),0,Math.sqrt(tmax),pad.l,plotW);
+  const xLg  = (lg) => xT(10**lg);
+
+  ctx.strokeStyle=C.border; ctx.lineWidth=0.5;
+  for(let i=0;i<=4;i++){
+    const sv=smin+(smax-smin)*i/4, y=yGeo(sv);
+    ctx.beginPath(); ctx.moveTo(pad.l,y); ctx.lineTo(w-pad.r,y); ctx.stroke();
+    ctx.fillStyle=C.fgMut; ctx.font='8px sans-serif'; ctx.textAlign='right';
+    ctx.fillText(sv.toFixed(smax-smin<2?2:1), pad.l-3, y+3);
+  }
+  if(isLog) {
+    const tl0=Math.floor(Math.log10(tmin)), tl1=Math.ceil(Math.log10(tmax));
+    for(let l=tl0;l<=tl1;l++) {
+      const t=10**l; if(t<tmin||t>tmax) continue;
+      const x=xT(t);
+      ctx.beginPath(); ctx.moveTo(x,pad.t); ctx.lineTo(x,h-pad.b); ctx.stroke();
+      ctx.fillStyle=C.fgMut; ctx.font='8px sans-serif'; ctx.textAlign='center';
+      ctx.fillText(t<1?t.toFixed(l<-2?-l:2).replace(/0+$/,''):Math.round(t), x, h-pad.b+10);
+    }
+  } else {
+    const sqtmax=Math.sqrt(tmax);
+    // passo "tondo" (1, 2, 5 × 10ⁿ) per circa 5-6 tacche
+    const raw=sqtmax/5, p10=10**Math.floor(Math.log10(raw));
+    const stp=[1,2,5,10].map(k=>k*p10).find(v=>v>=raw);
+    for(let sq=0; sq<=sqtmax+1e-9; sq+=stp){
+      const x=xSc(sq,0,sqtmax,pad.l,plotW);
+      ctx.beginPath(); ctx.moveTo(x,pad.t); ctx.lineTo(x,h-pad.b); ctx.stroke();
+      ctx.fillStyle=C.fgMut; ctx.font='8px sans-serif'; ctx.textAlign='center';
+      ctx.fillText(+sq.toFixed(6), x, h-pad.b+10);
+    }
+  }
+  ctx.strokeStyle=C.border; ctx.lineWidth=1;
+  ctx.beginPath(); ctx.moveTo(pad.l,pad.t); ctx.lineTo(pad.l,h-pad.b); ctx.lineTo(w-pad.r,h-pad.b); ctx.stroke();
+  ctx.fillStyle=C.fgMut; ctx.font='9px sans-serif'; ctx.textAlign='center';
+  ctx.fillText(isLog?'log t (min)':'√t (min)', (pad.l+w-pad.r)/2, h-1);
+  ctx.save(); ctx.translate(11,(pad.t+h-pad.b)/2); ctx.rotate(-Math.PI/2);
+  ctx.fillText('lettura micrometro d (mm) ↓', 0, 0); ctx.restore();
+
+  // Curve: fase selezionata (o in corso) in evidenza, le altre attenuate
+  ctx.save(); ctx.beginPath(); ctx.rect(pad.l, pad.t-4, plotW+pad.r, plotH+8); ctx.clip();
+  phases.forEach(ph=>{
+    if(ph.data.length<2) return;
+    const hi = ph.current || ph.i===si;
+    const col = ph.type==='load'?C.cCons:C.cCr;
+    ctx.strokeStyle=col; ctx.globalAlpha = hi?1:0.35; ctx.lineWidth=hi?2:1.2;
+    if(!hi) ctx.setLineDash([3,3]);
+    ctx.beginPath();
+    ph.data.forEach((p,j)=>{ const x=xT(p.t), y=yGeo(p.sTot); j===0?ctx.moveTo(x,y):ctx.lineTo(x,y); });
+    ctx.stroke(); ctx.setLineDash([]); ctx.globalAlpha=1;
+    if(!ph.current && isLog){
+      const lp=ph.data[ph.data.length-1];
+      ctx.fillStyle=col; ctx.globalAlpha=hi?1:0.5; ctx.font=(hi?'bold ':'')+'8px sans-serif'; ctx.textAlign='left';
+      ctx.fillText('#'+(ph.i+1), xT(lp.t)+3, yGeo(lp.sTot)+3); ctx.globalAlpha=1;
+    }
+    if(ph.current){
+      const lp=ph.data[ph.data.length-1];
+      ctx.beginPath(); ctx.arc(xT(lp.t),yGeo(lp.sTot),3.5,0,2*Math.PI); ctx.fillStyle=col; ctx.fill();
+      ctx.font='bold 8px sans-serif'; ctx.textAlign='left';
+      ctx.fillText(`U=${(lp.U*100).toFixed(0)}%`, pad.l+3, pad.t+12);
+    }
+  });
+  ctx.restore();
+
+  // Costruzione di Casagrande sulla fase selezionata
+  const ph = si!=null ? S.history[si] : null;
+  if(!ph || !ph.cg) return;
+  if(!isLog){ drawTaylorConstruction(ctx, ph, si, {pad, plotW, plotH, w, h, xT, yGeo, C}); return; }
+  const cg = ph.cg, data = ph.consolData;
+  const xa = Math.log10(data[0].t), xb = Math.log10(data[data.length-1].t);
+  const cCon = C.fg, cAux = C.accent;
+  ctx.save();
+  ctx.beginPath(); ctx.rect(pad.l, pad.t, plotW, plotH); ctx.clip();
+  // tangente nel flesso
+  ctx.strokeStyle=cCon; ctx.lineWidth=1; ctx.setLineDash([5,3]);
+  const xI = Math.log10(cg.t100);
+  ctx.beginPath();
+  ctx.moveTo(xLg(cg.xF-0.9), yGeo(cg.yF + cg.mF*(-0.9)));
+  ctx.lineTo(xLg(xI+0.35),   yGeo(cg.yF + cg.mF*(xI+0.35-cg.xF)));
+  ctx.stroke();
+  // retta del tratto secondario
+  ctx.beginPath();
+  ctx.moveTo(xLg(xI-0.6), yGeo(cg.yS + cg.mS*(xI-0.6-cg.xS)));
+  ctx.lineTo(xLg(xb),      yGeo(cg.yS + cg.mS*(xb-cg.xS)));
+  ctx.stroke();
+  ctx.setLineDash([]);
+  // livelli d0, d50, d100
+  const lvl = (d, lab, col, dash) => {
+    ctx.strokeStyle=col; ctx.lineWidth=1; ctx.setLineDash(dash);
+    ctx.beginPath(); ctx.moveTo(pad.l, yGeo(d)); ctx.lineTo(w-pad.r, yGeo(d)); ctx.stroke(); ctx.setLineDash([]);
+  };
+  lvl(cg.d0,  'd₀',   cAux, [2,2]);
+  lvl(cg.d50, 'd₅₀',  cAux, [2,2]);
+  lvl(cg.d100,'d₁₀₀', cCon, [2,2]);
+  // t1, 4t1
+  [[cg.t1,cg.d1,'t₁'],[cg.t4,cg.d4,'4t₁']].forEach(([t,d,lab])=>{
+    ctx.beginPath(); ctx.arc(xT(t),yGeo(d),2.5,0,2*Math.PI); ctx.fillStyle=cAux; ctx.fill();
+    ctx.font='7.5px sans-serif'; ctx.textAlign='center'; ctx.fillText(lab, xT(t), yGeo(d)-5);
+  });
+  // t50
+  ctx.strokeStyle=cAux; ctx.setLineDash([1.5,2]);
+  ctx.beginPath(); ctx.moveTo(xT(cg.t50), yGeo(cg.d50)); ctx.lineTo(xT(cg.t50), h-pad.b); ctx.stroke(); ctx.setLineDash([]);
+  ctx.beginPath(); ctx.arc(xT(cg.t50),yGeo(cg.d50),2.5,0,2*Math.PI); ctx.fillStyle=cAux; ctx.fill();
+  // punto d100
+  ctx.beginPath(); ctx.arc(xT(cg.t100),yGeo(cg.d100),3.5,0,2*Math.PI);
+  ctx.strokeStyle=cCon; ctx.lineWidth=1.5; ctx.stroke();
+  ctx.restore();
+  // etichette dei livelli sul margine destro (fuori dal clip)
+  ctx.font='bold 8px sans-serif'; ctx.textAlign='left';
+  [[cg.d0,'d₀',cAux],[cg.d50,'d₅₀',cAux],[cg.d100,'d₁₀₀',cCon]].forEach(([d,lab,col],k)=>{
+    ctx.fillStyle=col; ctx.fillText(lab, w-pad.r+3, yGeo(d)+3);
+  });
+  ctx.fillStyle=cAux; ctx.textAlign='center'; ctx.font='bold 8px sans-serif';
+  ctx.fillText('t₅₀', xT(cg.t50), h-pad.b-3);
+  ctx.fillStyle=cCon; ctx.textAlign='left'; ctx.font='bold 8px sans-serif';
+  ctx.fillText(`Casagrande · fase #${si+1}`, pad.l+4, pad.t+11);
+}
+
+// ════════════════════════════════════════
+// CHART 2 — Compressibility curve e-log σ'
+// ════════════════════════════════════════
+function drawCompChart() {
+  const r=setup('cv-comp'); if(!r) return;
+  const {ctx,w,h}=r; const C=getC();
+  const pad={l:50,r:20,t:20,b:34};
+  const plotW=w-pad.l-pad.r, plotH=h-pad.t-pad.b;
+  ctx.clearRect(0,0,w,h);
+  applyZoom(ctx,'comp');
+
+  // Punti misurati: stato iniziale + (σ'_1, e₁₀₀) di ogni gradino
+  const pts=[{sigmaV:10, e:S.e0, n:0}, ...S.history.map(p=>({sigmaV:p.sigma1, e:p.e100, subtype:p.subtype, n:p.n, type:p.type}))];
+  const si = S.running ? null : selIndex();
+
+  const sigmaMin=5, sigmaMax=Math.max(S.sigmaMax*2.5,200);
+  const eAll=pts.map(p=>p.e);
+  const eMin=Math.min(...eAll)-0.03, eMax=Math.max(S.e0,...eAll)+0.03;
+
+  ctx.strokeStyle=C.border; ctx.lineWidth=0.5;
+  const sl0=Math.floor(Math.log10(sigmaMin)), sl1=Math.ceil(Math.log10(sigmaMax));
+  for(let l=sl0;l<=sl1;l++) for(let m of [1,2,3,5,7]){
+    const s=m*Math.pow(10,l); if(s<sigmaMin||s>sigmaMax) continue;
+    const x=logXSc(s,sigmaMin,sigmaMax,pad.l,plotW);
+    ctx.beginPath(); ctx.moveTo(x,pad.t); ctx.lineTo(x,h-pad.b); ctx.stroke();
+    if(m===1){ ctx.fillStyle=C.fgMut; ctx.font='8px sans-serif'; ctx.textAlign='center';
+      ctx.fillText(s>=1000?s/1000+'k':s, x, h-pad.b+10); }
+  }
+  for(let i=0;i<=5;i++){
+    const e=eMin+i*(eMax-eMin)/5, y=ySc(e,eMin,eMax,pad.t,plotH);
+    ctx.beginPath(); ctx.moveTo(pad.l,y); ctx.lineTo(w-pad.r,y); ctx.stroke();
+    ctx.fillStyle=C.fgMut; ctx.font='8px sans-serif'; ctx.textAlign='right';
+    ctx.fillText(e.toFixed(2), pad.l-3, y+3);
+  }
+  ctx.strokeStyle=C.border; ctx.lineWidth=1;
+  ctx.beginPath(); ctx.moveTo(pad.l,pad.t); ctx.lineTo(pad.l,h-pad.b); ctx.lineTo(w-pad.r,h-pad.b); ctx.stroke();
+  ctx.fillStyle=C.fgMut; ctx.font='9px sans-serif'; ctx.textAlign='center';
+  ctx.fillText("log σ'_v (kPa)", (pad.l+w-pad.r)/2, h-1);
+  ctx.save(); ctx.translate(11,(pad.t+h-pad.b)/2); ctx.rotate(-Math.PI/2);
+  ctx.fillText('e₁₀₀ (indice dei vuoti)', 0,0); ctx.restore();
+
+  if(S.sp>=sigmaMin&&S.sp<=sigmaMax){
+    const xsp=logXSc(S.sp,sigmaMin,sigmaMax,pad.l,plotW);
+    ctx.strokeStyle=C.fgMut; ctx.lineWidth=1; ctx.setLineDash([4,3]);
+    ctx.beginPath(); ctx.moveTo(xsp,pad.t); ctx.lineTo(xsp,h-pad.b); ctx.stroke(); ctx.setLineDash([]);
+    ctx.fillStyle=C.fgMut; ctx.font='8px sans-serif'; ctx.textAlign='center';
+    ctx.fillText("σ'_p", xsp, pad.t-3);
+  }
+
+  const X = p => logXSc(p.sigmaV,sigmaMin,sigmaMax,pad.l,plotW), Y = p => ySc(p.e,eMin,eMax,pad.t,plotH);
+  const Xs = sg => logXSc(sg,sigmaMin,sigmaMax,pad.l,plotW), Ye = e => ySc(e,eMin,eMax,pad.t,plotH);
+  ctx.save(); ctx.beginPath(); ctx.rect(pad.l,pad.t,plotW,plotH); ctx.clip();
+  // NCL di riferimento
+  ctx.strokeStyle=C.cNc; ctx.globalAlpha=0.35; ctx.lineWidth=1; ctx.setLineDash([2,3]);
+  ctx.beginPath(); ctx.moveTo(Xs(S.sp*0.6), Ye(eNCL(S.sp*0.6))); ctx.lineTo(Xs(sigmaMax), Ye(eNCL(sigmaMax))); ctx.stroke();
+  ctx.setLineDash([]); ctx.globalAlpha=1;
+  // Percorso continuo del provino (modello): blu dove la deformazione è "vergine", rosa su scarico/ricarico
+  S.history.forEach(ph => {
+    if(!ph.path) return;
+    ctx.lineWidth=2;
+    for(let j=1;j<ph.path.length;j++){
+      const a=ph.path[j-1], b=ph.path[j];
+      ctx.strokeStyle = (ph.type==='load' && b.w>0.5) ? C.cNc : C.cCr;
+      ctx.beginPath(); ctx.moveTo(Xs(a.s),Ye(a.e)); ctx.lineTo(Xs(b.s),Ye(b.e)); ctx.stroke();
+    }
+  });
+  ctx.restore();
+  ctx.fillStyle=C.cNc; ctx.globalAlpha=0.7; ctx.font='8px sans-serif'; ctx.textAlign='right';
+  // etichetta sul tratto visibile della NCL (prima che esca dal fondo del grafico)
+  const sExit = S.sp * 10**((eNCL(S.sp) - eMin) / S.soil.Cc);
+  const sLab = Math.min(sigmaMax, sExit) / 1.3;
+  ctx.fillText('NCL', Xs(sLab)-3, Ye(eNCL(sLab))-5); ctx.globalAlpha=1;
+  pts.forEach((p,i)=>{
+    const col = i===0 ? C.fgMut : (p.subtype==='nc' ? C.cNc : C.cCr);
+    ctx.beginPath(); ctx.arc(X(p),Y(p),3.5,0,2*Math.PI); ctx.fillStyle=C.bgPanel; ctx.fill();
+    ctx.lineWidth=1.8; ctx.strokeStyle=col; ctx.stroke();
+    ctx.fillStyle=col; ctx.font='7.5px sans-serif'; ctx.textAlign='left';
+    if(i>0) ctx.fillText('#'+p.n, X(p)+5, Y(p)-4);
+  });
+  if(si!=null){
+    const p = pts[si+1];
+    ctx.beginPath(); ctx.arc(X(p),Y(p),7,0,2*Math.PI); ctx.strokeStyle=C.fg; ctx.lineWidth=2; ctx.stroke();
+    ctx.fillStyle=C.fg; ctx.font='bold 9px sans-serif'; ctx.textAlign='left';
+    const lab=`#${p.n}: (${p.sigmaV} kPa; e=${p.e.toFixed(3)})`;
+    const tw=ctx.measureText(lab).width;
+    const lx = X(p)+10+tw > w-pad.r ? X(p)-10-tw : X(p)+10;
+    const ly = Y(p)+14 > h-pad.b-2 ? Y(p)-11 : Y(p)+14;   // sopra il punto se vicino all'asse
+    ctx.fillText(lab, lx, ly);
+  }
+}
+
+// ════════════════════════════════════════
+// CHART 3 — Isocrone u(z,Tv)
+// Physics: at t=0, u=u0 everywhere. Dissipation FROM CENTER toward draining boundaries.
+// ════════════════════════════════════════
+function drawIsochroneChart(Tv_current) {
+  const r=setup('cv-isoc'); if(!r) return;
+  const {ctx,w,h}=r; const C=getC();
+  const drain=S.drain;
+
+  // Layout: horizontal = u/u0 (0=fully dissipated, 1=full excess), vertical = z/H (0=top, 1=bottom)
+  const pad={l:40,r:40,t:20,b:34};
+  const plotW=w-pad.l-pad.r, plotH=h-pad.t-pad.b;
+  ctx.clearRect(0,0,w,h);
+  applyZoom(ctx,'isoc');
+
+  // Grid
+  ctx.strokeStyle=C.border; ctx.lineWidth=0.5;
+  for(let i=0;i<=4;i++){
+    const u=i/4, x=xSc(u,0,1,pad.l,plotW);
+    ctx.beginPath(); ctx.moveTo(x,pad.t); ctx.lineTo(x,h-pad.b); ctx.stroke();
+    ctx.fillStyle=C.fgMut; ctx.font='8px sans-serif'; ctx.textAlign='center';
+    ctx.fillText(`${i*25}%`, x, h-pad.b+11);
+  }
+  for(let i=0;i<=4;i++){
+    const z=i/4, y=ySc(1-z,0,1,pad.t,plotH); // y increases downward, z=0 top
+    ctx.beginPath(); ctx.moveTo(pad.l,y); ctx.lineTo(w-pad.r,y); ctx.stroke();
+    ctx.fillStyle=C.fgMut; ctx.font='8px sans-serif'; ctx.textAlign='right';
+    if(i===0) ctx.fillText('0',pad.l-3,y+3);
+    if(i===4) ctx.fillText('H',pad.l-3,y+3);
+  }
+
+  // Axes
+  ctx.strokeStyle=C.border; ctx.lineWidth=1;
+  ctx.beginPath(); ctx.moveTo(pad.l,pad.t); ctx.lineTo(pad.l,h-pad.b); ctx.lineTo(w-pad.r,h-pad.b); ctx.stroke();
+  ctx.fillStyle=C.fgMut; ctx.font='9px sans-serif'; ctx.textAlign='center';
+  ctx.fillText('u / u₀ (%)', (pad.l+w-pad.r)/2, h-2);
+  ctx.save(); ctx.translate(11,(pad.t+h-pad.b)/2); ctx.rotate(-Math.PI/2);
+  ctx.fillText('z / H', 0,0); ctx.restore();
+
+  // Drainage boundary indicators
+  const drained_color = C.accent;
+  const nodrain_color = C.fgMut;
+
+  // Top boundary
+  if(drain==='double'||drain==='top'){
+    ctx.strokeStyle=drained_color; ctx.lineWidth=2;
+    ctx.beginPath(); ctx.moveTo(pad.l,pad.t); ctx.lineTo(w-pad.r,pad.t); ctx.stroke();
+    ctx.fillStyle=drained_color; ctx.font='bold 7.5px sans-serif'; ctx.textAlign='center';
+    ctx.fillText('▲ drenante', pad.l+plotW/2, pad.t-4);
+  } else {
+    ctx.strokeStyle=nodrain_color; ctx.lineWidth=1; ctx.setLineDash([3,2]);
+    ctx.beginPath(); ctx.moveTo(pad.l,pad.t); ctx.lineTo(w-pad.r,pad.t); ctx.stroke();
+    ctx.setLineDash([]);
+    ctx.fillStyle=nodrain_color; ctx.font='7px sans-serif'; ctx.textAlign='center';
+    ctx.fillText('impermeabile', pad.l+plotW/2, pad.t-4);
+  }
+  // Bottom boundary
+  if(drain==='double'||drain==='bottom'){
+    ctx.strokeStyle=drained_color; ctx.lineWidth=2;
+    ctx.beginPath(); ctx.moveTo(pad.l,h-pad.b); ctx.lineTo(w-pad.r,h-pad.b); ctx.stroke();
+    ctx.fillStyle=drained_color; ctx.font='bold 7.5px sans-serif'; ctx.textAlign='center';
+    ctx.fillText('▼ drenante', pad.l+plotW/2, h-pad.b+13);
+  } else {
+    ctx.strokeStyle=nodrain_color; ctx.lineWidth=1; ctx.setLineDash([3,2]);
+    ctx.beginPath(); ctx.moveTo(pad.l,h-pad.b); ctx.lineTo(w-pad.r,h-pad.b); ctx.stroke();
+    ctx.setLineDash([]);
+    ctx.fillStyle=nodrain_color; ctx.font='7px sans-serif'; ctx.textAlign='center';
+    ctx.fillText('impermeabile', pad.l+plotW/2, h-pad.b+13);
+  }
+
+  // Static reference isocrones
+  const Tvs = [0.05, 0.1, 0.2, 0.5, 1.0];
+  const nz = 80;
+  Tvs.forEach((Tv, idx) => {
+    const alpha = 1 - idx * 0.18;
+    ctx.strokeStyle = `rgba(${hexToRgb(C.cIsoc)},${Math.max(0.15,alpha)})`;
+    ctx.lineWidth = 1.3;
+    ctx.beginPath();
+    for(let i=0; i<=nz; i++){
+      const z = i/nz; // 0=top, 1=bottom
+      let u;
+      u = isochroneU(z, Tv, drain);
+      const x = xSc(u, 0, 1, pad.l, plotW);
+      const y = ySc(1-z, 0, 1, pad.t, plotH); // flip: z=0 top
+      i===0?ctx.moveTo(x,y):ctx.lineTo(x,y);
+    }
+    ctx.stroke();
+    // Label near middle
+    const zm = drain==='bottom' ? 0.3 : 0.5;
+    let umid;
+    umid = isochroneU(zm, Tv, drain);
+    const lx=xSc(umid,0,1,pad.l,plotW)+3;
+    const ly=ySc(1-zm,0,1,pad.t,plotH);
+    ctx.fillStyle=`rgba(${hexToRgb(C.cIsoc)},${Math.max(0.3,alpha)})`;
+    ctx.font='7.5px sans-serif'; ctx.textAlign='left';
+    ctx.fillText(`Tv=${Tv}`, Math.min(lx, w-pad.r-32), ly);
+  });
+
+  // Isocrona a t=0: u/u₀ = 1 ovunque (linea verticale a 100%)
+  // Mostrata solo durante una fase attiva o appena completata
+  if(S.running || S.consolData.length > 0) {
+    ctx.strokeStyle = C.fgMut; ctx.lineWidth = 1.5; ctx.setLineDash([2,3]);
+    ctx.beginPath();
+    ctx.moveTo(xSc(1,0,1,pad.l,plotW), pad.t);
+    ctx.lineTo(xSc(1,0,1,pad.l,plotW), h-pad.b);
+    ctx.stroke(); ctx.setLineDash([]);
+    ctx.fillStyle = C.fgMut; ctx.font = '7.5px sans-serif'; ctx.textAlign = 'right';
+    ctx.fillText('t=0', xSc(1,0,1,pad.l,plotW)-3, pad.t+10);
+  }
+
+  // Isocrona corrente (animata)
+  if(Tv_current > 0) {
+    ctx.strokeStyle=C.accent; ctx.lineWidth=2.5; ctx.setLineDash([4,3]);
+    ctx.beginPath();
+    for(let i=0; i<=nz; i++){
+      const z=i/nz;
+      let u;
+      u=isochroneU(z,Tv_current,drain);
+      const x=xSc(u,0,1,pad.l,plotW);
+      const y=ySc(1-z,0,1,pad.t,plotH);
+      i===0?ctx.moveTo(x,y):ctx.lineTo(x,y);
+    }
+    ctx.stroke(); ctx.setLineDash([]);
+    const U_cur=terzaghiU(Tv_current);
+    ctx.fillStyle=C.accent; ctx.font='bold 8px sans-serif'; ctx.textAlign='left';
+    ctx.fillText(`Tv=${Tv_current.toFixed(2)}  U=${(U_cur*100).toFixed(0)}%`, pad.l+2, pad.t+12);
+  }
+}
+
+// hex color helper for rgba
+function hexToRgb(hex) {
+  hex = hex.replace(/^#/,'');
+  if(hex.length===3) hex=hex.split('').map(c=>c+c).join('');
+  const n=parseInt(hex,16);
+  return `${(n>>16)&255},${(n>>8)&255},${n&255}`;
+}
+
+// ════════════════════════════════════════
+// CHART 4 — M_oed(σ')
+// ════════════════════════════════════════
+function drawMoedChart() {
+  const r=setup('cv-moed'); if(!r) return;
+  const {ctx,w,h}=r; const C=getC();
+  const pad={l:52,r:20,t:20,b:34};
+  const plotW=w-pad.l-pad.r, plotH=h-pad.t-pad.b;
+  ctx.clearRect(0,0,w,h);
+  applyZoom(ctx,'moed');
+
+  const pts=S.history.filter(p=>p.Moed).map(p=>({sigmaV:p.sigM, Moed:p.Moed, subtype:p.subtype, n:p.n, type:p.type}));
+  const si = S.running ? null : selIndex();
+  if(pts.length===0){
+    ctx.fillStyle=C.fgMut; ctx.font='11px sans-serif'; ctx.textAlign='center';
+    ctx.fillText('Dati disponibili dopo la prima fase', w/2, h/2); return;
+  }
+
+  const sigmaMin=5, sigmaMax=Math.max(S.sigmaMax*2.5,200);
+  const moedVals=pts.map(p=>p.Moed);
+  const moedMax=Math.max(...moedVals)*1.3;
+
+  ctx.strokeStyle=C.border; ctx.lineWidth=0.5;
+  const sl0=Math.floor(Math.log10(sigmaMin)), sl1=Math.ceil(Math.log10(sigmaMax));
+  for(let l=sl0;l<=sl1;l++) for(let m of [1,2,3,5,7]){
+    const s=m*Math.pow(10,l); if(s<sigmaMin||s>sigmaMax) continue;
+    const x=logXSc(s,sigmaMin,sigmaMax,pad.l,plotW);
+    ctx.beginPath(); ctx.moveTo(x,pad.t); ctx.lineTo(x,h-pad.b); ctx.stroke();
+    if(m===1){ ctx.fillStyle=C.fgMut; ctx.font='8px sans-serif'; ctx.textAlign='center';
+      ctx.fillText(s>=1000?s/1000+'k':s, x, h-pad.b+10); }
+  }
+  for(let i=0;i<=4;i++){
+    const m=i*moedMax/4;
+    const y=ySc(m,0,moedMax,pad.t,plotH);
+    ctx.beginPath(); ctx.moveTo(pad.l,y); ctx.lineTo(w-pad.r,y); ctx.stroke();
+    ctx.fillStyle=C.fgMut; ctx.font='8px sans-serif'; ctx.textAlign='right';
+    ctx.fillText(m.toFixed(1), pad.l-3, y+3);
+  }
+
+  ctx.strokeStyle=C.border; ctx.lineWidth=1;
+  ctx.beginPath(); ctx.moveTo(pad.l,pad.t); ctx.lineTo(pad.l,h-pad.b); ctx.lineTo(w-pad.r,h-pad.b); ctx.stroke();
+  ctx.fillStyle=C.fgMut; ctx.font='9px sans-serif'; ctx.textAlign='center';
+  ctx.fillText("log σ'_v (kPa)", (pad.l+w-pad.r)/2, h-1);
+  ctx.save(); ctx.translate(11,(pad.t+h-pad.b)/2); ctx.rotate(-Math.PI/2);
+  ctx.fillText('M_oed (MPa)', 0,0); ctx.restore();
+
+  // Separa i punti per subtype e ordina per sigma
+  const ptsNC = pts.filter(p=>p.subtype==='nc').sort((a,b)=>a.sigmaV-b.sigmaV);
+  // Con l'isteresi scarico e ricarico hanno moduli diversi: la curva interpolante
+  // si traccia solo per lo scarico; i punti di ricarico sono pallini vuoti
+  const ptsOC = pts.filter(p=>p.type==='unload').sort((a,b)=>a.sigmaV-b.sigmaV);
+  const ptsRL = pts.filter(p=>p.subtype!=='nc' && p.type==='load');
+  const colNC = C.cOed;
+  // Nota: il canvas non interpreta color-mix(), si usano colori pieni
+  const colOC = C.cCr;   // stesso colore del ramo scarico/ricarico nel grafico ②
+
+  // Curva interpolante NC: power-law M = a * sigma^b (fit log-log)
+  if(ptsNC.length >= 2) {
+    // Regressione lineare su log(M) = log(a) + b*log(sigma)
+    const lx = ptsNC.map(p=>Math.log(p.sigmaV));
+    const ly = ptsNC.map(p=>Math.log(p.Moed));
+    const n = lx.length;
+    const sumX=lx.reduce((a,v)=>a+v,0), sumY=ly.reduce((a,v)=>a+v,0);
+    const sumXX=lx.reduce((a,v)=>a+v*v,0), sumXY=lx.reduce((a,v,i)=>a+v*ly[i],0);
+    const b=(n*sumXY-sumX*sumY)/(n*sumXX-sumX*sumX);
+    const a=Math.exp((sumY-b*sumX)/n);
+    // Traccia curva interpolante NC
+    const sMin2=Math.max(sigmaMin, ptsNC[0].sigmaV*0.5);
+    const sMax2=Math.min(sigmaMax, ptsNC[ptsNC.length-1].sigmaV*2);
+    ctx.strokeStyle=colNC; ctx.lineWidth=1.5; ctx.setLineDash([5,3]);
+    ctx.beginPath();
+    const nSeg=80;
+    for(let i=0;i<=nSeg;i++){
+      const s=sMin2*Math.pow(sMax2/sMin2,i/nSeg);
+      const m=a*Math.pow(s,b);
+      if(m<0||m>moedMax*1.1) continue;
+      const x=logXSc(s,sigmaMin,sigmaMax,pad.l,plotW);
+      const y=ySc(m,0,moedMax,pad.t,plotH);
+      i===0?ctx.moveTo(x,y):ctx.lineTo(x,y);
+    }
+    ctx.stroke(); ctx.setLineDash([]);
+    // Label formula
+    const xLbl=logXSc(ptsNC[0].sigmaV*1.3,sigmaMin,sigmaMax,pad.l,plotW);
+    const yLbl=ySc(a*Math.pow(ptsNC[0].sigmaV*1.3,b),0,moedMax,pad.t,plotH)-9;
+    ctx.fillStyle=colNC; ctx.font='7.5px sans-serif'; ctx.textAlign='left';
+    ctx.fillText(`M∝σ'${b>=0?'+':''}${b.toFixed(2)}`, Math.min(xLbl,w-pad.r-40), Math.max(yLbl,pad.t+8));
+  }
+
+  // Curva interpolante OC (se >=2 punti)
+  if(ptsOC.length >= 2) {
+    const lx=ptsOC.map(p=>Math.log(p.sigmaV));
+    const ly=ptsOC.map(p=>Math.log(p.Moed));
+    const n=lx.length;
+    const sumX=lx.reduce((a,v)=>a+v,0),sumY=ly.reduce((a,v)=>a+v,0);
+    const sumXX=lx.reduce((a,v)=>a+v*v,0),sumXY=lx.reduce((a,v,i)=>a+v*ly[i],0);
+    const b=(n*sumXY-sumX*sumY)/(n*sumXX-sumX*sumX);
+    const a=Math.exp((sumY-b*sumX)/n);
+    const sMin2=Math.max(sigmaMin,ptsOC[0].sigmaV*0.5);
+    const sMax2=Math.min(sigmaMax,ptsOC[ptsOC.length-1].sigmaV*2);
+    ctx.strokeStyle=colOC; ctx.lineWidth=1.5; ctx.setLineDash([5,3]);
+    ctx.beginPath();
+    for(let i=0;i<=60;i++){
+      const s=sMin2*Math.pow(sMax2/sMin2,i/60);
+      const m=a*Math.pow(s,b);
+      if(m<0||m>moedMax*1.1) continue;
+      const x=logXSc(s,sigmaMin,sigmaMax,pad.l,plotW);
+      const y=ySc(m,0,moedMax,pad.t,plotH);
+      i===0?ctx.moveTo(x,y):ctx.lineTo(x,y);
+    }
+    ctx.stroke(); ctx.setLineDash([]);
+  }
+
+  // Pallini NC
+  ptsNC.forEach(p=>{
+    const x=logXSc(p.sigmaV,sigmaMin,sigmaMax,pad.l,plotW);
+    const y=ySc(p.Moed,0,moedMax,pad.t,plotH);
+    ctx.beginPath(); ctx.arc(x,y,4.5,0,2*Math.PI);
+    ctx.fillStyle=colNC; ctx.fill();
+    ctx.fillStyle=colNC; ctx.font='7.5px sans-serif'; ctx.textAlign='center';
+    ctx.fillText('#'+p.n, x, y-8);
+  });
+  // Pallini di ricarico (vuoti)
+  ptsRL.forEach(p=>{
+    const x=logXSc(p.sigmaV,sigmaMin,sigmaMax,pad.l,plotW);
+    const y=ySc(p.Moed,0,moedMax,pad.t,plotH);
+    ctx.beginPath(); ctx.arc(x,y,4,0,2*Math.PI);
+    ctx.fillStyle=C.bgPanel; ctx.fill(); ctx.strokeStyle=colOC; ctx.lineWidth=1.8; ctx.stroke();
+    ctx.fillStyle=colOC; ctx.font='7.5px sans-serif'; ctx.textAlign='center';
+    ctx.fillText('#'+p.n, x, y-8);
+  });
+  // Pallini di scarico
+  ptsOC.forEach(p=>{
+    const x=logXSc(p.sigmaV,sigmaMin,sigmaMax,pad.l,plotW);
+    const y=ySc(p.Moed,0,moedMax,pad.t,plotH);
+    ctx.beginPath(); ctx.arc(x,y,4.5,0,2*Math.PI);
+    ctx.fillStyle=colOC; ctx.fill();
+    ctx.strokeStyle=colOC; ctx.lineWidth=1;
+    ctx.fillStyle=colOC; ctx.font='7.5px sans-serif'; ctx.textAlign='center';
+    ctx.fillText('#'+p.n, x, y-8);
+  });
+  // Fase selezionata nella tabella
+  const sp = si!=null ? pts.find(p=>p.n===si+1) : null;
+  if(sp){
+    const x=logXSc(sp.sigmaV,sigmaMin,sigmaMax,pad.l,plotW);
+    const y=ySc(sp.Moed,0,moedMax,pad.t,plotH);
+    ctx.beginPath(); ctx.arc(x,y,7,0,2*Math.PI);
+    ctx.strokeStyle=C.fg; ctx.lineWidth=2; ctx.stroke();
+    ctx.fillStyle=C.fg; ctx.font='bold 9px sans-serif';
+    const lab=`#${sp.n}: M = ${sp.Moed.toFixed(2)} MPa`;
+    const tw=ctx.measureText(lab).width;
+    ctx.textAlign='left';
+    ctx.fillText(lab, x+10+tw > w-pad.r ? x-10-tw : x+10, y+14 > h-pad.b-2 ? y-11 : y+14);
+  }
+}
+
+// ════════════════════════════════════════
+// REDRAW ALL
+// ════════════════════════════════════════
+function redrawAll() {
+  drawConsolChart();
+  drawCompChart();
+  const lastTv = S.consolData.length>0 ? (S.consolData[S.consolData.length-1].Tv||0) : 0;
+  drawIsochroneChart(lastTv);
+  drawMoedChart();
+}
+
+// ════════════════════════════════════════
+// INIT
+// ════════════════════════════════════════
+setSoil('soft_clay');
+setDrain('double');
+renderTable(); renderDeriv();
+
+const ro = new ResizeObserver(()=>redrawAll());
+document.querySelectorAll('.chart-wrap').forEach(w=>ro.observe(w));
+window.addEventListener('resize', redrawAll);
+// Ridisegna i grafici quando cambia il tema chiaro/scuro (i colori del canvas sono letti dai token CSS)
+try { matchMedia('(prefers-color-scheme: dark)').addEventListener('change', redrawAll); } catch(e) {}
+new MutationObserver(redrawAll).observe(document.documentElement, { attributes: true, attributeFilter: ['data-theme'] });
+setTimeout(()=>{ drawIsochroneChart(0); }, 100);
+
+// ════════════════════════════════════════
+// ZOOM / PAN  — implementato via ctx.setTransform in setup()
+// ZV[id] = { sc, tx, ty }  (zoom state)
+// ════════════════════════════════════════
+// (ZV e ZV_lastTv sono dichiarati in cima allo script, vicino a S)
+
+function zvGet(id) {
+  if (!ZV[id]) ZV[id] = { sc:1, tx:0, ty:0 };
+  return ZV[id];
+}
+
+// Inietta la trasformazione zoom nel setup() esistente.
+// Si fa DOPO che setup() è già definito, patch del risultato.
+// Salva il riferimento originale e lo wrappa.
+// applyZoom: da chiamare subito dopo clearRect in ogni draw.
+// Applica translate+scale al ctx in modo che il disegno venga zoomato.
+// Nota: setup() reimposta canvas.width, che azzera lo stato del contesto,
+// quindi non serve save/restore.
+function applyZoom(ctx, id) {
+  const z = zvGet(id);
+  if (z.sc === 1 && z.tx === 0 && z.ty === 0) return;
+  ctx.translate(z.tx, z.ty);
+  ctx.scale(z.sc, z.sc);
+}
+
+// Disegna il chart corrispondente all'id
+function zvRedraw(id) {
+  if (id === 'consol') drawConsolChart();
+  else if (id === 'comp')   drawCompChart();
+  else if (id === 'isoc')   drawIsochroneChart(ZV_lastTv);
+  else if (id === 'moed')   drawMoedChart();
+}
+
+// Aggancia eventi zoom/pan a ogni chart-wrap canvas
+document.querySelectorAll('.chart-wrap').forEach(wrap => {
+  const canvas = wrap.querySelector('canvas');
+  if (!canvas) return;
+  const id = canvas.id.replace('cv-', '');
+  if (!['consol','comp','isoc','moed'].includes(id)) return;
+
+  let drag = false, lx = 0, ly = 0, ptrs = {};
+
+  // — Scroll: zoom centrato sul cursore —
+  wrap.addEventListener('wheel', e => {
+    e.preventDefault();
+    const z = zvGet(id);
+    const rect = canvas.getBoundingClientRect();
+    const mx = e.clientX - rect.left;
+    const my = e.clientY - rect.top;
+    const f = e.deltaY < 0 ? 1.15 : 1 / 1.15;
+    const ns = Math.max(0.25, Math.min(20, z.sc * f));
+    z.tx = mx - (mx - z.tx) * (ns / z.sc);
+    z.ty = my - (my - z.ty) * (ns / z.sc);
+    z.sc = ns;
+    wrap.classList.toggle('zoomed', z.sc > 1.05);
+    zvRedraw(id);
+  }, { passive: false });
+
+  // — Mouse drag pan —
+  wrap.addEventListener('mousedown', e => {
+    if (zvGet(id).sc <= 1.05) return;
+    drag = true; lx = e.clientX; ly = e.clientY;
+    e.preventDefault();
+  });
+  window.addEventListener('mousemove', e => {
+    if (!drag) return;
+    const z = zvGet(id);
+    z.tx += e.clientX - lx; z.ty += e.clientY - ly;
+    lx = e.clientX; ly = e.clientY;
+    zvRedraw(id);
+  });
+  window.addEventListener('mouseup', () => { drag = false; });
+
+  // — Double-click: reset —
+  wrap.addEventListener('dblclick', () => {
+    ZV[id] = { sc:1, tx:0, ty:0 };
+    wrap.classList.remove('zoomed');
+    zvRedraw(id);
+  });
+
+  // — Touch pinch —
+  let prevDist = 0;
+  wrap.addEventListener('touchstart', e => {
+    Array.from(e.changedTouches).forEach(t => ptrs[t.identifier] = t);
+    if (Object.keys(ptrs).length === 2) {
+      const [a,b] = Object.values(ptrs);
+      prevDist = Math.hypot(a.clientX-b.clientX, a.clientY-b.clientY);
+    }
+  }, { passive: true });
+  wrap.addEventListener('touchmove', e => {
+    Array.from(e.changedTouches).forEach(t => ptrs[t.identifier] = t);
+    const pts = Object.values(ptrs);
+    if (pts.length === 2) {
+      e.preventDefault();
+      const dist = Math.hypot(pts[0].clientX-pts[1].clientX, pts[0].clientY-pts[1].clientY);
+      const f = prevDist ? dist / prevDist : 1;
+      prevDist = dist;
+      const z = zvGet(id);
+      const rect = canvas.getBoundingClientRect();
+      const mx = (pts[0].clientX+pts[1].clientX)/2 - rect.left;
+      const my = (pts[0].clientY+pts[1].clientY)/2 - rect.top;
+      const ns = Math.max(0.25, Math.min(20, z.sc * f));
+      z.tx = mx - (mx - z.tx)*(ns/z.sc);
+      z.ty = my - (my - z.ty)*(ns/z.sc);
+      z.sc = ns;
+      wrap.classList.toggle('zoomed', z.sc > 1.05);
+      zvRedraw(id);
+    }
+  }, { passive: false });
+  wrap.addEventListener('touchend', e => {
+    Array.from(e.changedTouches).forEach(t => delete ptrs[t.identifier]);
+  }, { passive: true });
+});
+
+// Intercetta drawIsochroneChart per aggiornare lastTv
+const _drawIsocOrig = drawIsochroneChart;
+drawIsochroneChart = function(Tv) { ZV_lastTv = Tv; _drawIsocOrig(Tv); };
+
+// ══ ZOOM SVG SCHEMA ══
+(function () {
+  const svg = document.getElementById('oed-svg');
+  if (!svg) return;
+  const W = 230, H = 210;
+  let sc = 1, tx = 0, ty = 0, dragging = false, lx = 0, ly = 0, prevDist = 0, ptrs = {};
+
+  function applyVB() {
+    svg.setAttribute('viewBox', `${-tx/sc} ${-ty/sc} ${W/sc} ${H/sc}`);
+    svg.style.cursor = sc > 1.05 ? 'grab' : '';
+  }
+
+  svg.addEventListener('wheel', e => {
+    e.preventDefault();
+    const rect = svg.getBoundingClientRect();
+    const mx = (e.clientX - rect.left) / rect.width * W;
+    const my = (e.clientY - rect.top) / rect.height * H;
+    const f = e.deltaY < 0 ? 1.2 : 1/1.2;
+    const ns = Math.max(0.5, Math.min(12, sc * f));
+    tx = mx - (mx - tx) * (ns/sc); ty = my - (my - ty) * (ns/sc);
+    sc = ns; applyVB();
+  }, { passive: false });
+
+  svg.addEventListener('mousedown', e => {
+    if (sc < 1.05) return;
+    dragging = true; lx = e.clientX; ly = e.clientY;
+    svg.style.cursor = 'grabbing'; e.preventDefault();
+  });
+  window.addEventListener('mousemove', e => {
+    if (!dragging) return;
+    const rect = svg.getBoundingClientRect();
+    tx += (e.clientX - lx) / rect.width * W;
+    ty += (e.clientY - ly) / rect.height * H;
+    lx = e.clientX; ly = e.clientY; applyVB();
+  });
+  window.addEventListener('mouseup', () => { dragging = false; applyVB(); });
+  svg.addEventListener('dblclick', () => { sc=1; tx=0; ty=0; applyVB(); });
+
+  svg.addEventListener('touchstart', e => {
+    Array.from(e.changedTouches).forEach(t => ptrs[t.identifier] = t);
+    if (Object.keys(ptrs).length === 2) {
+      const [a,b] = Object.values(ptrs);
+      prevDist = Math.hypot(a.clientX-b.clientX, a.clientY-b.clientY);
+    }
+  }, { passive: true });
+  svg.addEventListener('touchmove', e => {
+    Array.from(e.changedTouches).forEach(t => ptrs[t.identifier] = t);
+    const pts = Object.values(ptrs);
+    if (pts.length === 2) {
+      e.preventDefault();
+      const dist = Math.hypot(pts[0].clientX-pts[1].clientX, pts[0].clientY-pts[1].clientY);
+      const f = prevDist ? dist/prevDist : 1; prevDist = dist;
+      const rect = svg.getBoundingClientRect();
+      const mx = (pts[0].clientX+pts[1].clientX)/2 / rect.width * W;
+      const my = (pts[0].clientY+pts[1].clientY)/2 / rect.height * H;
+      const ns = Math.max(0.5, Math.min(12, sc * f));
+      tx = mx - (mx - tx)*(ns/sc); ty = my - (my - ty)*(ns/sc);
+      sc = ns; applyVB();
+    }
+  }, { passive: false });
+  svg.addEventListener('touchend', e => {
+    Array.from(e.changedTouches).forEach(t => delete ptrs[t.identifier]);
+  }, { passive: true });
+
+  svg.title = 'Scroll = zoom · Drag = pan · Doppio clic = reset';
+})();
+</script>
+
+</body></html>
