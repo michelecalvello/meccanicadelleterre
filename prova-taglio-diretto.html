@@ -109,6 +109,7 @@ body {
 .hdr-sub { font-size:10px; color:var(--fg-muted); font-family:var(--font-m); }
 .hdr-credit { font-size: 10px; color: var(--fg-muted); }
 .hdr-right { display:flex; align-items:center; gap:8px; flex-shrink:0; }
+.theme-btn { padding: 4px 8px; font-size: 13px; border: 1px solid var(--border); border-radius: var(--radius); background: var(--bg-ctrl); cursor: pointer; color: var(--fg-muted); }
 
 /* Mode toggle */
 .mode-toggle {
@@ -401,6 +402,7 @@ canvas { position:absolute; inset:0; width:100%; height:100%; }
       <div class="pbadge" id="bdg1">① Consolidazione</div>
       <div class="pbadge" id="bdg2">② Taglio</div>
     </div>
+    <button class="theme-btn" id="theme-btn" onclick="toggleTheme()" title="Cambia tema chiaro/scuro">🌙</button>
   </div>
 </header>
 
@@ -2972,6 +2974,19 @@ updateSpeedInfo();
 updateDrainInfo();
 updateSchematic();
 redrawAll();
+</script>
+<script>
+function _isDark(){
+  const t=document.documentElement.getAttribute('data-theme');
+  return t==='dark' || (t!=='light' && window.matchMedia('(prefers-color-scheme:dark)').matches);
+}
+function _syncThemeBtn(){ const b=document.getElementById('theme-btn'); if(b) b.textContent=_isDark()?'☀':'🌙'; }
+function toggleTheme(){
+  document.documentElement.setAttribute('data-theme', _isDark()?'light':'dark');
+  _syncThemeBtn();
+  try{ redrawAll(); }catch(e){}
+}
+_syncThemeBtn();
 </script>
 </body>
 </html>
