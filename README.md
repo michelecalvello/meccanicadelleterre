@@ -22,9 +22,9 @@ Simulatori delle prove di laboratorio:
 | `prova-taglio-diretto.html` | Simulatore della prova di taglio diretto: curve τ–δ<sub>h</sub> e dilatanza, inviluppo di Mohr-Coulomb, stima di Δu e cerchi di Mohr |
 | `prove-triassiali.html` | Simulatore delle prove triassiali (CD, CU, UU) con modelli Cam Clay (MCC e OCC): percorsi di sforzo p'–q, piano e–ln p', q–ε<sub>a</sub> e ε<sub>v</sub>–ε<sub>a</sub> |
 | `fogli/modello-indagine.xlsx` | Modello vuoto per scrivere una nuova indagine |
-| `fogli/indagine-per-iniziare-terreni-saturi.xlsx` | "Terreni saturi" (Per iniziare) |
-| `fogli/indagine-per-iniziare-compressibilita.xlsx` | "Compressibilità" (Per iniziare) |
-| `fogli/indagine-per-iniziare-azioni-sismiche.xlsx` | "Azioni sismiche" (Per iniziare) |
+| `fogli/indagine-di-tutto-un-po-terreni-saturi.xlsx` | "Terreni saturi" (Di tutto un po') |
+| `fogli/indagine-di-tutto-un-po-compressibilita.xlsx` | "Compressibilità" (Di tutto un po') |
+| `fogli/indagine-di-tutto-un-po-azioni-sismiche.xlsx` | "Azioni sismiche" (Di tutto un po') |
 | `fogli/indagine-identificazione-e-classificazione-dimensione-dei-grani.xlsx` | "Dimensione dei grani" (Identificazione e classificazione) |
 | `fogli/indagine-identificazione-e-classificazione-consistenza.xlsx` | "Consistenza" (Identificazione e classificazione) |
 | `fogli/indagine-identificazione-e-classificazione-stato-delle-sabbie.xlsx` | "Stato delle sabbie" (Identificazione e classificazione) |
@@ -45,16 +45,16 @@ Simulatori delle prove di laboratorio:
 
 Le indagini sono raccolte in sei contenitori, scelti con la colonna `contenitore` del foglio:
 
-1. Per iniziare
-2. Identificazione e classificazione
-3. Tensioni e deformazioni
-4. Filtrazione e consolidazione
-5. Comportamento meccanico
-6. Prove di laboratorio
+1. Identificazione e classificazione
+2. Tensioni e deformazioni
+3. Filtrazione e consolidazione
+4. Comportamento meccanico
+5. Prove di laboratorio
+6. Di tutto un po'
 
 I contenitori ancora senza indagini compaiono nella pagina come "in preparazione".
-Le partite dei contenitori 2–6 si basano soprattutto su Berardi R., *Fondamenti di geotecnica*, Città Studi Edizioni (cap. 1–2; cap. 3; cap. 4 e § 5.1–5.2; § 6.1–6.3; § 9.1–9.5), con alcune domande di cultura ingegneristica tratte da altre fonti, citate in ogni domanda.
-I fogli preparati con il vecchio modello (colonna `livello` con 1 - Base, 2 - Intermedio, 3 - Avanzato) sono ancora accettati e finiscono in "Per iniziare".
+Le partite dei contenitori 1–5 si basano soprattutto su Berardi R., *Fondamenti di geotecnica*, Città Studi Edizioni (cap. 1–2; cap. 3; cap. 4 e § 5.1–5.2; § 6.1–6.3; § 9.1–9.5), con alcune domande di cultura ingegneristica tratte da altre fonti, citate in ogni domanda.
+I fogli preparati con il vecchio modello (colonna `livello` con 1 - Base, 2 - Intermedio, 3 - Avanzato) sono ancora accettati e finiscono in "Di tutto un po'"; lo stesso vale per i fogli con il vecchio nome "Per iniziare".
 
 ## Regole del gioco
 
