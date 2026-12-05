@@ -69,7 +69,7 @@ I fogli preparati con il vecchio modello (colonna `livello` con 1 - Base, 2 - In
 
 ## Scaricare o aggiungere un'indagine
 
-Nella pagina del gioco, il pannello **Scarica o aggiungi indagini** permette di (fuori da una partita in corso):
+Nella pagina del gioco, il pannello **Scarica o aggiungi indagini**, in fondo alla schermata iniziale, permette di:
 
 - scaricare il modello vuoto e il foglio di calcolo (.xlsx) di ogni indagine presente, per correggerlo o usarlo come esempio;
 - caricare un foglio compilato: la pagina controlla le regole, segnala eventuali errori riga per riga e, se il foglio è valido, aggiunge l'indagine **solo nel browser** in cui è stato caricato.
