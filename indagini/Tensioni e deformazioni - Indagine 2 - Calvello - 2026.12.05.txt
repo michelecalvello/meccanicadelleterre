@@ -1,0 +1,71 @@
+Tensioni e deformazioni - Indagine 2 - Calvello - 2026.12.05
+
+[P] Domanda principale
+Domanda: Quale grandezza, simbolo [[u]], agisce con uguale [[intensità]] in ogni [[direzione]] su [[acqua]] e [[scheletro]] [[solido]], è detta {{neutra}} perché da sola non deforma il terreno né ne cambia la resistenza e, in condizioni {{idrostatiche}}, cresce [[linearmente]] con la [[profondità]] dalla superficie {{piezometrica}} con [[gradiente]] γw?
+Risposta: pressione interstiziale
+Alternative: pressioni interstiziali; pressione neutra; pressione dei pori; pressione dell'acqua nei pori; pressione idrostatica; pore pressure
+Nota: In condizioni idrostatiche u = γw·zw, con zw profondità sotto la superficie piezometrica e γw ≈ 9,81 kN/m³ (spesso 10). Per il principio degli sforzi efficaci σ = σ' + u: a tensione totale costante, se u diminuisce σ' aumenta.
+Fonte: Berardi R., Fondamenti di geotecnica, Città Studi Edizioni, § 3.3
+
+[A] Strato 1
+Domanda: Terzaghi chiamò la parte di tensione totale che agisce sull'acqua e sui grani con uguale intensità in ogni direzione pressione …, perché, essendo {{isotropa}}, non produce da sola compressioni, distorsioni o variazioni di {{resistenza}} al taglio.
+Risposta: neutra
+Alternative: neutro; pressione neutra
+Nota: Secondo Terzaghi (1936) tutti gli effetti misurabili di un cambiamento dello stato di tensione sono dovuti esclusivamente a variazioni delle tensioni efficaci σ' = σ − u.
+Fonte: Berardi R., Fondamenti di geotecnica, Città Studi Edizioni, § 3.4
+
+[A1] Strato 2
+Domanda: Come si definisce un materiale, o uno stato di tensione, le cui proprietà sono uguali in tutte le direzioni, come lo stato idrostatico con σ1 = σ2 = σ3?
+Risposta: isotropa
+Alternative: isotropo; isotropico; isotropica; isotropi
+Nota: Il tensore degli sforzi si scompone in una parte isotropa (pressione media p = σkk/3), che in un materiale elastico isotropo causa solo variazioni di volume, e in una deviatorica, che causa variazioni di forma.
+Fonte: Berardi R., Fondamenti di geotecnica, Città Studi Edizioni, § 3.2
+
+[A2] Strato 2
+Domanda: Quale proprietà di un materiale esprime la massima tensione che può sopportare prima della rottura? Per i terreni si parla di … al taglio.
+Risposta: resistenza
+Alternative: resistenza al taglio; resistenza meccanica
+Nota: Nei terreni la resistenza al taglio dipende dalle tensioni efficaci; i suoi parametri, come l'angolo φ', si misurano con prove triassiali o di taglio diretto.
+Fonte: Berardi R., Fondamenti di geotecnica, Città Studi Edizioni, § 3.4
+
+[B] Strato 1
+Domanda: Come si definiscono le condizioni in cui l'acqua di falda è in quiete, senza moti di {{filtrazione}}, e la pressione in un punto dipende solo dalla sua profondità sotto la superficie libera, secondo la legge di {{Stevino}}?
+Risposta: idrostatiche
+Alternative: idrostatica; idrostatico; condizioni idrostatiche; equilibrio idrostatico
+Nota: In condizioni idrostatiche il diagramma di u con la profondità è triangolare. Se l'acqua filtra, u si scosta da quello idrostatico e nascono forze di filtrazione (Cap. 4).
+Fonte: Berardi R., Fondamenti di geotecnica, Città Studi Edizioni, § 3.3
+
+[B1] Strato 2
+Domanda: Come si chiama il moto dell'acqua attraverso i pori comunicanti di un terreno, governato dalla legge di Darcy v = k·i?
+Risposta: filtrazione
+Alternative: moto di filtrazione; flusso; percolazione; seepage
+Nota: Nei terreni saturi una variazione di u innesca la filtrazione e quindi una variazione di volume pari all'acqua espulsa o assorbita: è il processo di consolidazione.
+Fonte: Berardi R., Fondamenti di geotecnica, Città Studi Edizioni, § 3.4
+
+[B2] Strato 2
+Domanda: Quale matematico e ingegnere fiammingo (1548–1620) formulò la legge per cui in un liquido in quiete la pressione cresce linearmente con la profondità, p = p0 + γ·h?
+Risposta: Stevino
+Alternative: Stevin; Simon Stevin; Simone Stevino; Stevinus
+Nota: Stevino studiò anche il piano inclinato e introdusse in Europa la notazione decimale. Nei terreni saturi in quiete la sua legge dà u = γw·zw.
+Fonte: Citrini D., Noseda G., Idraulica, Casa Editrice Ambrosiana
+
+[C] Strato 1
+Domanda: Come si chiama, con un aggettivo, la superficie su cui u = 0, che per una falda freatica in quiete coincide con il {{livello}} di falda, cioè con la quota a cui si stabilizza l'acqua in un {{pozzo}}? Superficie …
+Risposta: piezometrica
+Alternative: piezometrico; superficie piezometrica; livello piezometrico
+Nota: Se il livello di falda sta sopra il piano campagna di hw, u = γw·(z + hw); se sta a profondità zw, sotto falda u = γw·(z − zw).
+Fonte: Berardi R., Fondamenti di geotecnica, Città Studi Edizioni, § 3.3
+
+[C1] Strato 2
+Domanda: Come si chiama, in idrogeologia, la quota della superficie libera di una falda freatica, che si misura per esempio con un freatimetro? … di falda
+Risposta: livello
+Alternative: quota; livello di falda; livello freatico; pelo libero
+Nota: Un abbassamento del livello di falda riduce u e quindi aumenta le tensioni efficaci (Esempio 3.1 del Berardi); è una causa ben nota di subsidenza, per esempio a Venezia e a Città del Messico.
+Fonte: Berardi R., Fondamenti di geotecnica, Città Studi Edizioni, § 3.5.1 (Esempio 3.1)
+
+[C2] Strato 2
+Domanda: Come si chiama l'opera verticale scavata o perforata nel terreno per captare l'acqua di falda, per esempio con una pompa sommersa?
+Risposta: pozzo
+Alternative: pozzi; pozzo artesiano; pozzo freatico
+Nota: Le prove di emungimento da pozzo permettono di misurare in sito la permeabilità di un acquifero.
+Fonte: Citrini D., Noseda G., Idraulica, Casa Editrice Ambrosiana

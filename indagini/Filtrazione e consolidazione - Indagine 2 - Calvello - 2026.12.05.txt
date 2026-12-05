@@ -1,0 +1,71 @@
+Filtrazione e consolidazione - Indagine 2 - Calvello - 2026.12.05
+
+[P] Domanda principale
+Domanda: Come si chiama la [[perdita]] di [[resistenza]] di un terreno [[incoerente]] quando un flusso [[ascendente]], per esempio al [[piede]] di una {{paratia}}, [[annulla]] le tensioni [[efficaci]] perché il [[gradiente]] di [[efflusso]] supera quello {{critico}}, spesso con trasporto di particelle ({{piping}})?
+Risposta: sifonamento
+Alternative: sifonamenti; boiling; quick condition
+Nota: È un fenomeno locale, legato all'annullamento delle tensioni efficaci lungo una linea di flusso; si distingue dal sollevamento del fondo scavo, che coinvolge un volume di terreno più grande. Si evita se il gradiente di efflusso iE è sufficientemente minore di ic.
+Fonte: Berardi R., Fondamenti di geotecnica, Città Studi Edizioni, § 4.5.1
+
+[A] Strato 1
+Domanda: Quale opera di sostegno {{flessibile}}, costituita per esempio da pali accostati o da un diaframma, viene infissa sotto il fondo scavo per un tratto detto {{immorsamento}}, che allunga il percorso di filtrazione e riduce il rischio di instabilità idraulica?
+Risposta: paratia
+Alternative: paratie; palancolata; palancole; diaframma
+Nota: Più è lungo l'immorsamento D, più è lungo il percorso di filtrazione e minore il gradiente di efflusso. Nell'abaco di Khosla et al. (1954) riportato dal Berardi, con perdita di carico h pari all'altezza d sopra il fondo scavo, condizioni critiche (iE > ic) possono verificarsi per immorsamento insufficiente, D < 0,4·d.
+Fonte: Berardi R., Fondamenti di geotecnica, Città Studi Edizioni, § 4.5.1
+
+[A1] Strato 2
+Domanda: Come si definisce, in contrapposizione a «rigida», un'opera di sostegno la cui deformazione influenza in modo significativo l'entità e la distribuzione delle spinte del terreno?
+Risposta: flessibile
+Alternative: flessibili; deformabile
+Nota: I muri a gravità sono opere rigide; le opere infisse, sostenute dalla resistenza passiva del terreno nel tratto immorsato ed eventualmente da tiranti, sono flessibili.
+Fonte: Lancellotta R., Geotecnica, Zanichelli
+
+[A2] Strato 2
+Domanda: Nelle opere di sostegno infisse, come si chiama la lunghezza del tratto conficcato nel terreno al di sotto del fondo scavo?
+Risposta: immorsamento
+Alternative: infissione; profondità di infissione; lunghezza di infissione; D
+Nota: Si indica con D. Va dimensionato sia per l'equilibrio dell'opera sia per le verifiche idrauliche contro sifonamento e sollevamento del fondo scavo.
+Fonte: Berardi R., Fondamenti di geotecnica, Città Studi Edizioni, § 4.5.1
+
+[B] Strato 1
+Domanda: Il rapporto tra il peso di volume {{immerso}} del terreno γ' e il peso di volume dell'{{acqua}} γw definisce il gradiente idraulico … , che vale circa 0,8–1,1 per i terreni usuali.
+Risposta: critico
+Alternative: gradiente critico; gradiente idraulico critico; ic
+Nota: Si ricava dalla σ'v = (γ' − γw·i)·ΔS ponendo σ'v = 0: ic = γ'/γw. Se il gradiente locale i ≥ ic, le tensioni efficaci si annullano.
+Fonte: Berardi R., Fondamenti di geotecnica, Città Studi Edizioni, § 4.5.1
+
+[B1] Strato 2
+Domanda: Come si chiama il peso di volume γ' = γsat − γw di un terreno saturo sotto falda, cioè ridotto della spinta di Archimede?
+Risposta: immerso
+Alternative: alleggerito; sommerso; efficace; peso di volume immerso
+Nota: Per un terreno con γsat ≈ 19–20 kN/m³ risulta γ' ≈ 9–10 kN/m³, da cui un gradiente critico vicino a 1.
+Fonte: Berardi R., Fondamenti di geotecnica, Città Studi Edizioni, Cap. 3 e § 4.5.1
+
+[B2] Strato 2
+Domanda: Quale liquido ha peso di volume γw ≈ 9,81 kN/m³ e densità di circa 1000 kg/m³?
+Risposta: acqua
+Alternative: l'acqua; H2O; acqua dolce
+Nota: Nei calcoli geotecnici si assume spesso γw ≈ 10 kN/m³. La pressione idrostatica cresce linearmente con la profondità: u = γw·zw.
+Fonte: Citrini D., Noseda G., Idraulica, Casa Editrice Ambrosiana
+
+[C] Strato 1
+Domanda: Con quale termine inglese si indica l'{{erosione}} interna di un terreno, con trasporto di particelle che seguono il flusso idrico, che può manifestarsi per esempio al piede di una {{diga}} in terra?
+Risposta: piping
+Alternative: erosione interna regressiva; erosione regressiva
+Nota: Le particelle asportate formano canali preferenziali sempre più ampi, nei quali il flusso si concentra: il processo può evolvere fino al collasso dell'opera.
+Fonte: Berardi R., Fondamenti di geotecnica, Città Studi Edizioni, § 4.5.1 (definizione); evoluzione del fenomeno: Lancellotta R., Geotecnica, Zanichelli
+
+[C1] Strato 2
+Domanda: Come si chiama l'asportazione di particelle di terreno o di roccia da parte di acqua, vento o ghiaccio?
+Risposta: erosione
+Alternative: erosioni
+Nota: Tra le principali cause di dissesti dovuti alle acque sotterranee il Berardi ricorda l'erosione interna, con «migrazione» delle particelle che seguono il flusso idrico.
+Fonte: Berardi R., Fondamenti di geotecnica, Città Studi Edizioni, § 4.1
+
+[C2] Strato 2
+Domanda: Quale opera di sbarramento di un corso d'acqua crea un serbatoio artificiale? In Italia il Vajont (1963) ne è un tragico esempio.
+Risposta: diga
+Alternative: dighe; sbarramento
+Nota: Nelle dighe in terra la filtrazione è un moto non confinato; al piede di valle i gradienti di efflusso elevati possono innescare il piping. Al Vajont il disastro fu causato da una frana caduta nel serbatoio, non dal cedimento della diga.
+Fonte: Berardi R., Fondamenti di geotecnica, Città Studi Edizioni, § 4.5.1; Genevois R., Ghirotti M. (2005), The 1963 Vaiont Landslide, Giornale di Geologia Applicata

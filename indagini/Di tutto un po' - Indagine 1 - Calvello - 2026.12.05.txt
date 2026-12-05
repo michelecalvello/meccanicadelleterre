@@ -1,0 +1,71 @@
+Di tutto un po' - Indagine 1 - Calvello - 2026.12.05
+
+[P] Domanda principale
+Domanda: Secondo il [[principio]] di {{Terzaghi}}, come si chiama la [[tensione]] [[pari]] alla [[tensione]] [[totale]] [[meno]] la pressione {{interstiziale}}, che [[governa]] la {{resistenza}} e la [[deformabilità]] dei terreni [[saturi]]?
+Risposta: tensione efficace
+Alternative: tensioni efficaci; sforzo efficace; sforzi efficaci; efficace; tensione effettiva; pressione efficace; sigma'; σ'
+Nota: σ' = σ − u. Ogni effetto misurabile di una variazione di tensione nel terreno saturo (compressione, distorsione, variazione di resistenza) dipende solo dalla variazione di σ'.
+Fonte: e.g., Berardi R., Fondamenti di geotecnica, Città studi edizioni
+
+[A] Strato 1
+Domanda: Quale ingegnere, autore di Erdbaumechanik nel 1925, è considerato il padre della {{geotecnica}} moderna e ha formulato la teoria della {{consolidazione}} monodimensionale?
+Risposta: Terzaghi
+Alternative: karl terzaghi; karl von terzaghi; k terzaghi
+Nota: Karl Terzaghi (Praga 1883 – Winchester 1963). Erdbaumechanik auf bodenphysikalischer Grundlage (Vienna, 1925) segna la nascita della meccanica delle terre come disciplina autonoma.
+Fonte: e.g., Berardi R., Fondamenti di geotecnica, Città studi edizioni
+
+[A1] Strato 2
+Domanda: Quale disciplina dell'ingegneria civile studia terreni e rocce in rapporto a fondazioni, opere di sostegno e stabilità dei pendii?
+Risposta: geotecnica
+Alternative: ingegneria geotecnica; geotecnia
+Nota: Comprende la meccanica delle terre e delle rocce e le loro applicazioni progettuali (NTC 2018, cap. 6).
+Fonte: e.g., Berardi R., Fondamenti di geotecnica, Città studi edizioni
+
+[A2] Strato 2
+Domanda: Come si chiama il processo, lento nelle argille, di riduzione di volume di un terreno saturo per graduale espulsione dell'acqua dai pori sotto un carico costante?
+Risposta: consolidazione
+Alternative: consolidamento; consolidazione primaria
+Nota: Nella teoria monodimensionale ∂u/∂t = cv·∂²u/∂z²: la sovrappressione u si dissipa nel tempo e il carico passa dall'acqua allo scheletro solido.
+Fonte: e.g., Berardi R., Fondamenti di geotecnica, Città studi edizioni
+
+[B] Strato 1
+Domanda: Come si chiama la pressione u dell'acqua che riempie i {{vuoti}} di un terreno, misurata in sito con il {{piezometro}}?
+Risposta: interstiziale
+Alternative: pressione interstiziale; neutra; pressione neutra; pressione dei pori; pressione idrostatica
+Nota: Detta anche pressione neutra: agisce allo stesso modo in tutte le direzioni e non trasmette sforzi di taglio. In condizioni idrostatiche u = γw·zw sotto la superficie di falda.
+Fonte: e.g., Berardi R., Fondamenti di geotecnica, Città studi edizioni
+
+[B1] Strato 2
+Domanda: Il rapporto e = Vv/Vs tra il volume non occupato dai grani e il volume dei solidi si chiama indice dei …?
+Risposta: vuoti
+Alternative: vuoto
+Nota: Legato alla porosità da n = e/(1+e). Nelle argille tenere e può superare 1; nelle sabbie dense scende sotto 0,5.
+Fonte: e.g., Berardi R., Fondamenti di geotecnica, Città studi edizioni
+
+[B2] Strato 2
+Domanda: Quale strumento, per esempio del tipo Casagrande a tubo aperto, si installa in un foro di sondaggio per misurare il livello o la pressione dell'acqua in un punto del sottosuolo?
+Risposta: piezometro
+Alternative: piezometri; cella piezometrica; piezometro casagrande
+Nota: I piezometri a tubo aperto hanno tempi di risposta lunghi nei terreni poco permeabili; in quei casi si preferiscono celle elettriche o pneumatiche.
+Fonte: e.g., Berardi R., Fondamenti di geotecnica, Città studi edizioni
+
+[C] Strato 1
+Domanda: Quale proprietà del terreno, descritta dal criterio di {{Mohr-Coulomb}}, ne esprime la capacità di sopportare sforzi di {{taglio}} prima della rottura?
+Risposta: resistenza
+Alternative: resistenza al taglio; resistenza a taglio; resistenza tangenziale
+Nota: In termini efficaci τf = c' + σ'·tan φ'. Senza σ' nell'equazione la resistenza di un terreno saturo non si può prevedere: ecco il legame con la domanda principale.
+Fonte: e.g., Berardi R., Fondamenti di geotecnica, Città studi edizioni
+
+[C1] Strato 2
+Domanda: Quale criterio di rottura, che unisce i nomi di un ingegnere tedesco dell'Ottocento e di un fisico francese del Settecento, si scrive τf = c' + σ'·tan φ'?
+Risposta: Mohr-Coulomb
+Alternative: mohr coulomb; coulomb; mohr; coulomb-mohr
+Nota: Coulomb (1776) propose la legge di attrito-coesione; Mohr (1900) la rappresentazione con i cerchi di tensione e l'inviluppo di rottura.
+Fonte: e.g., Berardi R., Fondamenti di geotecnica, Città studi edizioni
+
+[C2] Strato 2
+Domanda: Nella prova eseguita con la scatola di Casagrande il provino si porta a rottura lungo un piano orizzontale imposto. Come si chiama la prova? Prova di … diretto.
+Risposta: taglio
+Alternative: taglio diretto
+Nota: Prova semplice ed economica, ma il piano di rottura è imposto e le pressioni interstiziali non si misurano.
+Fonte: e.g., Berardi R., Fondamenti di geotecnica, Città studi edizioni

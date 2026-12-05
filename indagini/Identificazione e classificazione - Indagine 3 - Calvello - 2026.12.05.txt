@@ -1,0 +1,71 @@
+Identificazione e classificazione - Indagine 3 - Calvello - 2026.12.05
+
+[P] Domanda principale
+Domanda: Quale [[parametro]], espresso in [[percentuale]] da 0 a 100, misura l'[[addensamento]] delle terre a grana {{grossa}} confrontando l'indice dei {{vuoti}} [[attuale]] con i valori [[estremi]] negli stati più {{sciolto}} e più [[compatto]], e in pratica si [[stima]] con prove in [[sito]] come la [[SPT]]?
+Risposta: densità relativa
+Alternative: densita relativa; DR; Dr; indice di densità; relative density; grado di addensamento
+Nota: DR = (emax − e)/(emax − emin). Si va da molto sciolto (0–15%) a molto denso (85–100%). Esempio 2.1 del Berardi: con e = 0,76, emax = 0,93 ed emin = 0,59 si ha DR = 0,50, cioè sabbia mediamente addensata.
+Fonte: Berardi R., Fondamenti di geotecnica, Città Studi Edizioni, § 2.6.1
+
+[A] Strato 1
+Domanda: Come sono dette, per dimensione dei grani, le terre come le {{sabbie}}, i cui grani, pensati come sfere equivalenti, hanno un {{diametro}} superiore a circa 0,06–0,07 mm? Terre a grana …
+Risposta: grossa
+Alternative: grana grossa; a grana grossa; grossolana; granulari; terre granulari
+Nota: Sono ghiaie, sabbie e ciottoli; sotto 0,06–0,07 mm si hanno le terre a grana fine (limi e argille). Per le terre a grana grossa si parla di addensamento, per quelle a grana fine di consistenza.
+Fonte: Berardi R., Fondamenti di geotecnica, Città Studi Edizioni, § 2.3, § 2.6
+
+[A1] Strato 2
+Domanda: Come si chiamano i sedimenti sciolti di spiagge e deserti, formati soprattutto da granelli di quarzo?
+Risposta: sabbie
+Alternative: sabbia
+Nota: Nella fig. 2.5 del Berardi la sabbia va da 0,06 a 2 mm (fine, media e grossa); oltre i 2 mm inizia la ghiaia. Le sabbie quarzose hanno grani di forma sferoidale perché il quarzo resiste all'alterazione chimica.
+Fonte: Berardi R., Fondamenti di geotecnica, Città Studi Edizioni, § 2.2, § 2.3
+
+[A2] Strato 2
+Domanda: Come si chiama la corda che passa per il centro di una circonferenza?
+Risposta: diametro
+Alternative: diametri; diametro equivalente
+Nota: Per i grani si usa un diametro «equivalente»: nella vagliatura è l'apertura del setaccio, nella sedimentazione il diametro della sfera che cade con la stessa velocità.
+Fonte: Berardi R., Fondamenti di geotecnica, Città Studi Edizioni, § 2.3
+
+[B] Strato 1
+Domanda: Come si chiamano gli spazi tra i grani di una terra, occupati da aria e acqua, il cui volume rapportato a quello dello scheletro {{solido}} dà l'indice e, e rapportato al volume totale dà la {{porosità}} n?
+Risposta: vuoti
+Alternative: vuoto; volume dei vuoti; spazi vuoti; pori; interstizi
+Nota: e = Vv/Vs e n = Vv/V = e/(1+e). Nelle terre a grana grossa e vale circa 0,4–0,9, in quelle a grana fine circa 0,4–3. Poiché i grani sono praticamente incompressibili, le variazioni di e indicano le variazioni di volume del terreno.
+Fonte: Berardi R., Fondamenti di geotecnica, Città Studi Edizioni, § 2.5
+
+[B1] Strato 2
+Domanda: Quale stato di aggregazione della materia ha forma e volume propri, a differenza di liquidi e gas?
+Risposta: solido
+Alternative: solida; solidi; stato solido
+Nota: In geotecnica lo scheletro solido è l'insieme dei grani. Il suo peso specifico Gs = γs/γw vale di solito 2,60–2,75, quindi γs è circa 26–27 kN/m³.
+Fonte: Berardi R., Fondamenti di geotecnica, Città Studi Edizioni, § 2.5
+
+[B2] Strato 2
+Domanda: Come si chiama, per un materiale come una roccia, un mattone o il calcestruzzo, la frazione del volume totale occupata dai pori?
+Risposta: porosità
+Alternative: porosita; n; porosità totale
+Nota: n = Vv/V = e/(1+e) ed è sempre compresa tra 0 e 1. Nei terreni è mediamente tra 0,25 e 0,70, a seconda del tipo di terreno.
+Fonte: Berardi R., Fondamenti di geotecnica, Città Studi Edizioni, § 2.5
+
+[C] Strato 1
+Domanda: Come si definisce una sabbia con pochi contatti tra i grani e molti spazi vuoti, il cui indice dei vuoti è vicino al {{massimo}} perché si è depositata senza costipamento né {{vibrazione}}?
+Risposta: sciolto
+Alternative: sciolta; sciolti; sciolte; molto sciolto; poco addensato; loose
+Nota: Secondo la tab. 2.5 una terra a grana grossa è sciolta per DR = 15–35% e molto sciolta sotto il 15%. Le sabbie sciolte sono l'eccezione tra i terreni a grana grossa: non sono buoni terreni di fondazione.
+Fonte: Berardi R., Fondamenti di geotecnica, Città Studi Edizioni, § 2.6.1, § 2.7
+
+[C1] Strato 2
+Domanda: Come si chiama il valore più alto che una grandezza può assumere, il contrario di minimo?
+Risposta: massimo
+Alternative: massima; max; valore massimo
+Nota: emax ed emin si ricavano con prove standardizzate: emax versando con delicatezza il materiale asciutto in un recipiente, emin addensandolo con la vibrazione.
+Fonte: Berardi R., Fondamenti di geotecnica, Città Studi Edizioni, § 2.6.1; ASTM D4253 e D4254 (indici di densità massima e minima)
+
+[C2] Strato 2
+Domanda: Come si chiama l'oscillazione meccanica rapida che si usa, con gli aghi vibranti, per compattare il calcestruzzo fresco nei casseri?
+Risposta: vibrazione
+Alternative: vibrazioni; vibratura; vibrocompattazione
+Nota: Anche le sabbie si addensano per vibrazione: il Berardi cita la sabbia in un contenitore fatto vibrare, che cambia stato di addensamento ma non natura. In cantiere si usano rulli vibranti e vibroflottazione.
+Fonte: Berardi R., Fondamenti di geotecnica, Città Studi Edizioni, § 2.1

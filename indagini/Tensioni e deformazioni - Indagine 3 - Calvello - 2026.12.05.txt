@@ -1,0 +1,71 @@
+Tensioni e deformazioni - Indagine 3 - Calvello - 2026.12.05
+
+[P] Domanda principale
+Domanda: Quale [[parametro]] [[adimensionale]] lega la tensione [[efficace]] [[orizzontale]] [[geostatica]] a quella [[verticale]] se la deformazione [[laterale]] è [[impedita]]? Nei terreni NC si stima con la formula di {{Jaky}} dall'{{angolo}} di resistenza al taglio, e cresce con l'{{OCR}} nei terreni [[sovraconsolidati]].
+Risposta: coefficiente di spinta a riposo
+Alternative: K0; Ko; K zero; coefficiente di spinta in quiete; spinta a riposo; coefficiente di pressione a riposo
+Nota: K0 = σ'h0/σ'v0. Per i terreni NC K0 ≈ 1 − sin φ' (circa 0,4–0,6); per quelli OC K0 = K0(NC)·OCR^α, con α ≈ 0,35–0,70 (in mancanza di dati 0,5). La tensione orizzontale totale si ottiene sommando u: σh0 = K0·σ'v0 + u.
+Fonte: Berardi R., Fondamenti di geotecnica, Città Studi Edizioni, § 3.5.1
+
+[A] Strato 1
+Domanda: Di quale ingegnere {{ungherese}} è la relazione empirica del 1944 che, nella forma semplificata 1 − sin φ', stima nei terreni normalmente consolidati il rapporto tra tensioni efficaci orizzontali e verticali? Lo stesso autore studiò le pressioni nei {{silos}}.
+Risposta: Jaky
+Alternative: Jáky; József Jáky; Jaky J.; formula di Jaky
+Nota: La forma completa è K0 = (1 + 2/3·sin φ')·(1 − sin φ')/(1 + sin φ'); quella semplificata 1 − sin φ' è stata confermata sperimentalmente da Mayne e Kulhawy (1982).
+Fonte: Berardi R., Fondamenti di geotecnica, Città Studi Edizioni, § 3.5.1
+
+[A1] Strato 2
+Domanda: Di quale nazionalità era Theodore von Kármán, pioniere dell'aerodinamica che ha dato il nome alla scia di vortici alternati dietro un cilindro?
+Risposta: ungherese
+Alternative: Ungheria; magiaro
+Nota: Il distacco alternato di vortici può mettere in vibrazione ciminiere, cavi e antenne; il crollo del ponte di Tacoma Narrows (1940) fu invece dovuto al flutter aeroelastico.
+Fonte: von Kármán T., Aerodynamics: Selected Topics in the Light of Their Historical Development, Cornell University Press
+
+[A2] Strato 2
+Domanda: Come si chiamano le strutture verticali, spesso cilindriche, per lo stoccaggio di cereali, cemento o altri materiali granulari, per le quali Janssen (1895) calcolò le pressioni sulle pareti?
+Risposta: silos
+Alternative: silo
+Nota: Secondo Janssen la pressione orizzontale in un silo tende a un valore limite con la profondità, perché parte del peso del materiale è trasferita alle pareti per attrito.
+Fonte: Janssen H.A. (1895), Versuche über Getreidedruck in Silozellen, Zeitschrift des Vereines Deutscher Ingenieure
+
+[B] Strato 1
+Domanda: Nel criterio di rottura di {{Coulomb}}, come si chiama il parametro φ' la cui tangente gioca il ruolo di coefficiente di {{attrito}} tra i grani e che per i terreni vale circa 20°–45°? … di resistenza al taglio
+Risposta: angolo
+Alternative: angolo di attrito; angolo d'attrito; angolo di resistenza al taglio; phi
+Nota: Con φ' = 30° si ottiene K0(NC) ≈ 1 − 0,5 = 0,5, valore usato nell'esempio 3.1 del Berardi. φ' si ricava da prove triassiali o di taglio diretto (Cap. 6).
+Fonte: Berardi R., Fondamenti di geotecnica, Città Studi Edizioni, § 3.5.1
+
+[B1] Strato 2
+Domanda: Quale ingegnere militare francese pubblicò nel 1776 una teoria della spinta delle terre sui muri di sostegno e dà il nome all'unità SI della carica elettrica?
+Risposta: Coulomb
+Alternative: Charles-Augustin de Coulomb; Charles Coulomb; de Coulomb
+Nota: Il suo Essai del 1773 (pubblicato nel 1776) introdusse il criterio di resistenza τ = c + σ·tan φ e il metodo del cuneo per la spinta sui muri.
+Fonte: Coulomb C.A. (1776), Essai sur une application des règles de maximis et minimis à quelques problèmes de statique relatifs à l'architecture, Mémoires de Mathématique et de Physique présentés à l'Académie Royale des Sciences par divers Savans, vol. 7
+
+[B2] Strato 2
+Domanda: Come si chiama la forza che si oppone allo scorrimento relativo tra due superfici a contatto e che, secondo le leggi di Amontons, è proporzionale alla forza normale?
+Risposta: attrito
+Alternative: forza d'attrito; forza di attrito; frizione
+Nota: Il rapporto tra forza tangenziale limite e forza normale è il coefficiente d'attrito μ = tan φ.
+Fonte: Amontons G. (1699), De la résistance causée dans les machines, Mémoires de l'Académie Royale des Sciences
+
+[C] Strato 1
+Domanda: Quale sigla inglese indica il rapporto tra la massima tensione verticale efficace subita in passato da un terreno e quella attuale, pari a 1 nei terreni NC e maggiore di 1 dopo uno scarico tensionale dovuto, per esempio, a {{scavi}} o al ritiro dei {{ghiacciai}}?
+Risposta: OCR
+Alternative: over consolidation ratio; overconsolidation ratio; rapporto di preconsolidazione; rapporto di sovraconsolidazione; grado di sovraconsolidazione
+Nota: OCR = σ'p/σ'v0 ≥ 1. Dopo uno scarico l'OCR è maggiore vicino alla superficie e tende a 1 in profondità; un terreno OC è meno deformabile e più resistente di uno NC.
+Fonte: Berardi R., Fondamenti di geotecnica, Città Studi Edizioni, § 3.5
+
+[C1] Strato 2
+Domanda: Come si chiamano le operazioni di asportazione di terreno, eseguite per esempio con escavatori, necessarie per realizzare fondazioni, trincee o vani interrati?
+Risposta: scavi
+Alternative: scavo; sbancamenti; sbancamento; escavazioni
+Nota: Uno scavo riduce le tensioni verticali efficaci nel terreno sottostante: rispetto al nuovo stato, il terreno si comporta come sovraconsolidato.
+Fonte: Berardi R., Fondamenti di geotecnica, Città Studi Edizioni, § 3.5
+
+[C2] Strato 2
+Domanda: Come si chiamano le grandi masse di ghiaccio che scorrono lentamente verso valle e che, durante le glaciazioni, hanno coperto e caricato ampie zone dell'Europa settentrionale e delle Alpi?
+Risposta: ghiacciai
+Alternative: ghiacciaio; calotte glaciali; calotta glaciale; ghiacci
+Nota: Il peso dei ghiacci ha caricato i depositi sottostanti; il loro ritiro li ha scaricati, lasciando argille e till fortemente sovraconsolidati.
+Fonte: Lancellotta R., Geotecnica, Zanichelli; Berardi R., Fondamenti di geotecnica, Città Studi Edizioni, § 3.5 (scarico tensionale e OCR)

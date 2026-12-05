@@ -1,0 +1,71 @@
+Filtrazione e consolidazione - Indagine 1 - Calvello - 2026.12.05
+
+[P] Domanda principale
+Domanda: Quale [[legge]] [[sperimentale]], formulata nel [[1856]] studiando i [[filtri]] delle [[fontane]] [[pubbliche]] di [[Digione]], stabilisce una dipendenza [[lineare]] tra la velocità {{apparente}} di filtrazione e il {{gradiente}} idraulico, valida in regime [[laminare]], tramite il coefficiente di {{conducibilità}} idraulica k?
+Risposta: legge di Darcy
+Alternative: Darcy; v = k·i; va = k·i; v = k i; legge di filtrazione di Darcy
+Nota: Henry Darcy la ricavò nel 1856 dalle prove sui filtri a sabbia dell'acquedotto di Digione: va = k·i. Vale in regime laminare, condizione praticamente sempre verificata nei terreni (Re < 1).
+Fonte: Berardi R., Fondamenti di geotecnica, Città Studi Edizioni, § 4.3
+
+[A] Strato 1
+Domanda: Come si definisce la velocità di filtrazione riferita all'intera {{sezione}} di terreno, grani compresi, anziché alla sola area dei {{pori}}, ottenuta dividendo la portata Q per l'area totale A?
+Risposta: apparente
+Alternative: velocità apparente; velocità di Darcy; superficiale; velocità superficiale; fittizia
+Nota: Si ha va = Q/A = n·v: la velocità apparente è sempre minore di quella effettiva. Si usa perché le traiettorie reali nei pori sono tortuose e le velocità molto variabili.
+Fonte: Berardi R., Fondamenti di geotecnica, Città Studi Edizioni, § 4.3
+
+[A1] Strato 2
+Domanda: In geometria e in idraulica, come si chiama la figura piana che si ottiene tagliando un solido o una condotta con un piano perpendicolare al suo asse?
+Risposta: sezione
+Alternative: sezione trasversale; sezioni; sezione retta
+Nota: La portata attraverso una sezione di area A è Q = va·A: nella filtrazione A è l'area totale, comprensiva di grani e pori.
+Fonte: Citrini D., Noseda G., Idraulica, Casa Editrice Ambrosiana
+
+[A2] Strato 2
+Domanda: Come si chiamano i piccoli spazi vuoti presenti in un materiale, per esempio in una spugna, in un mattone o tra i grani di una sabbia?
+Risposta: pori
+Alternative: poro; vuoti; interstizi
+Nota: La velocità effettiva dell'acqua nei pori è v = va/n, con n porosità: è sempre maggiore della velocità apparente va = Q/A.
+Fonte: Berardi R., Fondamenti di geotecnica, Città Studi Edizioni, § 4.3
+
+[B] Strato 1
+Domanda: Come si chiama il numero puro i, rapporto tra la {{perdita}} di carico {{piezometrico}} e la lunghezza del percorso di filtrazione, analogo alla pendenza motrice della Meccanica dei Fluidi? … idraulico
+Risposta: gradiente
+Alternative: gradiente idraulico; i
+Nota: i = −dh/ds. È una differenza di carico (di energia), e non di pressione, a mettere in moto l'acqua nel terreno.
+Fonte: Berardi R., Fondamenti di geotecnica, Città Studi Edizioni, § 4.3–4.4
+
+[B1] Strato 2
+Domanda: In una condotta, come si chiama la diminuzione del carico (energia per unità di peso) dovuta agli attriti, che può essere distribuita lungo il percorso o concentrata in una singolarità? … di carico
+Risposta: perdita
+Alternative: perdite; perdita di carico; perdite di carico; dissipazione
+Nota: Nel moto di filtrazione la perdita di carico Δh tra due punti è dovuta alla resistenza al moto offerta dallo scheletro solido.
+Fonte: Citrini D., Noseda G., Idraulica, Casa Editrice Ambrosiana
+
+[B2] Strato 2
+Domanda: Come si chiama il carico h = z + u/γw, somma della quota geodetica e dell'altezza rappresentatrice della pressione, che si legge come livello dell'acqua in un tubo infisso nel terreno?
+Risposta: piezometrico
+Alternative: carico piezometrico; piezometrica; altezza piezometrica
+Nota: Nei terreni l'altezza cinetica v²/2g raramente supera il millimetro, perciò il carico piezometrico coincide in pratica con il carico totale H di Bernoulli.
+Fonte: Berardi R., Fondamenti di geotecnica, Città Studi Edizioni, § 4.3
+
+[C] Strato 1
+Domanda: Il coefficiente k, che ha le dimensioni di una {{velocità}} e varia da 10⁻¹–10⁻² m/s nelle {{ghiaie}} fino a 10⁻⁹–10⁻¹¹ m/s nelle argille omogenee, si chiama coefficiente di … idraulica.
+Risposta: conducibilità
+Alternative: conducibilita; conduttività; conduttivita; permeabilità; coefficiente di permeabilità
+Nota: Nessun altro parametro ingegneristico varia di tanti ordini di grandezza: k va misurato, meglio in sito. Una stima empirica per le sabbie è la formula di Hazen k(cm/s) = (90÷120)·d10² con d10 in cm.
+Fonte: Berardi R., Fondamenti di geotecnica, Città Studi Edizioni, § 4.3
+
+[C1] Strato 2
+Domanda: Quale grandezza cinematica, rapporto tra lo spazio percorso e il tempo impiegato, si misura nel Sistema Internazionale in metri al secondo?
+Risposta: velocità
+Alternative: velocita; velocità media
+Nota: Il coefficiente k è la velocità apparente che si avrebbe con gradiente unitario (i = 1), per questo si misura in m/s.
+Fonte: BIPM, Il Sistema Internazionale di Unità (SI)
+
+[C2] Strato 2
+Domanda: Come si chiamano i terreni a grana grossa con particelle di diametro compreso tra 2 e 60 mm?
+Risposta: ghiaie
+Alternative: ghiaia; ghiaioso; ghiaiosi
+Nota: Sono i terreni più permeabili (k ≈ 10⁻¹–10⁻² m/s): per questo si usano come strati drenanti e filtri.
+Fonte: AGI (1977), Raccomandazioni sulla programmazione ed esecuzione delle indagini geotecniche

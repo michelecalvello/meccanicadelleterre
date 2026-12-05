@@ -1,0 +1,71 @@
+Comportamento meccanico - Indagine 1 - Calvello - 2026.12.05
+
+[P] Domanda principale
+Domanda: Dalla condizione a {{riposo}}, se la tensione [[orizzontale]] [[efficace]] [[aumenta]] a tensione [[verticale]] [[costante]] fino a diventare la [[massima]], si giunge a [[rottura]] in quale stato limite, con cerchio di {{Mohr}} tangente all'[[inviluppo]] e coefficiente [[Kp]], usato per le opere di {{sostegno}}?
+Risposta: stato limite passivo
+Alternative: passivo; stato passivo; condizione passiva; equilibrio limite passivo; stato di equilibrio limite passivo; resistenza passiva; spinta passiva
+Nota: Per c' = 0 e tensioni verticale e orizzontale principali vale σ'h,P/σ'v0 = KP = (1 + sin φ')/(1 − sin φ'), coefficiente di resistenza passiva (circa 3 per φ' = 30°). Il caso opposto è lo stato limite attivo, con KA = 1/KP: risulta KA < K0 < KP.
+Fonte: Berardi R., Fondamenti di geotecnica, Città Studi Edizioni, § 6.3.1
+
+[A] Strato 1
+Domanda: Come si chiama la condizione geostatica di un deposito con deformazioni {{laterali}} nulle, in cui K0 = σ'h0/σ'v0 vale per i terreni {{normalconsolidati}} circa 1 − sin φ' (formula di Jaky)? Condizione a …
+Risposta: riposo
+Alternative: a riposo; condizione a riposo; stato a riposo; spinta a riposo
+Nota: Da una condizione a riposo le tensioni orizzontali possono diminuire fino allo stato limite attivo o aumentare fino a quello passivo. Nel carico monodimensionale a K0 costante non si arriva mai a rottura.
+Fonte: Berardi R., Fondamenti di geotecnica, Città Studi Edizioni, § 6.3.1
+
+[A1] Strato 2
+Domanda: Come si chiamano, con un aggettivo, le deformazioni orizzontali di un elemento di terreno, impedite per esempio nella prova edometrica? Deformazioni …
+Risposta: laterali
+Alternative: laterale; trasversali; trasversale
+Nota: Con deformazioni laterali nulle il carico è monodimensionale: è la condizione di un deposito esteso che si forma per sedimentazione, riprodotta in laboratorio dall'edometro.
+Fonte: Berardi R., Fondamenti di geotecnica, Città Studi Edizioni, § 6.3.1
+
+[A2] Strato 2
+Domanda: Come si definisce un terreno che nella sua storia non ha mai subito una tensione efficace verticale maggiore di quella attuale (OCR = 1)?
+Risposta: normalconsolidati
+Alternative: normalconsolidato; normalconsolidata; normalconsolidate; normalmente consolidato; normalmente consolidati; NC
+Nota: OCR = σ'p/σ'v0 è il grado di sovraconsolidazione. Per terre a grana grossa e a grana fine NC si assume in genere c' = 0.
+Fonte: Berardi R., Fondamenti di geotecnica, Città Studi Edizioni, § 6.3.1
+
+[B] Strato 1
+Domanda: Quale ingegnere {{tedesco}} generalizzò nel 1900 il criterio di Coulomb, sostituendo alla retta una curva intrinseca τ = f(σ) da determinare sperimentalmente, e dà il nome al {{cerchio}} che rappresenta lo stato tensionale nel piano (σ, τ)?
+Risposta: Mohr
+Alternative: Christian Otto Mohr; Otto Mohr
+Nota: Il criterio di rottura di Mohr-Coulomb in tensioni efficaci è |τ| = c' + σ' tan φ': sono sicuri gli stati i cui cerchi di Mohr restano interni alle due semirette di inviluppo.
+Fonte: Berardi R., Fondamenti di geotecnica, Città Studi Edizioni, § 6.3.1
+
+[B1] Strato 2
+Domanda: Di quale nazionalità erano Rudolf Diesel, inventore del motore a combustione interna che porta il suo nome, e Carl Benz, pioniere dell'automobile?
+Risposta: tedesco
+Alternative: tedesca; tedeschi; Germania
+Nota: Christian Otto Mohr (1835–1918) era tedesco come Diesel e Benz; insegnò meccanica tecnica a Stoccarda e a Dresda.
+Fonte: Berardi R., Fondamenti di geotecnica, Città Studi Edizioni, § 6.3.1
+
+[B2] Strato 2
+Domanda: Come si chiama la figura piana formata dai punti la cui distanza da un punto fisso, detto centro, è minore o uguale al raggio?
+Risposta: cerchio
+Alternative: cerchi; circolo
+Nota: Nel piano di Mohr il cerchio ha centro in (σ'1 + σ'3)/2 e raggio (σ'1 − σ'3)/2, che è la massima tensione tangenziale.
+Fonte: Berardi R., Fondamenti di geotecnica, Città Studi Edizioni, § 6.3.1
+
+[C] Strato 1
+Domanda: {{Muri}} a gravità, paratie e palancolate sono opere di …: il loro progetto richiede di valutare le {{spinte}} che il terreno esercita su di esse.
+Risposta: sostegno
+Alternative: contenimento; sostegno dei terreni; opere di sostegno
+Nota: Per le opere di sostegno si usano le condizioni limite attiva e passiva; formulazioni più generali di KA e KP includono anche la coesione e l'attrito terreno-muro.
+Fonte: Berardi R., Fondamenti di geotecnica, Città Studi Edizioni, § 6.3.1; NTC 2018 (D.M. 17/01/2018), § 6.5
+
+[C1] Strato 2
+Domanda: Come si chiamano le strutture verticali in muratura o in calcestruzzo che delimitano gli ambienti di un edificio o, se a gravità, sostengono un terrapieno con il proprio peso?
+Risposta: Muri
+Alternative: muro; muri di sostegno; muro di sostegno; muri a gravità
+Nota: Un muro a gravità è un'opera di sostegno rigida: resiste alla spinta del terreno con il proprio peso, a differenza delle paratie, opere flessibili infisse nel terreno.
+Fonte: NTC 2018 (D.M. 17/01/2018), § 6.5; Berardi R., Fondamenti di geotecnica, Città Studi Edizioni, § 6.3.1
+
+[C2] Strato 2
+Domanda: Come si chiamano le forze risultanti delle pressioni che un terrapieno esercita su un muro, calcolate per esempio con le teorie di Rankine o di Coulomb?
+Risposta: spinte
+Alternative: spinta; spinte delle terre; spinta delle terre; spinta del terreno
+Nota: Per un terreno incoerente con superficie orizzontale la spinta attiva su un muro di altezza H vale S = ½·γ·H²·KA.
+Fonte: Rankine W.J.M. (1857), On the stability of loose earth, Philosophical Transactions of the Royal Society of London

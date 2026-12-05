@@ -21,29 +21,12 @@ Simulatori delle prove di laboratorio:
 | `prova-edometrica.html` | Simulatore della prova edometrica: curve di consolidazione (Casagrande e Taylor), curva di compressibilità e–log σ'<sub>v</sub>, isocrone, modulo edometrico |
 | `prova-taglio-diretto.html` | Simulatore della prova di taglio diretto: curve τ–δ<sub>h</sub> e dilatanza, inviluppo di Mohr-Coulomb, stima di Δu e cerchi di Mohr |
 | `prove-triassiali.html` | Simulatore delle prove triassiali (CD, CU, UU) con modelli Cam Clay (MCC e OCC): percorsi di sforzo p'–q, piano e–ln p', q–ε<sub>a</sub> e ε<sub>v</sub>–ε<sub>a</sub> |
-| `fogli/modello-indagine.xlsx` | Modello vuoto per scrivere una nuova indagine |
-| `fogli/indagine-di-tutto-un-po-terreni-saturi.xlsx` | "Terreni saturi" (Di tutto un po') |
-| `fogli/indagine-di-tutto-un-po-compressibilita.xlsx` | "Compressibilità" (Di tutto un po') |
-| `fogli/indagine-di-tutto-un-po-azioni-sismiche.xlsx` | "Azioni sismiche" (Di tutto un po') |
-| `fogli/indagine-identificazione-e-classificazione-dimensione-dei-grani.xlsx` | "Dimensione dei grani" (Identificazione e classificazione) |
-| `fogli/indagine-identificazione-e-classificazione-consistenza.xlsx` | "Consistenza" (Identificazione e classificazione) |
-| `fogli/indagine-identificazione-e-classificazione-stato-delle-sabbie.xlsx` | "Stato delle sabbie" (Identificazione e classificazione) |
-| `fogli/indagine-tensioni-e-deformazioni-stato-di-sforzo.xlsx` | "Stato di sforzo" (Tensioni e deformazioni) |
-| `fogli/indagine-tensioni-e-deformazioni-acqua-nei-pori.xlsx` | "Acqua nei pori" (Tensioni e deformazioni) |
-| `fogli/indagine-tensioni-e-deformazioni-spinte-orizzontali.xlsx` | "Spinte orizzontali" (Tensioni e deformazioni) |
-| `fogli/indagine-filtrazione-e-consolidazione-moto-nei-pori.xlsx` | "Moto nei pori" (Filtrazione e consolidazione) |
-| `fogli/indagine-filtrazione-e-consolidazione-scavi-sotto-falda.xlsx` | "Scavi sotto falda" (Filtrazione e consolidazione) |
-| `fogli/indagine-filtrazione-e-consolidazione-argilla-sotto-carico.xlsx` | "Argilla sotto carico" (Filtrazione e consolidazione) |
-| `fogli/indagine-comportamento-meccanico-tensioni-orizzontali.xlsx` | "Tensioni orizzontali" (Comportamento meccanico) |
-| `fogli/indagine-comportamento-meccanico-grandi-spostamenti.xlsx` | "Grandi spostamenti" (Comportamento meccanico) |
-| `fogli/indagine-comportamento-meccanico-post-picco.xlsx` | "Post-picco" (Comportamento meccanico) |
-| `fogli/indagine-prove-di-laboratorio-storia-tensionale.xlsx` | "Storia tensionale" (Prove di laboratorio) |
-| `fogli/indagine-prove-di-laboratorio-picco-e-residuo.xlsx` | "Picco e residuo" (Prove di laboratorio) |
-| `fogli/indagine-prove-di-laboratorio-breve-termine.xlsx` | "Breve termine" (Prove di laboratorio) |
+| `indagini/modello-indagine.txt` | Modello vuoto (testo) per scrivere una nuova indagine, con le istruzioni nei commenti |
+| `indagini/*.txt` | Le 18 indagini del gioco, una per file, intitolate `Categoria - Indagine N - Autore - aaaa.mm.dd` |
 
-## Contenitori
+## Categorie
 
-Le indagini sono raccolte in sei contenitori, scelti con la colonna `contenitore` del foglio:
+Le indagini sono raccolte in sei categorie, indicate nel titolo di ciascuna:
 
 1. Identificazione e classificazione
 2. Tensioni e deformazioni
@@ -52,9 +35,8 @@ Le indagini sono raccolte in sei contenitori, scelti con la colonna `contenitore
 5. Prove di laboratorio
 6. Di tutto un po'
 
-I contenitori ancora senza indagini compaiono nella pagina come "in preparazione".
-Le partite dei contenitori 1–5 si basano soprattutto su Berardi R., *Fondamenti di geotecnica*, Città Studi Edizioni (cap. 1–2; cap. 3; cap. 4 e § 5.1–5.2; § 6.1–6.3; § 9.1–9.5), con alcune domande di cultura ingegneristica tratte da altre fonti, citate in ogni domanda.
-I fogli preparati con il vecchio modello (colonna `livello` con 1 - Base, 2 - Intermedio, 3 - Avanzato) sono ancora accettati e finiscono in "Di tutto un po'"; lo stesso vale per i fogli con il vecchio nome "Per iniziare".
+Le categorie ancora senza indagini compaiono nella pagina come "in preparazione".
+Le indagini delle categorie 1–5 si basano soprattutto su Berardi R., *Fondamenti di geotecnica*, Città Studi Edizioni (cap. 1–2; cap. 3; cap. 4 e § 5.1–5.2; § 6.1–6.3; § 9.1–9.5), con alcune domande di cultura ingegneristica tratte da altre fonti, citate in ogni domanda.
 
 ## Regole del gioco
 
@@ -71,15 +53,35 @@ I fogli preparati con il vecchio modello (colonna `livello` con 1 - Base, 2 - In
 
 Nella pagina del gioco, il pannello **Scarica o aggiungi indagini**, in fondo alla schermata iniziale, permette di:
 
-- scaricare il modello vuoto e il foglio di calcolo (.xlsx) di ogni indagine presente, per correggerlo o usarlo come esempio;
-- caricare un foglio compilato: la pagina controlla le regole, segnala eventuali errori riga per riga e, se il foglio è valido, aggiunge l'indagine **solo nel browser** in cui è stato caricato.
+- scaricare il modello vuoto e il file di testo (.txt) di ogni indagine presente, per correggerlo o usarlo come esempio;
+- caricare un file compilato: la pagina controlla le regole, segnala eventuali errori blocco per blocco e, se il file è valido, aggiunge l'indagine **solo nel browser** in cui è stato caricato.
 
-Per rendere un'indagine visibile a tutti va aggiunta a `cheatsheet.html` nel repository, insieme al foglio in `fogli/`.
+Per rendere un'indagine visibile a tutti va aggiunto il suo file in `indagini/` e il suo testo nei dati di `cheatsheet.html` (blocco `indagini-data`).
 
-### Come compilare il foglio
+### Formato del file
 
-Compila una copia di `fogli/modello-indagine.xlsx` (un file = un'indagine da 10 righe; istruzioni nel foglio "Istruzioni"), scegliendo il contenitore dal menu a tendina.
-Nella colonna `domanda` scrivi gli indizi come `{{parola}}` e, solo nella riga P, le 9 parole oscurate come `[[parola]]`.
+Un file di testo semplice (UTF-8) per indagine, chiamato come il suo titolo. Le righe che iniziano con `#` sono commenti.
+
+```
+Tensioni e deformazioni - Indagine 4 - Rossi - 2027.01.15
+
+[P] Domanda principale
+Domanda: … 3 indizi {{parola}} e 9 parole oscurate [[parola]] …
+Risposta: risposta canonica
+Alternative: altra risposta; un'altra ancora
+Nota: spiegazione mostrata dopo la risposta
+Fonte: riferimento bibliografico
+
+[A] Strato 1
+Domanda: … 2 indizi {{parola}} …
+…
+[A1] Strato 2
+…
+```
+
+- **Titolo** (prima riga): categoria, `Indagine N`, cognome dell'autore e data `aaaa.mm.dd`, separati da ` - `.
+- **Blocchi**: `[P]`, poi `[A]`, `[A1]`, `[A2]`, `[B]`, `[B1]`, `[B2]`, `[C]`, `[C1]`, `[C2]`, ciascuno con i campi `Domanda`, `Risposta`, `Alternative`, `Nota`, `Fonte`.
+- La risposta di ogni blocco di strato 1 e 2 coincide con la parola-indizio corrispondente nella domanda superiore.
 
 ## Pubblicazione su GitHub Pages
 

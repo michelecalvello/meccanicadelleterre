@@ -1,0 +1,71 @@
+Prove di laboratorio - Indagine 1 - Calvello - 2026.12.05
+
+[P] Domanda principale
+Domanda: Quale [[tensione]] [[verticale]] [[efficace]], la [[massima]] mai [[sperimentata]] da un deposito {{sovraconsolidato}}, si ricava dalla curva [[edometrica]] con la costruzione di {{Casagrande}}, tra la {{bisettrice}} e il prolungamento del tratto [[vergine]] e, rapportata alla tensione [[geostatica]], fornisce l'[[OCR]]?
+Risposta: tensione di preconsolidazione
+Alternative: pressione di preconsolidazione; preconsolidazione; σ'p; sigma'p; tensione di sovraconsolidazione
+Nota: Si indica con σ'p. Nel piano (log σ'v; e) si sceglie il punto di massima curvatura, si tracciano tangente, orizzontale e bisettrice: l'intersezione della bisettrice con il prolungamento del tratto vergine dà σ'p. Superato σ'p il provino si comporta come normalconsolidato (NC).
+Fonte: Berardi R., Fondamenti di geotecnica, Città Studi Edizioni, § 9.3.1
+
+[A] Strato 1
+Domanda: Come si definisce un terreno argilloso che, in prova edometrica, percorre prima un tratto di {{ricompressione}} a comportamento quasi {{elastico}}, perché la tensione verticale efficace attuale è minore della massima subita in passato?
+Risposta: sovraconsolidato
+Alternative: sovraconsolidata; sovraconsolidati; sovraconsolidate; OC; overconsolidated
+Nota: Per un terreno sovraconsolidato (OC) risulta OCR = σ'p/σ'v0 > 1. In genere l'OCR diminuisce con la profondità tendendo a 1.
+Fonte: Berardi R., Fondamenti di geotecnica, Città Studi Edizioni, § 9.3.1 e § 9.3.4
+
+[A1] Strato 2
+Domanda: Come si chiama il tratto iniziale, poco compressibile, della curva edometrica, percorso fino alla massima tensione già subita, il cui indice cr vale circa 0,05–0,2 volte cc? Tratto di …
+Risposta: ricompressione
+Alternative: tratto di ricompressione; ricarico; ricompressioni
+Nota: Il suo indice è cr = −Δe/Δlog σ'v. Il Berardi indica per cr un intervallo orientativo di 0,05·cc–0,2·cc.
+Fonte: Berardi R., Fondamenti di geotecnica, Città Studi Edizioni, § 9.3.2
+
+[A2] Strato 2
+Domanda: Come si definisce il comportamento di un materiale le cui deformazioni si recuperano completamente allo scarico, come nel tratto iniziale della prova di trazione di un acciaio (legge di Hooke)?
+Risposta: elastico
+Alternative: elastica; elasticità; elastici; reversibile; lineare elastico
+Nota: Nel tratto elastico vale σ = E·ε. Il Berardi paragona la curva edometrica con scarico e ricarico a quella dei metalli in trazione: deformazioni reversibili al di sotto di σ'p, anche irreversibili al di sopra.
+Fonte: Berardi R., Fondamenti di geotecnica, Città Studi Edizioni, § 9.3.2; Belluzzi O., Scienza delle costruzioni, Zanichelli
+
+[B] Strato 1
+Domanda: Quale geotecnico, professore a {{Harvard}} e collaboratore di Terzaghi, ha dato il nome alla costruzione grafica per ricavare σ'p e al metodo che ricava cv dalla curva cedimenti–{{logaritmo}} del tempo?
+Risposta: Casagrande
+Alternative: Arthur Casagrande; A. Casagrande
+Nota: Arthur Casagrande (1902–1981). Nel suo metodo cv = 0,196·(H50/2)²/t50, con t50 tempo al 50% della consolidazione e drenaggio da entrambe le facce del provino; il metodo di Taylor usa invece la radice del tempo.
+Fonte: Berardi R., Fondamenti di geotecnica, Città Studi Edizioni, § 9.3.1 e § 9.3.3
+
+[B1] Strato 2
+Domanda: Quale università statunitense, la più antica degli Stati Uniti (fondata nel 1636), ha sede a Cambridge, nel Massachusetts?
+Risposta: Harvard
+Alternative: Harvard University; Università di Harvard
+Nota: Ad Harvard Arthur Casagrande insegnò dal 1932 e fondò uno dei più importanti laboratori di meccanica delle terre; tra i suoi allievi molti protagonisti della geotecnica del Novecento.
+Fonte: Harvard University, harvard.edu
+
+[B2] Strato 2
+Domanda: Come si chiama la funzione matematica inversa dell'esponenziale, detta decimale in base 10 e naturale in base e?
+Risposta: logaritmo
+Alternative: logaritmi; log; logaritmo decimale; logaritmica
+Nota: Nel piano (log σ'v; e) la curva edometrica tende a linearizzarsi: per questo cc, cs e cr sono pendenze rispetto a log σ'v. Anche la curva cedimenti–tempo si traccia in scala logaritmica.
+Fonte: Bramanti M., Pagani C.D., Salsa S., Analisi matematica 1, Zanichelli; Berardi R., Fondamenti di geotecnica, Città Studi Edizioni, § 9.3
+
+[C] Strato 1
+Domanda: Nella costruzione di Casagrande, come si chiama la retta che divide a metà l'angolo formato dall'orizzontale e dalla {{tangente}} alla curva edometrica nel punto di massima {{curvatura}}?
+Risposta: bisettrice
+Alternative: bisettrici; bisettrice dell'angolo
+Nota: L'intersezione della bisettrice con il prolungamento del tratto di compressione vergine individua σ'p. La costruzione si esegue nel piano (log σ'v; e).
+Fonte: Berardi R., Fondamenti di geotecnica, Città Studi Edizioni, § 9.3.1
+
+[C1] Strato 2
+Domanda: Come si chiama la retta che passa per un punto di una curva con pendenza pari alla derivata della curva in quel punto?
+Risposta: tangente
+Alternative: retta tangente; tangenti
+Nota: Nella costruzione di Casagrande si tracciano dal punto di massima curvatura la tangente alla curva e la retta orizzontale; la bisettrice dell'angolo tra le due porta a σ'p.
+Fonte: Bramanti M., Pagani C.D., Salsa S., Analisi matematica 1, Zanichelli
+
+[C2] Strato 2
+Domanda: Quale grandezza geometrica, inversa del raggio del cerchio osculatore, misura quanto una curva si discosta da una retta? In una trave inflessa vale M/(E·I).
+Risposta: curvatura
+Alternative: curvature; massima curvatura
+Nota: Nella curva edometrica il punto di massima curvatura (raggio minimo) è il punto di partenza della costruzione di Casagrande: da esso si tracciano tangente, orizzontale e bisettrice.
+Fonte: Belluzzi O., Scienza delle costruzioni, Zanichelli; Berardi R., Fondamenti di geotecnica, Città Studi Edizioni, § 9.3.1

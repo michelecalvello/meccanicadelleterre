@@ -1,0 +1,102 @@
+# MODELLO DI INDAGINE · Gioco a indizi · Meccanica delle terre
+#
+# Le righe che iniziano con # sono commenti e non vengono lette: puoi cancellarle.
+# Salva il file come testo semplice (.txt, codifica UTF-8) e chiamalo come il titolo,
+# per esempio "Tensioni e deformazioni - Indagine 4 - Rossi - 2027.01.15.txt".
+#
+# TITOLO (prima riga non commentata): quattro campi separati da " - "
+#   Categoria - Indagine N - Cognome dell'autore - data aaaa.mm.dd
+#   Categorie: Identificazione e classificazione; Tensioni e deformazioni;
+#   Filtrazione e consolidazione; Comportamento meccanico; Prove di laboratorio;
+#   Di tutto un po'
+#
+# DOMANDE: 10 blocchi, ciascuno aperto dal suo codice tra parentesi quadre.
+#   [P]  domanda principale: esattamente 3 indizi {{parola}} (diventano A, B, C)
+#        ed esattamente 9 parole oscurate [[parola]], una per ogni bonus possibile
+#   [A] [B] [C]  strato 1: risposta = la parola-indizio corrispondente di P;
+#        esattamente 2 indizi {{parola}} (diventano A1, A2 / B1, B2 / C1, C2)
+#   [A1] … [C2]  strato 2: risposta = la parola-indizio corrispondente;
+#        nessun segno speciale
+#
+# CAMPI di ogni blocco (uno per riga; un testo lungo può continuare a capo):
+#   Domanda:     testo della domanda
+#   Risposta:    risposta canonica, quella mostrata quando la domanda è risolta
+#   Alternative: altre risposte accettate, separate da ; (maiuscole, accenti,
+#                articolo iniziale e piccoli refusi sono già tollerati)
+#   Nota:        spiegazione mostrata dopo la risposta
+#   Fonte:       riferimento bibliografico o normativo
+#
+# Caricamento: nella pagina del gioco apri "Scarica o aggiungi indagini" e scegli il file;
+# la pagina controlla le regole e segnala eventuali errori blocco per blocco.
+
+Categoria - Indagine N - Cognome - aaaa.mm.dd
+
+[P] Domanda principale
+Domanda:
+Risposta:
+Alternative:
+Nota:
+Fonte:
+
+[A] Strato 1
+Domanda:
+Risposta:
+Alternative:
+Nota:
+Fonte:
+
+[A1] Strato 2
+Domanda:
+Risposta:
+Alternative:
+Nota:
+Fonte:
+
+[A2] Strato 2
+Domanda:
+Risposta:
+Alternative:
+Nota:
+Fonte:
+
+[B] Strato 1
+Domanda:
+Risposta:
+Alternative:
+Nota:
+Fonte:
+
+[B1] Strato 2
+Domanda:
+Risposta:
+Alternative:
+Nota:
+Fonte:
+
+[B2] Strato 2
+Domanda:
+Risposta:
+Alternative:
+Nota:
+Fonte:
+
+[C] Strato 1
+Domanda:
+Risposta:
+Alternative:
+Nota:
+Fonte:
+
+[C1] Strato 2
+Domanda:
+Risposta:
+Alternative:
+Nota:
+Fonte:
+
+[C2] Strato 2
+Domanda:
+Risposta:
+Alternative:
+Nota:
+Fonte:
