@@ -117,7 +117,9 @@ aside{display:grid;gap:16px;min-width:0}
 .meter .g{font-family:var(--f-display);font-stretch:125%;font-weight:800;font-size:30px;color:var(--water)}
 .meter span{font-variant-numeric:tabular-nums}
 .howto{background:transparent;border:1px solid var(--line);border-radius:10px;padding:14px 16px;font-size:14.5px;color:var(--muted)}
-.howto ol{margin:8px 0 0;padding-left:20px;display:grid;gap:4px}
+.howto ol{margin:8px 0 0;padding-left:20px;column-gap:40px}
+.howto li{break-inside:avoid;margin-bottom:6px}
+@media (min-width:860px){.howto ol{columns:2}}
 .howto b{color:var(--ink)}
 .reset{justify-self:start}
 .topbar{display:flex;justify-content:space-between;align-items:center;gap:12px;margin-bottom:-6px}
@@ -184,6 +186,14 @@ body,.card,.bore,.tab,.node{transition:background-color .25s,color .25s,border-c
 .runbar .acts p{margin:0;font-size:14px}
 .runbar .btn{font-size:14px;padding:8px 12px}
 .btn.warn{background:var(--bad);border-color:var(--bad);color:var(--paper)}
+/* Scelta dell'indagine */
+.picks{display:grid;gap:8px}
+.pick{font:inherit;cursor:pointer;display:flex;align-items:center;gap:12px;text-align:left;padding:12px 14px;border:1px solid var(--line);border-radius:8px;background:var(--bg);color:var(--ink)}
+.pick:hover{border-color:var(--water)}
+.pick:focus-visible{outline:2px solid var(--ochre);outline-offset:2px}
+.pick .n{font-family:var(--f-mono);font-size:12px;font-weight:600;color:var(--muted);min-width:1.5em}
+.pick b{flex:1;min-width:0;font-weight:700;overflow-wrap:anywhere}
+.pick .p{font-family:var(--f-display);font-stretch:125%;font-weight:800;color:var(--water)}
 /* Indagini del contenitore */
 .strip{display:flex;flex-wrap:wrap;gap:8px;align-items:center}
 .strip .lbl{color:var(--muted);margin-right:4px}
@@ -241,6 +251,16 @@ body,.card,.bore,.tab,.node{transition:background-color .25s,color .25s,border-c
   <nav class="tabs" role="tablist" id="tabs" aria-label="Contenitori"></nav>
   <div class="runbar" id="runbar" hidden></div>
   <nav class="strip" id="strip" aria-label="Indagini del contenitore"></nav>
+  <section class="howto" id="howto">
+    <h2>Come si gioca</h2>
+    <ol>
+      <li>Nella domanda principale ci sono <b>9 parole oscurate</b>, tante quanti i bonus che puoi guadagnare. Le parole <b>tratteggiate</b> sono indizi.</li>
+      <li>Apri un indizio: è una domanda in chiaro, in cui solo le parole tratteggiate restano nascoste e portano allo strato più profondo.</li>
+      <li>Ogni risposta esatta negli strati svela la sua parola nella domanda superiore e ti dà <b>1 bonus</b>. Ogni errore negli strati costa <b>2 punti</b>; "Rivela" ne costa <b>5</b> e non dà bonus.</li>
+      <li>Spendi un bonus toccando una parola oscurata della domanda principale: la scopri al costo di <b>1 punto</b>.</li>
+      <li>Sulla domanda principale hai <b>3 tentativi</b>: i primi due errori costano <b>5 punti</b> ciascuno, il terzo chiude l'indagine con 0 punti.</li>
+    </ol>
+  </section>
 
   <div class="grid">
     <main class="card" id="card" aria-live="polite"></main>
@@ -253,16 +273,6 @@ body,.card,.bore,.tab,.node{transition:background-color .25s,color .25s,border-c
         <div class="attempts"><span class="mono" style="color:var(--muted)">Tentativi sulla principale</span><span id="attTokens" class="tokens"></span></div>
         <ol class="log" id="log" aria-label="Registro punti"></ol>
         <button class="btn ghost reset" id="reset" type="button">Ricomincia questa indagine</button>
-      </section>
-      <section class="howto">
-        <h2>Come si gioca</h2>
-        <ol>
-          <li>Nella domanda principale ci sono <b>9 parole oscurate</b>, tante quanti i bonus che puoi guadagnare. Le parole <b>tratteggiate</b> sono indizi.</li>
-          <li>Apri un indizio: è una domanda in chiaro, in cui solo le parole tratteggiate restano nascoste e portano allo strato più profondo.</li>
-          <li>Ogni risposta esatta negli strati svela la sua parola nella domanda superiore e ti dà <b>1 bonus</b>. Ogni errore negli strati costa <b>2 punti</b>; "Rivela" ne costa <b>5</b> e non dà bonus.</li>
-          <li>Spendi un bonus toccando una parola oscurata della domanda principale: la scopri al costo di <b>1 punto</b>.</li>
-          <li>Sulla domanda principale hai <b>3 tentativi</b>: i primi due errori costano <b>5 punti</b> ciascuno, il terzo chiude l'indagine con 0 punti.</li>
-        </ol>
       </section>
       <details class="upload" id="upload">
         <summary>Scarica o aggiungi indagini</summary>
@@ -359,9 +369,11 @@ const LETTERS=["A","B","C"];
 const RULES={start:100, subWrong:2, subReveal:5, bonusUse:1, mainWrong:5, mainTries:3};
 let flat={}, state={}, flashId=null, review=false;
 let sel={liv:1, id:null};
-function load(){ try{ state=JSON.parse(localStorage.getItem("cs-geo-v4"))||{}; }catch(e){ state={}; } try{ const s=JSON.parse(localStorage.getItem("cs-geo-sel2")); if(s&&CATS[s.liv]) sel=s; }catch(e){} }
+function load(){ try{ state=JSON.parse(localStorage.getItem("cs-geo-v4"))||{}; }catch(e){ state={}; } try{ const s=JSON.parse(localStorage.getItem("cs-geo-sel2")); if(s&&CATS[s.liv]) sel=s; }catch(e){}
+  /* all'apertura nessuna indagine è preselezionata, salvo una partita rimasta in corso */
+  if(sel.id && !(started(sel.id) && !finished(sel.id))) sel.id=null; }
 function save(){ try{ localStorage.setItem("cs-geo-v4", JSON.stringify(state)); localStorage.setItem("cs-geo-sel2", JSON.stringify(sel)); }catch(e){} }
-function cur(){ let s=catalog.find(x=>x.id===sel.id && x.livello===sel.liv); if(!s){ s=inLevel(sel.liv)[0]||null; sel.id=s?s.id:null; } return s; }
+function cur(){ if(!sel.id) return null; const s=catalog.find(x=>x.id===sel.id && x.livello===sel.liv); if(!s) sel.id=null; return s||null; }
 function build(){ flat={}; const s=cur(); if(!s) return;
   (function walk(node,id,parent,depth,label){ flat[id]={node,parent,depth,label,id};
     Object.keys(node.kids||{}).forEach((k,i)=>walk(node.kids[k], id==="root"?k:id+"."+k, id, depth+1, depth===0?LETTERS[i]:label+(i+1)));
@@ -391,7 +403,7 @@ function locked(){ const s=cur(); return !!s && started(s.id) && !finished(s.id)
 let quitAsk=false;
 function renderRun(){
   const lk=locked(), bar=document.getElementById("runbar");
-  document.getElementById("tabs").hidden=lk; document.getElementById("strip").hidden=lk; document.getElementById("upload").hidden=lk;
+  document.getElementById("tabs").hidden=lk; document.getElementById("strip").hidden=lk; document.getElementById("howto").hidden=lk; document.getElementById("upload").hidden=lk;
   bar.hidden=!lk; if(!lk){ quitAsk=false; bar.innerHTML=""; return; }
   const s=cur();
   bar.innerHTML=`<div class="who"><span class="mono">Indagine in corso</span><b>${esc(CATS[s.livello])} · ${esc(s.titolo)}</b></div>`+
@@ -461,6 +473,7 @@ function renderMap(){
 function nextSond(){ const order=CAT_IDS.flatMap(l=>inLevel(l)); const i=order.findIndex(x=>x.id===sel.id); return order[i+1]||null; }
 function renderCard(){
   const card=document.getElementById("card"); const sd=cur();
+  if(!sd && inLevel(sel.liv).length){ card.innerHTML=`<div class="eyebrow"><span class="mono" style="color:var(--muted)">${CATS[sel.liv]}</span></div><p class="q" style="font-size:19px">Scegli un'indagine per cominciare.</p><div class="picks">${inLevel(sel.liv).map((s,i)=>`<button class="pick" type="button" data-sond="${s.id}"><span class="n">${i+1}</span><b>${esc(s.titolo)}</b>${finished(s.id)?`<span class="p">${tally(state[s.id]).pts}/100</span>`:""}</button>`).join("")}</div><p class="hint">Puoi anche cambiare contenitore dalle schede in alto.</p>`; return; }
   if(!sd){ card.innerHTML=`<div class="eyebrow"><span class="mono" style="color:var(--muted)">${CATS[sel.liv]}</span></div><p class="q" style="font-size:19px">Questo contenitore non ha ancora indagini.</p><p class="hint">Le indagini su questo argomento sono in preparazione. Intanto puoi giocare quelli di “${CATS[1]}”.</p>`; return; }
   const s=S(), id=flat[s.cur]?s.cur:"root", f=flat[id], node=f.node, me=ns(id);
   me.seen=true;
@@ -525,13 +538,13 @@ function renderReview(){
   return `<section class="review" aria-label="Tutte le domande e risposte"><h2>Tutte le domande e risposte</h2><ol>${items}</ol></section>`;
 }
 function afterSolve(id){ const f=flat[id]; if(f.parent){ flashId=id; S().cur=f.parent; } save(); renderAll(); }
-function go(id){ if(!flat[id]) return; const f=flat[id]; if(f.parent && !ns(f.parent).seen) return; S().cur=id; save(); renderAll(); document.getElementById("card").scrollIntoView({block:"nearest",behavior:"smooth"}); }
+function go(id){ if(!flat[id]) return; const f=flat[id]; if(f.parent && !ns(f.parent).seen) return; S().cur=id; ns(id).seen=true; save(); renderAll(); document.getElementById("card").scrollIntoView({block:"nearest",behavior:"smooth"}); }
 function renderAll(){ cur(); build(); renderCard(); renderMap(); renderTabs(); renderStrip(); renderManager(); renderRun(); }
 
 document.addEventListener("click",e=>{
   if(e.target.closest("#quitBtn")){ quitAsk=true; renderRun(); document.getElementById("quitNo").focus(); return; }
   if(e.target.closest("#quitNo")){ quitAsk=false; renderRun(); return; }
-  if(e.target.closest("#quitYes")){ if(sel.id) delete state[sel.id]; quitAsk=false; review=false; save(); renderAll(); window.scrollTo({top:0,behavior:"smooth"}); return; }
+  if(e.target.closest("#quitYes")){ if(sel.id) delete state[sel.id]; sel.id=null; quitAsk=false; review=false; save(); renderAll(); window.scrollTo({top:0,behavior:"smooth"}); return; }
   if(e.target.closest("#revBtn")){ review=!review; renderCard(); return; }
   const w=e.target.closest("[data-word]"); if(w){ spendBonus(+w.dataset.word); return; }
   const g=e.target.closest("[data-go]"); if(g){ go(g.dataset.go); return; }
