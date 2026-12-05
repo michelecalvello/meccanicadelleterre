@@ -249,7 +249,7 @@ body,.card,.bore,.tab,.node{transition:background-color .25s,color .25s,border-c
   <header class="top">
     <div class="brand">
       <h1><span class="l1">Parole nascoste</span><span class="l2">Meccanica delle terre</span></h1>
-      <p>Inizia una indagine. Scava negli indizi e vai sempre più in profondità per guadagnare bonus e svelare le parole nascoste.</p>
+      <p id="subtitle">Inizia una indagine. Scava negli indizi e vai sempre più in profondità per guadagnare bonus e svelare le parole nascoste.</p>
     </div>
   </header>
   <nav class="tabs" role="tablist" id="tabs" aria-label="Contenitori"></nav>
@@ -293,7 +293,7 @@ body,.card,.bore,.tab,.node{transition:background-color .25s,color .25s,border-c
     <p class="status" id="status" role="status"></p>
     <ul class="mgr" id="mgr" aria-label="Indagini caricate"></ul>
   </details>
-  <footer class="credits">
+  <footer class="credits" id="credits">
     <p>Questo gioco è un'implementazione in versione geotecnica di <a href="https://www.ted.com/games/cheat-sheet" target="_blank" rel="noopener">Cheat Sheet</a>, gioco di TED Games. Domande e contenuti didattici sono originali e dedicati alla meccanica delle terre. Creato dal prof. Michele Calvello, Università degli Studi di Salerno.</p>
   </footer>
 </div>
@@ -436,6 +436,7 @@ function renderRun(){
   document.getElementById("pickcard").hidden=!start; document.getElementById("card").hidden=start;
   document.getElementById("howto").hidden=!start; document.getElementById("upload").hidden=!start;
   document.getElementById("reset").hidden=start;
+  document.getElementById("subtitle").hidden=!start; document.getElementById("credits").hidden=!start;
   bar.hidden=start; if(start){ quitAsk=false; bar.innerHTML=""; return; }
   if(!lk) quitAsk=false;
   const fin=finished(s.id);
