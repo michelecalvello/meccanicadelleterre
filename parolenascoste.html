@@ -115,6 +115,13 @@ aside{display:grid;gap:16px;min-width:0}
 :root:not([data-theme="dark"]) #card[data-strato="2"]{--muted:#2A2C27}
 :root:not([data-theme="dark"]) #card[data-strato="2"] .crumbs button{color:var(--ink)}
 @media (prefers-color-scheme: dark){:root:not([data-theme="light"]) #card[data-strato="2"]{--muted:#C9C8BC}}
+/* Prova: solo il bordo della scheda del colore dello strato */
+#card[data-bordo]{border-width:4px;transition:border-color .2s}
+#card[data-bordo="0"]{border-color:var(--line)}
+#card[data-bordo="1"]{border-color:var(--sand)}
+#card[data-bordo="2"]{border-color:var(--clay)}
+@media (prefers-color-scheme: dark){:root:not([data-theme="light"]) #card[data-bordo="1"]{border-color:#A8925E} :root:not([data-theme="light"]) #card[data-bordo="2"]{border-color:#7A705F}}
+:root[data-theme="dark"] #card[data-bordo="1"]{border-color:#A8925E} :root[data-theme="dark"] #card[data-bordo="2"]{border-color:#7A705F}
 :root[data-theme="dark"] #card[data-strato="2"]{--muted:#C9C8BC}
 .water{height:0;border-top:2px dashed var(--water);position:relative;margin:2px 0}
 .water span{position:absolute;right:0;top:-18px;color:var(--water);font-size:10.5px}
@@ -538,6 +545,8 @@ function renderCard(){
   const chain=[]; let p=f.parent; while(p){ chain.unshift(p); p=flat[p].parent; }
   /* Prova: sfondo della domanda del colore dello strato (solo Identificazione e classificazione · I1) */
   if(sd.id==="ic1") card.dataset.strato=String(Math.min(chain.length,2)); else delete card.dataset.strato;
+  /* Prova: solo il bordo del colore dello strato (solo Identificazione e classificazione · I2) */
+  if(sd.id==="ic2") card.dataset.bordo=String(Math.min(chain.length,2)); else delete card.dataset.bordo;
   const crumbs=chain.length?`<nav class="crumbs mono" aria-label="Percorso">${chain.map(c=>`<button type="button" data-go="${c}">${c==="root"?"Domanda principale":"Indizio "+flat[c].label}</button><span>›</span>`).join("")}<span>Indizio ${f.label}</span></nav>`:"";
   const eyebrowTxt=f.depth===0?`${esc(CATS[sd.livello])} · ${nameOf(sd)} · Domanda principale`:`Indizio ${f.label} · strato ${f.depth}`;
   const pill=me.st==="open"?`<span class="pill open">da risolvere</span>`:me.st==="solved"?`<span class="pill solved">risolta</span>`:me.st==="failed"?`<span class="pill revealed">non superata</span>`:`<span class="pill revealed">rivelata</span>`;
