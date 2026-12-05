@@ -516,7 +516,7 @@ function renderMap(){
   const left=Math.max(0,RULES.mainTries-t.mw);
   document.getElementById("attTokens").innerHTML=Array.from({length:RULES.mainTries},(_,i)=>`<i class="tok ${i<left?"a":"x"}"></i>`).join("")+` <span>${left}</span>`;
   const log=S().log||[];
-  document.getElementById("log").innerHTML=log.slice(-6).reverse().map(l=>`<li><span>${esc(l.t)}</span><b class="${l.neg?"neg":"pos"}">${esc(l.x)}</b></li>`).join("");
+  document.getElementById("log").innerHTML=log.slice().reverse().map(l=>`<li><span>${esc(l.t)}</span><b class="${l.neg?"neg":"pos"}">${esc(l.x)}</b></li>`).join("");
   document.getElementById("sNum").textContent=String(s.num);
 }
 function nextSond(){ const order=CAT_IDS.flatMap(l=>inLevel(l)); const i=order.findIndex(x=>x.id===sel.id); return order[i+1]||null; }
