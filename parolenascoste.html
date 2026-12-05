@@ -117,6 +117,11 @@ aside{display:grid;gap:16px;min-width:0}
 @media (prefers-color-scheme: dark){:root:not([data-theme="light"]) #card[data-strato="2"]{--muted:#C9C8BC}}
 /* Prova: solo il bordo della scheda del colore dello strato */
 #card[data-bordo]{border-width:4px;transition:border-color .2s}
+#card[data-bordo="0"]{background:linear-gradient(var(--paper),var(--paper)) 0 14px/100% 100% no-repeat,repeating-linear-gradient(0deg,transparent 0 6px,color-mix(in srgb,var(--ink) 22%,transparent) 6px 7px),var(--line)}
+#card[data-bordo="1"]{background:linear-gradient(var(--paper),var(--paper)) 0 14px/100% 100% no-repeat,radial-gradient(circle,color-mix(in srgb,var(--ink) 22%,transparent) 1px,transparent 1.6px) 0 0/8px 8px,var(--sand)}
+#card[data-bordo="2"]{background:linear-gradient(var(--paper),var(--paper)) 0 14px/100% 100% no-repeat,repeating-linear-gradient(135deg,transparent 0 6px,color-mix(in srgb,var(--ink) 18%,transparent) 6px 7px),var(--clay)}
+@media (prefers-color-scheme: dark){:root:not([data-theme="light"]) #card[data-bordo="1"]{--sand:#A8925E} :root:not([data-theme="light"]) #card[data-bordo="2"]{--clay:#7A705F}}
+:root[data-theme="dark"] #card[data-bordo="1"]{--sand:#A8925E} :root[data-theme="dark"] #card[data-bordo="2"]{--clay:#7A705F}
 #card[data-bordo="0"]{border-color:var(--line)}
 #card[data-bordo="1"]{border-color:var(--sand)}
 #card[data-bordo="2"]{border-color:var(--clay)}
