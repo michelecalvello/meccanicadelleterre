@@ -363,6 +363,9 @@ function rebuild(){
   published.forEach(e=>add(e,"pagina")); previews.forEach(e=>add(e,e.origin));
 }
 const inLevel = l => catalog.filter(s=>s.livello===l);
+/* Le indagini non hanno un nome proprio: si indicano con la categoria e il numero */
+const numOf = s => inLevel(s.livello).findIndex(x=>x.id===s.id)+1;
+const nameOf = s => `Indagine ${numOf(s)}`;
 function newId(){ return "u"+Date.now().toString(36)+Math.random().toString(36).slice(2,6); }
 
 /* ===== Motore di gioco ===== */
@@ -410,7 +413,7 @@ function renderRun(){
   document.getElementById("grid").classList.toggle("solo",start); document.getElementById("side").hidden=start;
   bar.hidden=!lk; if(!lk){ quitAsk=false; bar.innerHTML=""; return; }
   const s=cur();
-  bar.innerHTML=`<div class="who"><span class="mono">Indagine in corso</span><b>${esc(CATS[s.livello])} · ${esc(s.titolo)}</b></div>`+
+  bar.innerHTML=`<div class="who"><span class="mono">Indagine in corso</span><b>${esc(CATS[s.livello])} · ${nameOf(s)}</b></div>`+
     (quitAsk ? `<div class="acts"><p>Se abbandoni, perdi i progressi di questa indagine.</p><button class="btn warn" type="button" id="quitYes">Abbandona</button><button class="btn ghost" type="button" id="quitNo">Continua a giocare</button></div>`
              : `<div class="acts"><button class="btn ghost" type="button" id="quitBtn">Abbandona l'indagine</button></div>`);
 }
@@ -450,7 +453,7 @@ function renderStrip(){
   document.getElementById("strip").innerHTML = `<span class="mono lbl">Indagini · ${CATS[sel.liv]}</span>` + (list.length ? list.map((s,i)=>{
     const sc=finished(s.id)?`<span class="p">${tally(state[s.id]).pts}</span>`:"";
     const tag=s.origin!=="pagina"?`<span class="tag">${s.origin==="locale"?"locale":"anteprima"}</span>`:"";
-    return `<button class="sond" type="button" data-sond="${s.id}" aria-pressed="${s.id===sel.id}"><span class="n">${i+1}</span><span class="t">${esc(s.titolo)}</span>${tag}${sc}</button>`; }).join("")
+    return `<button class="sond" type="button" data-sond="${s.id}" aria-pressed="${s.id===sel.id}"><span class="t">Indagine ${i+1}</span>${tag}${sc}</button>`; }).join("")
     : `<span class="empty">Nessuna indagine in questo contenitore, per ora.</span>`);
 }
 function renderMap(){
@@ -477,13 +480,13 @@ function renderMap(){
 function nextSond(){ const order=CAT_IDS.flatMap(l=>inLevel(l)); const i=order.findIndex(x=>x.id===sel.id); return order[i+1]||null; }
 function renderCard(){
   const card=document.getElementById("card"); const sd=cur();
-  if(!sd && inLevel(sel.liv).length){ card.innerHTML=`<div class="eyebrow"><span class="mono" style="color:var(--muted)">${CATS[sel.liv]}</span></div><p class="q" style="font-size:19px">Scegli un'indagine per cominciare.</p><div class="picks">${inLevel(sel.liv).map((s,i)=>`<button class="pick" type="button" data-sond="${s.id}"><span class="n">${i+1}</span><b>${esc(s.titolo)}</b>${finished(s.id)?`<span class="p">${tally(state[s.id]).pts}/100</span>`:""}</button>`).join("")}</div><p class="hint">Puoi anche cambiare contenitore dalle schede in alto.</p>`; return; }
+  if(!sd && inLevel(sel.liv).length){ card.innerHTML=`<div class="eyebrow"><span class="mono" style="color:var(--muted)">${CATS[sel.liv]}</span></div><p class="q" style="font-size:19px">Scegli un'indagine</p><div class="picks">${inLevel(sel.liv).map((s,i)=>`<button class="pick" type="button" data-sond="${s.id}"><b>Indagine ${i+1}</b>${finished(s.id)?`<span class="p">${tally(state[s.id]).pts}/100</span>`:""}</button>`).join("")}</div>`; return; }
   if(!sd){ card.innerHTML=`<div class="eyebrow"><span class="mono" style="color:var(--muted)">${CATS[sel.liv]}</span></div><p class="q" style="font-size:19px">Questo contenitore non ha ancora indagini.</p><p class="hint">Le indagini su questo argomento sono in preparazione. Intanto puoi giocare quelli di “${CATS[1]}”.</p>`; return; }
   const s=S(), id=flat[s.cur]?s.cur:"root", f=flat[id], node=f.node, me=ns(id);
   me.seen=true;
   const chain=[]; let p=f.parent; while(p){ chain.unshift(p); p=flat[p].parent; }
   const crumbs=chain.length?`<nav class="crumbs mono" aria-label="Percorso">${chain.map(c=>`<button type="button" data-go="${c}">${c==="root"?"Domanda principale":"Indizio "+flat[c].label}</button><span>›</span>`).join("")}<span>Indizio ${f.label}</span></nav>`:"";
-  const eyebrowTxt=f.depth===0?`${esc(CATS[sd.livello])} · ${esc(sd.titolo)} · Domanda principale`:`Indizio ${f.label} · strato ${f.depth}`;
+  const eyebrowTxt=f.depth===0?`${esc(CATS[sd.livello])} · ${nameOf(sd)} · Domanda principale`:`Indizio ${f.label} · strato ${f.depth}`;
   const pill=me.st==="open"?`<span class="pill open">da risolvere</span>`:me.st==="solved"?`<span class="pill solved">risolta</span>`:me.st==="failed"?`<span class="pill revealed">non superata</span>`:`<span class="pill revealed">rivelata</span>`;
   let body=`${crumbs}<div class="eyebrow"><span class="mono" style="color:var(--muted)">${eyebrowTxt}</span>${pill}</div><p class="q">${renderText(id)}</p>`;
   const fid="ans-"+id.replace(/\./g,"-");
@@ -502,9 +505,9 @@ function renderCard(){
       const parts=[]; if(t.subWrong) parts.push(`errori negli strati −${t.subWrong*RULES.subWrong}`); if(t.subRev) parts.push(`risposte rivelate −${t.subRev*RULES.subReveal}`); if(t.used) parts.push(`bonus usati −${t.used*RULES.bonusUse}`); if(t.mw) parts.push(`tentativi errati −${Math.min(t.mw,RULES.mainTries-1)*RULES.mainWrong}`);
       const msg=t.failed?"Tre tentativi esauriti: indagine non superata, 0 punti. Usa “Ricomincia questa indagine” per riprovare.":parts.length?`Penalità: ${parts.join(" · ")}.`:"Nessuna penalità: punteggio pieno.";
       const nx=nextSond();
-      const next=nx?`<button class="btn" type="button" data-sond="${nx.id}" data-liv="${nx.livello}">Prossimo: ${nx.livello!==sd.livello?esc(CATS[nx.livello])+" · ":""}${esc(nx.titolo)}</button>`:"";
+      const next=nx?`<button class="btn" type="button" data-sond="${nx.id}" data-liv="${nx.livello}">Prossimo: ${nx.livello!==sd.livello?esc(CATS[nx.livello])+" · ":""}${nameOf(nx)}</button>`:"";
       const revBtn=`<button class="btn ghost" type="button" id="revBtn" aria-expanded="${review}">${review?"Nascondi domande e risposte":"Vedi tutte le domande e risposte"}</button>`;
-      body=`<div class="result"><div class="grade">${t.pts}<small>/100</small></div><p class="mono" style="color:var(--muted)">${esc(sd.titolo)}</p><p>${msg}</p></div>`+body+`<div class="endbar">${revBtn}${next}</div>`+(review?renderReview():"");
+      body=`<div class="result"><div class="grade">${t.pts}<small>/100</small></div><p class="mono" style="color:var(--muted)">${esc(CATS[sd.livello])} · ${nameOf(sd)}</p><p>${msg}</p></div>`+body+`<div class="endbar">${revBtn}${next}</div>`+(review?renderReview():"");
     } else {
       body+=`<div><button class="btn" type="button" data-go="${f.parent}">Torna ${f.parent==="root"?"alla domanda principale":"all'indizio "+flat[f.parent].label}</button></div>`;
     }
@@ -639,7 +642,7 @@ function downloadXlsx(id){
     const wb=XLSX.utils.book_new(); XLSX.utils.book_append_sheet(wb,ws,"Domande");
     const slug=slugify(s.titolo);
     XLSX.writeFile(wb,`indagine-${slugify(CATS[s.livello])}-${slug}.xlsx`);
-    setStatus(`Foglio di “${s.titolo}” scaricato.`,"ok");
+    setStatus(`Foglio di “${CATS[s.livello]} · ${nameOf(s)}” scaricato.`,"ok");
   }).catch(()=>setStatus("Non riesco a preparare il foglio: serve la connessione a internet.","no"));
 }
 function renderManager(){
@@ -650,7 +653,7 @@ function renderManager(){
   const rows=[`<li><span class="who"><small>Modello</small>Foglio vuoto da compilare</span><span><a class="mini go" href="fogli/modello-indagine.xlsx" download>Scarica .xlsx</a></span></li>`];
   for(const s of catalog){
     const n=inLevel(s.livello).findIndex(x=>x.id===s.id)+1;
-    const who=`<span class="who"><small>${esc(CATS[s.livello])} · n. ${n}${s.origin!=="pagina"?" · "+(s.origin==="locale"?"locale":"anteprima"):""}</small>${esc(s.titolo)}</span>`;
+    const who=`<span class="who"><small>${esc(CATS[s.livello])}${s.origin!=="pagina"?" · "+(s.origin==="locale"?"locale":"anteprima"):""}</small>Indagine ${n}</span>`;
     let btns=`<button class="mini go" type="button" data-xlsx="${s.id}">Scarica .xlsx</button>`;
     if(s.origin==="pagina"){ if(art&&canPublish) btns += confirmId===s.id ? `<button class="mini warn" type="button" data-del="${s.id}">Conferma rimozione</button><button class="mini" type="button" data-cancel="1">Annulla</button>` : `<button class="mini" type="button" data-ask="${s.id}">Rimuovi</button>`; }
     else { btns += (art&&canPublish?`<button class="mini go" type="button" data-pub="${s.id}">Pubblica</button>`:"") + (confirmId===s.id ? `<button class="mini warn" type="button" data-drop="${s.id}">Conferma</button>` : `<button class="mini" type="button" data-ask="${s.id}">Togli</button>`); }
