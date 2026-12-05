@@ -114,6 +114,7 @@ aside{display:grid;gap:16px;min-width:0}
 .node.solved{background:var(--water);color:var(--paper);border-color:var(--water)}
 .node.revealed,.node.failed{background:var(--paper);color:var(--bad);border-color:var(--bad)}
 .node.cur{outline:3px solid var(--ochre);outline-offset:1px}
+.node.demo{display:block;text-align:center;cursor:default}
 .node:disabled{cursor:default;opacity:.45;border-style:dashed}
 .meter{display:flex;justify-content:space-between;align-items:baseline;gap:12px;border-top:1px solid var(--line);padding-top:10px}
 .meter .g{font-family:var(--f-display);font-stretch:125%;font-weight:800;font-size:30px;color:var(--water)}
@@ -121,7 +122,6 @@ aside{display:grid;gap:16px;min-width:0}
 .howto{background:transparent;border:1px solid var(--line);border-radius:10px;padding:14px 16px;font-size:14.5px;color:var(--muted)}
 .howto ol{margin:8px 0 0;padding-left:20px;column-gap:40px}
 .howto li{break-inside:avoid;margin-bottom:6px}
-@media (min-width:860px){.howto ol{columns:2}}
 .howto b{color:var(--ink)}
 .reset{justify-self:start}
 .topbar{display:flex;justify-content:space-between;align-items:center;gap:12px;margin-bottom:-6px}
@@ -256,11 +256,12 @@ body,.card,.bore,.tab,.node{transition:background-color .25s,color .25s,border-c
   <div class="runbar" id="runbar" hidden></div>
   <nav class="strip" id="strip" aria-label="Indagini del contenitore"></nav>
 
+  <section class="card compact" id="pickcard"></section>
   <div class="grid" id="grid">
     <main class="card" id="card" aria-live="polite"></main>
     <aside id="side">
       <section class="bore" aria-label="Mappa degli indizi" id="bore">
-        <div class="eyebrow"><h2>Indagine <span id="sNum">1</span></h2><span class="mono" style="color:var(--muted)">1 + 3 + 6 domande</span></div>
+        <div class="eyebrow"><h2 id="boreTitle">Indagine <span id="sNum">1</span></h2><span class="mono" style="color:var(--muted)">1 + 3 + 6 domande</span></div>
         <div id="map"></div>
         <div class="meter"><div><div class="mono" style="color:var(--muted)">Punteggio</div><span id="cheatTxt"></span></div><div class="g"><span id="liveGrade">100</span><small>/100</small></div></div>
         <div class="bonusbar"><span class="mono" style="color:var(--muted)">Bonus disponibili</span><span id="bonusTokens" class="tokens"></span></div>
@@ -269,17 +270,17 @@ body,.card,.bore,.tab,.node{transition:background-color .25s,color .25s,border-c
         <button class="btn ghost reset" id="reset" type="button">Ricomincia questa indagine</button>
       </section>
     </aside>
+    <section class="howto" id="howto">
+      <h2>Come si gioca</h2>
+      <ol>
+        <li>Nella domanda principale ci sono <b>9 parole oscurate</b>, tante quanti i bonus che puoi guadagnare. Le parole <b>tratteggiate</b> sono indizi.</li>
+        <li>Apri un indizio: è una domanda in chiaro, in cui solo le parole tratteggiate restano nascoste e portano allo strato più profondo.</li>
+        <li>Ogni risposta esatta negli strati svela la sua parola nella domanda superiore e ti dà <b>1 bonus</b>. Ogni errore negli strati costa <b>2 punti</b>; "Rivela" ne costa <b>5</b> e non dà bonus.</li>
+        <li>Spendi un bonus toccando una parola oscurata della domanda principale: la scopri al costo di <b>1 punto</b>.</li>
+        <li>Sulla domanda principale hai <b>3 tentativi</b>: i primi due errori costano <b>5 punti</b> ciascuno, il terzo chiude l'indagine con 0 punti.</li>
+      </ol>
+    </section>
   </div>
-  <section class="howto" id="howto">
-    <h2>Come si gioca</h2>
-    <ol>
-      <li>Nella domanda principale ci sono <b>9 parole oscurate</b>, tante quanti i bonus che puoi guadagnare. Le parole <b>tratteggiate</b> sono indizi.</li>
-      <li>Apri un indizio: è una domanda in chiaro, in cui solo le parole tratteggiate restano nascoste e portano allo strato più profondo.</li>
-      <li>Ogni risposta esatta negli strati svela la sua parola nella domanda superiore e ti dà <b>1 bonus</b>. Ogni errore negli strati costa <b>2 punti</b>; "Rivela" ne costa <b>5</b> e non dà bonus.</li>
-      <li>Spendi un bonus toccando una parola oscurata della domanda principale: la scopri al costo di <b>1 punto</b>.</li>
-      <li>Sulla domanda principale hai <b>3 tentativi</b>: i primi due errori costano <b>5 punti</b> ciascuno, il terzo chiude l'indagine con 0 punti.</li>
-    </ol>
-  </section>
   <details class="upload" id="upload">
     <summary>Scarica o aggiungi indagini</summary>
     <p>Carica uno o più fogli di calcolo compilati con il modello (un file per indagine, 10 righe). Ogni indagine va nel contenitore indicato nella colonna <code>contenitore</code>.</p>
@@ -414,9 +415,9 @@ function renderRun(){
      Con un'indagine aperta resta solo quella, con la barra per tornare alla scelta (o abbandonare, se è in corso). */
   const s=cur(), start=!s, lk=locked(), bar=document.getElementById("runbar");
   document.getElementById("tabs").hidden=!start; document.getElementById("strip").hidden=true;
+  document.getElementById("pickcard").hidden=!start; document.getElementById("card").hidden=start;
   document.getElementById("howto").hidden=!start; document.getElementById("upload").hidden=!start;
-  document.getElementById("grid").classList.toggle("solo",start); document.getElementById("side").hidden=start;
-  document.getElementById("card").classList.toggle("compact",start);
+  document.getElementById("reset").hidden=start;
   bar.hidden=start; if(start){ quitAsk=false; bar.innerHTML=""; return; }
   if(!lk) quitAsk=false;
   const fin=finished(s.id);
@@ -465,7 +466,21 @@ function renderStrip(){
     : `<span class="empty">Nessuna indagine in questo contenitore, per ora.</span>`);
 }
 function renderMap(){
-  const bore=document.getElementById("bore"); const s=cur(); bore.hidden=!s; if(!s) return;
+  const s=cur();
+  if(!s){ /* schermata iniziale: schema vuoto che mostra la struttura di un'indagine */
+    const nd=(lab,span)=>`<span class="node demo" data-span="${span}">${lab}</span>`;
+    document.getElementById("map").innerHTML=
+      `<div class="stratum s0">${nd("Domanda principale",6)}</div>
+       <div class="stratum s1"><span class="lab mono">Strato 1 · sabbia</span>${["A","B","C"].map(x=>nd(x,2)).join("")}</div>
+       <div class="stratum s2"><span class="lab mono">Strato 2 · argilla</span>${["A1","A2","B1","B2","C1","C2"].map(x=>nd(x,1)).join("")}</div>`;
+    document.getElementById("liveGrade").textContent=RULES.start;
+    document.getElementById("cheatTxt").textContent="Si parte da 100 punti";
+    document.getElementById("bonusTokens").innerHTML='<span class="none">nessuno</span>';
+    document.getElementById("attTokens").innerHTML=Array.from({length:RULES.mainTries},()=>'<i class="tok a"></i>').join("")+` <span>${RULES.mainTries}</span>`;
+    document.getElementById("log").innerHTML="";
+    document.getElementById("boreTitle").textContent="Schema di un'indagine";
+    return; }
+  document.getElementById("boreTitle").innerHTML=`Indagine <span id="sNum"></span>`;
   const curNode=S().cur;
   const nodeBtn=(id,span)=>{ const f=flat[id], st=ns(id).st, parentSeen=!f.parent||ns(f.parent).seen;
     const lab=id==="root"?"Domanda principale":f.label;
@@ -487,7 +502,7 @@ function renderMap(){
 }
 function nextSond(){ const order=CAT_IDS.flatMap(l=>inLevel(l)); const i=order.findIndex(x=>x.id===sel.id); return order[i+1]||null; }
 function renderCard(){
-  const card=document.getElementById("card"); const sd=cur();
+  const sd=cur(); const card=document.getElementById(sd?"card":"pickcard");
   if(!sd && inLevel(sel.liv).length){ card.innerHTML=`<p class="pickhead"><b>${CATS[sel.liv]}</b><span>Scegli un'indagine</span></p><div class="picks">${inLevel(sel.liv).map((s,i)=>`<button class="pick" type="button" data-sond="${s.id}">Indagine ${i+1}${finished(s.id)?`<span class="p">${tally(state[s.id]).pts}/100</span>`:""}</button>`).join("")}</div>`; return; }
   if(!sd){ card.innerHTML=`<div class="eyebrow"><span class="mono" style="color:var(--muted)">${CATS[sel.liv]}</span></div><p class="q" style="font-size:19px">Questo contenitore non ha ancora indagini.</p><p class="hint">Le indagini su questo argomento sono in preparazione. Intanto puoi giocare quelle di “${CATS[1]}”.</p>`; return; }
   const s=S(), id=flat[s.cur]?s.cur:"root", f=flat[id], node=f.node, me=ns(id);
