@@ -22,7 +22,7 @@ Simulatori delle prove di laboratorio:
 | `prova-taglio-diretto.html` | Simulatore della prova di taglio diretto: curve τ–δ<sub>h</sub> e dilatanza, inviluppo di Mohr-Coulomb, stima di Δu e cerchi di Mohr |
 | `prove-triassiali.html` | Simulatore delle prove triassiali (CD, CU, UU) con modelli Cam Clay (MCC e OCC): percorsi di sforzo p'–q, piano e–ln p', q–ε<sub>a</sub> e ε<sub>v</sub>–ε<sub>a</sub> |
 | `indagini/modello-indagine.docx` | Modello Word vuoto per scrivere una nuova indagine, con le istruzioni |
-| `indagini/*.docx` | Le 18 indagini del gioco, un documento Word per indagine, intitolate `Categoria - Ix - Autore - aaaa.mm.dd` (Ix = I1, I2, …) |
+| `indagini/*.docx` | Le 18 indagini del gioco, un documento Word per indagine, intitolate `Categoria - Ix - Autore - aaaa.mm` (Ix = I1, I2, …; aaaa.mm = anno e mese) |
 
 ## Categorie
 
@@ -62,7 +62,7 @@ Per rendere un'indagine visibile a tutti va aggiunto il suo documento in `indagi
 
 Un documento Word (.docx) per indagine, chiamato come il suo titolo:
 
-- **Titolo** (prima riga, stile Titolo): categoria, numero dell'indagine `Ix` (I1, I2, …), cognome dell'autore e data `aaaa.mm.dd`, separati da ` - `, per esempio `Tensioni e deformazioni - I4 - Rossi - 2027.01.15`.
+- **Titolo** (prima riga, stile Titolo): categoria, numero dell'indagine `Ix` (I1, I2, …), cognome dell'autore e data `aaaa.mm` (anno e mese), separati da ` - `, per esempio `Tensioni e deformazioni - I4 - Rossi - 2027.01`.
 - **Blocchi**: un titoletto che inizia con il codice tra parentesi quadre (`[P]`, `[A]`, `[A1]`, `[A2]`, `[B]` … `[C2]`) e una tabella con le righe `Domanda:`, `Risposta:`, `Alternative:`, `Nota:`, `Fonte:`.
 - **Indizi** `{{parola}}`, in arancione sottolineato; **parole nascoste** `[[parola]]`, in bianco su fondo scuro, solo nella domanda principale. Il gioco legge le parentesi: colori ed evidenziazioni servono solo a riconoscerle a colpo d'occhio.
 - La risposta di ogni blocco di strato 1 e 2 coincide con la parola-indizio corrispondente nella domanda superiore.
