@@ -13,7 +13,7 @@ body{margin:0}
 [hidden]{display:none!important}
 img{max-width:100%}
 
-/* Layout: scheda di prova a sinistra, "sondaggio" stratigrafico come mappa degli indizi a destra; su telefono in colonna. */
+/* Layout: scheda di prova a sinistra, sondaggio stratigrafico come mappa degli indizi a destra; su telefono in colonna. */
 :root{
   --bg:#EDEEE8;        /* limo chiaro */
   --paper:#F8F8F4;
@@ -160,7 +160,7 @@ body,.card,.bore,.tab,.node{transition:background-color .25s,color .25s,border-c
 .stratum.s0{padding:8px;border-bottom:2px solid var(--ink);border-radius:4px 4px 0 0;margin-bottom:6px}
 .stratum .lab.gl{top:auto;bottom:6px}
 .credits{border-top:1px solid var(--line);padding-top:14px;color:var(--muted);font-size:14px}
-.credits p{margin:0;max-width:75ch}
+.credits p{margin:0}
 .credits a{color:var(--water);text-underline-offset:3px}
 .credits a:focus-visible{outline:2px solid var(--ochre);outline-offset:2px}
 /* Fine partita: riepilogo */
@@ -175,7 +175,16 @@ body,.card,.bore,.tab,.node{transition:background-color .25s,color .25s,border-c
 .rv-clue{color:var(--ochre)} .rv-hid{border-bottom:2px dotted var(--ochre)}
 .rv-a{margin:0} .rv-a .mono{color:var(--muted);margin-right:6px}
 .rv-n{margin:4px 0 0;font-size:14.5px;max-width:65ch}
-/* Sondaggi del contenitore */
+/* Indagine in corso */
+.runbar{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:10px 16px;border:1.5px solid var(--water);background:var(--water-soft);border-radius:10px;padding:10px 14px}
+.runbar .who{min-width:0;display:grid;gap:2px}
+.runbar .who .mono{color:var(--muted)}
+.runbar .who b{font-family:var(--f-display);font-stretch:112%;font-weight:500;font-size:17px;overflow-wrap:anywhere}
+.runbar .acts{display:flex;flex-wrap:wrap;align-items:center;gap:8px}
+.runbar .acts p{margin:0;font-size:14px}
+.runbar .btn{font-size:14px;padding:8px 12px}
+.btn.warn{background:var(--bad);border-color:var(--bad);color:var(--paper)}
+/* Indagini del contenitore */
 .strip{display:flex;flex-wrap:wrap;gap:8px;align-items:center}
 .strip .lbl{color:var(--muted);margin-right:4px}
 .sond{font:inherit;cursor:pointer;display:inline-flex;align-items:center;gap:8px;padding:6px 10px;border:1px solid var(--line);border-radius:99px;background:var(--paper);color:var(--ink);font-size:14px;max-width:100%}
@@ -226,23 +235,24 @@ body,.card,.bore,.tab,.node{transition:background-color .25s,color .25s,border-c
   <header class="top">
     <div class="brand">
       <h1><span class="l1">Gioco a indizi</span><span class="l2">Meccanica delle terre</span></h1>
-      <p>Parti da 100 punti. Rispondi alla domanda principale, scavando negli indizi per guadagnare bonus e svelare le parole nascoste.</p>
+      <p>Inizia una indagine. Scava negli indizi per guadagnare bonus e svelare le parole nascoste che compongono la domanda principale.</p>
     </div>
   </header>
   <nav class="tabs" role="tablist" id="tabs" aria-label="Contenitori"></nav>
-  <nav class="strip" id="strip" aria-label="Sondaggi del contenitore"></nav>
+  <div class="runbar" id="runbar" hidden></div>
+  <nav class="strip" id="strip" aria-label="Indagini del contenitore"></nav>
 
   <div class="grid">
     <main class="card" id="card" aria-live="polite"></main>
     <aside>
       <section class="bore" aria-label="Mappa degli indizi" id="bore">
-        <div class="eyebrow"><h2>Sondaggio <span id="sNum">S1</span></h2><span class="mono" style="color:var(--muted)">1 + 3 + 6 domande</span></div>
+        <div class="eyebrow"><h2>Indagine <span id="sNum">1</span></h2><span class="mono" style="color:var(--muted)">1 + 3 + 6 domande</span></div>
         <div id="map"></div>
         <div class="meter"><div><div class="mono" style="color:var(--muted)">Punteggio</div><span id="cheatTxt"></span></div><div class="g"><span id="liveGrade">100</span><small>/100</small></div></div>
         <div class="bonusbar"><span class="mono" style="color:var(--muted)">Bonus disponibili</span><span id="bonusTokens" class="tokens"></span></div>
         <div class="attempts"><span class="mono" style="color:var(--muted)">Tentativi sulla principale</span><span id="attTokens" class="tokens"></span></div>
         <ol class="log" id="log" aria-label="Registro punti"></ol>
-        <button class="btn ghost reset" id="reset" type="button">Ricomincia questo sondaggio</button>
+        <button class="btn ghost reset" id="reset" type="button">Ricomincia questa indagine</button>
       </section>
       <section class="howto">
         <h2>Come si gioca</h2>
@@ -251,12 +261,12 @@ body,.card,.bore,.tab,.node{transition:background-color .25s,color .25s,border-c
           <li>Apri un indizio: è una domanda in chiaro, in cui solo le parole tratteggiate restano nascoste e portano allo strato più profondo.</li>
           <li>Ogni risposta esatta negli strati svela la sua parola nella domanda superiore e ti dà <b>1 bonus</b>. Ogni errore negli strati costa <b>2 punti</b>; "Rivela" ne costa <b>5</b> e non dà bonus.</li>
           <li>Spendi un bonus toccando una parola oscurata della domanda principale: la scopri al costo di <b>1 punto</b>.</li>
-          <li>Sulla domanda principale hai <b>3 tentativi</b>: i primi due errori costano <b>5 punti</b> ciascuno, il terzo chiude il sondaggio con 0 punti.</li>
+          <li>Sulla domanda principale hai <b>3 tentativi</b>: i primi due errori costano <b>5 punti</b> ciascuno, il terzo chiude l'indagine con 0 punti.</li>
         </ol>
       </section>
       <details class="upload" id="upload">
-        <summary>Scarica o aggiungi sondaggi</summary>
-        <p>Carica uno o più fogli di calcolo compilati con il modello (un file per sondaggio, 10 righe). Ogni sondaggio va nel contenitore indicato nella colonna <code>contenitore</code>.</p>
+        <summary>Scarica o aggiungi indagini</summary>
+        <p>Carica uno o più fogli di calcolo compilati con il modello (un file per indagine, 10 righe). Ogni indagine va nel contenitore indicato nella colonna <code>contenitore</code>.</p>
         <p id="modeTxt"></p>
         <label class="filebox" id="filebox">Scegli o trascina qui i file .xlsx o .csv
           <input type="file" id="fileIn" accept=".xlsx,.xls,.csv" multiple>
@@ -264,12 +274,12 @@ body,.card,.bore,.tab,.node{transition:background-color .25s,color .25s,border-c
         <ul class="rep" id="rep"></ul>
         <div class="actions" id="actions"></div>
         <p class="status" id="status" role="status"></p>
-        <ul class="mgr" id="mgr" aria-label="Sondaggi caricati"></ul>
+        <ul class="mgr" id="mgr" aria-label="Indagini caricate"></ul>
       </details>
     </aside>
   </div>
   <footer class="credits">
-    <p>Questo gioco è un'implementazione in versione geotecnica di <a href="https://www.ted.com/games/cheat-sheet" target="_blank" rel="noopener">Cheat Sheet</a>, il gioco a quiz di TED Games, ideato con Water Cooler Trivia. Domande e contenuti didattici sono originali e dedicati alla meccanica delle terre e all'ingegneria geotecnica.</p>
+    <p>Questo gioco è un'implementazione in versione geotecnica di <a href="https://www.ted.com/games/cheat-sheet" target="_blank" rel="noopener">Cheat Sheet</a>, il gioco a quiz di TED Games. Domande e contenuti didattici sono originali e dedicati alla meccanica delle terre e all'ingegneria geotecnica. Creato dal prof. Michele Calvello, Università degli Studi di Salerno.</p>
   </footer>
 </div>
 
@@ -279,10 +289,10 @@ const IN_VIEWER = !!(window.claude && typeof window.claude.use === "function");
 
 /* ===== Formato dei fogli di calcolo ===== */
 const CODES = ["P","A","A1","A2","B","B1","B2","C","C1","C2"];
-/* Contenitori dei sondaggi (il numero è solo interno: l'ordine delle schede) */
+/* Contenitori delle indagini (il numero è solo interno: l'ordine delle schede) */
 const CATS = {1:"Per iniziare", 2:"Identificazione e classificazione", 3:"Tensioni e deformazioni", 4:"Filtrazione e consolidazione", 5:"Comportamento meccanico", 6:"Prove di laboratorio"};
 const CAT_IDS = Object.keys(CATS).map(Number);
-const HEADERS = {"contenitore":"contenitore","categoria":"contenitore","livello":"contenitore","sondaggio":"sondaggio","titolo":"sondaggio","codice":"codice","domanda":"domanda",
+const HEADERS = {"contenitore":"contenitore","categoria":"contenitore","livello":"contenitore","indagine":"sondaggio","sondaggio":"sondaggio","titolo":"sondaggio","codice":"codice","domanda":"domanda",
   "risposta canonica":"risposta_canonica","risposta":"risposta_canonica","risposte alternative":"risposte_alternative","alternative":"risposte_alternative",
   "nota didattica":"nota","nota":"nota","fonte":"fonte","fonti":"fonte"};
 const txt = v => String(v==null?"":v).trim();
@@ -295,7 +305,7 @@ function parseCat(v){ const s=slugify(v); if(!s) return null;
   const m=s.match(/^([1-6])($|-)/); return m ? +m[1] : null; }
 const catOf = r => txt(r.contenitore||r.livello);
 
-/* Controlla le 10 righe e costruisce il sondaggio. Restituisce {errors} oppure {errors:[], livello (= numero del contenitore), titolo, root}. */
+/* Controlla le 10 righe e costruisce l'indagine (nei dati il titolo resta nel campo interno "sondaggio"). Restituisce {errors} oppure {errors:[], livello (= numero del contenitore), titolo, root}. */
 function validate(rows){
   if(!rows.some(r=>txt(r.domanda)||txt(r.risposta_canonica))) return {errors:["Il foglio Domande è ancora vuoto: compila le 10 righe."]};
   const errs=[], by={};
@@ -317,7 +327,7 @@ function validate(rows){
   const lv=new Set(CODES.filter(c=>by[c]&&catOf(by[c])).map(c=>parseCat(catOf(by[c]))));
   if(lv.size>1) errs.push("Il contenitore non è lo stesso su tutte le righe.");
   const titolo=txt(P.sondaggio)||txt((rows.find(r=>txt(r.sondaggio))||{}).sondaggio);
-  if(!titolo) errs.push("Manca il titolo nella colonna sondaggio.");
+  if(!titolo) errs.push("Manca il titolo nella colonna indagine.");
   if(errs.length) return {errors:errs};
   const mk=(c,keys)=>{ const r=by[c]; let i=0;
     const q=txt(r.domanda).replace(/\{\{([^{}]+)\}\}/g,(m,w)=>`{{${keys[i++]}|${w.trim()}}}`);
@@ -329,16 +339,16 @@ function validate(rows){
   return {errors:[], livello:liv, titolo, root};
 }
 
-/* ===== Catalogo dei sondaggi ===== */
-let published=[];   // sondaggi della pagina: [{id, rows}]
+/* ===== Catalogo delle indagini ===== */
+let published=[];   // indagini della pagina: [{id, rows}]
 let previews=[];    // caricati da questo visitatore: [{id, rows, origin:"anteprima"|"locale"}]
-let catalog=[];     // sondaggi validi pronti da giocare
+let catalog=[];     // indagini valide pronte da giocare
 try{ published = JSON.parse(document.getElementById("sondaggi-data").textContent).sondaggi || []; }catch(e){ published=[]; }
 try{ const loc = JSON.parse(localStorage.getItem("cs-geo-locali")); if(!IN_VIEWER && Array.isArray(loc)) previews = loc.map(x=>({...x, origin:"locale"})); }catch(e){}
 function saveLocali(){ if(IN_VIEWER) return; try{ localStorage.setItem("cs-geo-locali", JSON.stringify(previews.filter(p=>p.origin==="locale").map(({id,rows})=>({id,rows})))); }catch(e){} }
 function rebuild(){
   catalog=[];
-  const add=(e,origin)=>{ const v=validate(e.rows||[]); if(v.errors.length){ console.warn("Sondaggio scartato", e.id, v.errors); return; } catalog.push({id:e.id, origin, rows:e.rows, livello:v.livello, titolo:v.titolo, root:v.root}); };
+  const add=(e,origin)=>{ const v=validate(e.rows||[]); if(v.errors.length){ console.warn("Indagine scartata", e.id, v.errors); return; } catalog.push({id:e.id, origin, rows:e.rows, livello:v.livello, titolo:v.titolo, root:v.root}); };
   published.forEach(e=>add(e,"pagina")); previews.forEach(e=>add(e,e.origin));
 }
 const inLevel = l => catalog.filter(s=>s.livello===l);
@@ -374,6 +384,20 @@ function tally(s){
   const pts=failed?0:Math.max(0, RULES.start-RULES.subWrong*subWrong-RULES.subReveal*subRev-RULES.bonusUse*used-RULES.mainWrong*Math.min(mw,RULES.mainTries-1));
   return {subWrong,subRev,solved,used,avail:solved-used,mw,failed,pts};
 }
+/* Un'indagine è "in corso" dal primo gesto di gioco (indizio aperto, risposta, bonus) finché non è risolta o persa */
+function started(id){ const s=state[id]; if(!s) return false; if((s.bonus||[]).length) return true;
+  return Object.entries(s.nodes||{}).some(([k,n])=> k==="root" ? (n.wrong>0||n.st!=="open") : (n.seen||n.wrong>0||n.st!=="open")); }
+function locked(){ const s=cur(); return !!s && started(s.id) && !finished(s.id); }
+let quitAsk=false;
+function renderRun(){
+  const lk=locked(), bar=document.getElementById("runbar");
+  document.getElementById("tabs").hidden=lk; document.getElementById("strip").hidden=lk; document.getElementById("upload").hidden=lk;
+  bar.hidden=!lk; if(!lk){ quitAsk=false; bar.innerHTML=""; return; }
+  const s=cur();
+  bar.innerHTML=`<div class="who"><span class="mono">Indagine in corso</span><b>${esc(CATS[s.livello])} · ${esc(s.titolo)}</b></div>`+
+    (quitAsk ? `<div class="acts"><p>Se abbandoni, perdi i progressi di questa indagine.</p><button class="btn warn" type="button" id="quitYes">Abbandona</button><button class="btn ghost" type="button" id="quitNo">Continua a giocare</button></div>`
+             : `<div class="acts"><button class="btn ghost" type="button" id="quitBtn">Abbandona l'indagine</button></div>`);
+}
 function finished(id){ const s=state[id]; return !!(s&&s.nodes.root&&(s.nodes.root.st==="solved"||s.nodes.root.st==="failed")); }
 function addLog(t,x,neg){ const s=S(); (s.log=s.log||[]).push({t,x,neg}); }
 function spendBonus(idx){ const s=S(); if(ns("root").st!=="open"||tally(s).avail<=0) return; s.bonus=s.bonus||[]; if(s.bonus.includes(idx)) return;
@@ -401,17 +425,17 @@ function renderText(id){
 
 function renderTabs(){
   document.getElementById("tabs").innerHTML=CAT_IDS.map(l=>{ const list=inLevel(l), done=list.filter(s=>finished(s.id)).length;
-    const info=list.length ? (list.length===1?"1 sondaggio":list.length+" sondaggi") : "in preparazione";
+    const info=list.length ? (list.length===1?"1 indagine":list.length+" indagini") : "in preparazione";
     return `<button class="tab${list.length?"":" empty-cat"}" role="tab" type="button" aria-selected="${l===sel.liv}" data-liv="${l}">
-      <span><small>${info}</small><b>${CATS[l]}</b></span><span class="badge" title="Sondaggi completati">${list.length?done+"/"+list.length:""}</span></button>`; }).join("");
+      <span><small>${info}</small><b>${CATS[l]}</b></span><span class="badge" title="Indagini completate">${list.length?done+"/"+list.length:""}</span></button>`; }).join("");
 }
 function renderStrip(){
   const list=inLevel(sel.liv);
-  document.getElementById("strip").innerHTML = `<span class="mono lbl">Sondaggi · ${CATS[sel.liv]}</span>` + (list.length ? list.map((s,i)=>{
+  document.getElementById("strip").innerHTML = `<span class="mono lbl">Indagini · ${CATS[sel.liv]}</span>` + (list.length ? list.map((s,i)=>{
     const sc=finished(s.id)?`<span class="p">${tally(state[s.id]).pts}</span>`:"";
     const tag=s.origin!=="pagina"?`<span class="tag">${s.origin==="locale"?"locale":"anteprima"}</span>`:"";
-    return `<button class="sond" type="button" data-sond="${s.id}" aria-pressed="${s.id===sel.id}"><span class="n">S${i+1}</span><span class="t">${esc(s.titolo)}</span>${tag}${sc}</button>`; }).join("")
-    : `<span class="empty">Nessun sondaggio in questo contenitore, per ora.</span>`);
+    return `<button class="sond" type="button" data-sond="${s.id}" aria-pressed="${s.id===sel.id}"><span class="n">${i+1}</span><span class="t">${esc(s.titolo)}</span>${tag}${sc}</button>`; }).join("")
+    : `<span class="empty">Nessuna indagine in questo contenitore, per ora.</span>`);
 }
 function renderMap(){
   const bore=document.getElementById("bore"); const s=cur(); bore.hidden=!s; if(!s) return;
@@ -432,12 +456,12 @@ function renderMap(){
   document.getElementById("attTokens").innerHTML=Array.from({length:RULES.mainTries},(_,i)=>`<i class="tok ${i<left?"a":"x"}"></i>`).join("")+` <span>${left}</span>`;
   const log=S().log||[];
   document.getElementById("log").innerHTML=log.slice(-6).reverse().map(l=>`<li><span>${esc(l.t)}</span><b class="${l.neg?"neg":"pos"}">${esc(l.x)}</b></li>`).join("");
-  document.getElementById("sNum").textContent="S"+(inLevel(sel.liv).findIndex(x=>x.id===s.id)+1);
+  document.getElementById("sNum").textContent=String(inLevel(sel.liv).findIndex(x=>x.id===s.id)+1);
 }
-function nextSond(){ const order=[1,2,3].flatMap(l=>inLevel(l)); const i=order.findIndex(x=>x.id===sel.id); return order[i+1]||null; }
+function nextSond(){ const order=CAT_IDS.flatMap(l=>inLevel(l)); const i=order.findIndex(x=>x.id===sel.id); return order[i+1]||null; }
 function renderCard(){
   const card=document.getElementById("card"); const sd=cur();
-  if(!sd){ card.innerHTML=`<div class="eyebrow"><span class="mono" style="color:var(--muted)">${CATS[sel.liv]}</span></div><p class="q" style="font-size:19px">Questo contenitore non ha ancora sondaggi.</p><p class="hint">I sondaggi su questo argomento sono in preparazione. Intanto puoi giocare quelli di “${CATS[1]}”.</p>`; return; }
+  if(!sd){ card.innerHTML=`<div class="eyebrow"><span class="mono" style="color:var(--muted)">${CATS[sel.liv]}</span></div><p class="q" style="font-size:19px">Questo contenitore non ha ancora indagini.</p><p class="hint">Le indagini su questo argomento sono in preparazione. Intanto puoi giocare quelli di “${CATS[1]}”.</p>`; return; }
   const s=S(), id=flat[s.cur]?s.cur:"root", f=flat[id], node=f.node, me=ns(id);
   me.seen=true;
   const chain=[]; let p=f.parent; while(p){ chain.unshift(p); p=flat[p].parent; }
@@ -459,7 +483,7 @@ function renderCard(){
     if(id==="root"){
       const t=tally(S());
       const parts=[]; if(t.subWrong) parts.push(`errori negli strati −${t.subWrong*RULES.subWrong}`); if(t.subRev) parts.push(`risposte rivelate −${t.subRev*RULES.subReveal}`); if(t.used) parts.push(`bonus usati −${t.used*RULES.bonusUse}`); if(t.mw) parts.push(`tentativi errati −${Math.min(t.mw,RULES.mainTries-1)*RULES.mainWrong}`);
-      const msg=t.failed?"Tre tentativi esauriti: sondaggio non superato, 0 punti. Usa “Ricomincia questo sondaggio” per riprovare.":parts.length?`Penalità: ${parts.join(" · ")}.`:"Nessuna penalità: punteggio pieno.";
+      const msg=t.failed?"Tre tentativi esauriti: indagine non superata, 0 punti. Usa “Ricomincia questa indagine” per riprovare.":parts.length?`Penalità: ${parts.join(" · ")}.`:"Nessuna penalità: punteggio pieno.";
       const nx=nextSond();
       const next=nx?`<button class="btn" type="button" data-sond="${nx.id}" data-liv="${nx.livello}">Prossimo: ${nx.livello!==sd.livello?esc(CATS[nx.livello])+" · ":""}${esc(nx.titolo)}</button>`:"";
       const revBtn=`<button class="btn ghost" type="button" id="revBtn" aria-expanded="${review}">${review?"Nascondi domande e risposte":"Vedi tutte le domande e risposte"}</button>`;
@@ -476,7 +500,7 @@ function renderCard(){
       if(matches(v,node)){ me.st="solved"; addLog(id==="root"?"Domanda principale risolta":`Indizio ${f.label} risolto`, id==="root"?"✓":"+1 bonus", false); save(); afterSolve(id); return; }
       me.wrong++;
       if(id==="root"){
-        if(me.wrong>=RULES.mainTries){ me.st="failed"; addLog("Terzo tentativo errato","sondaggio perso",true); save(); renderAll(); return; }
+        if(me.wrong>=RULES.mainTries){ me.st="failed"; addLog("Terzo tentativo errato","indagine persa",true); save(); renderAll(); return; }
         addLog(`Tentativo ${me.wrong} errato`,`−${RULES.mainWrong}`,true); save(); renderAll();
         const fb2=document.getElementById("fb"), left=RULES.mainTries-me.wrong; fb2.className="fb no"; fb2.textContent=`Non è questa: −${RULES.mainWrong} punti. ${left===1?"Ultimo tentativo.":"Restano "+left+" tentativi."}`;
         return; }
@@ -502,16 +526,20 @@ function renderReview(){
 }
 function afterSolve(id){ const f=flat[id]; if(f.parent){ flashId=id; S().cur=f.parent; } save(); renderAll(); }
 function go(id){ if(!flat[id]) return; const f=flat[id]; if(f.parent && !ns(f.parent).seen) return; S().cur=id; save(); renderAll(); document.getElementById("card").scrollIntoView({block:"nearest",behavior:"smooth"}); }
-function renderAll(){ cur(); build(); renderCard(); renderMap(); renderTabs(); renderStrip(); renderManager(); }
+function renderAll(){ cur(); build(); renderCard(); renderMap(); renderTabs(); renderStrip(); renderManager(); renderRun(); }
 
 document.addEventListener("click",e=>{
+  if(e.target.closest("#quitBtn")){ quitAsk=true; renderRun(); document.getElementById("quitNo").focus(); return; }
+  if(e.target.closest("#quitNo")){ quitAsk=false; renderRun(); return; }
+  if(e.target.closest("#quitYes")){ if(sel.id) delete state[sel.id]; quitAsk=false; review=false; save(); renderAll(); window.scrollTo({top:0,behavior:"smooth"}); return; }
   if(e.target.closest("#revBtn")){ review=!review; renderCard(); return; }
   const w=e.target.closest("[data-word]"); if(w){ spendBonus(+w.dataset.word); return; }
   const g=e.target.closest("[data-go]"); if(g){ go(g.dataset.go); return; }
+  if(locked() && e.target.closest("[data-sond],[data-liv]")) return;
   const sb=e.target.closest("[data-sond]"); if(sb){ const s=catalog.find(x=>x.id===sb.dataset.sond); if(s){ sel={liv:s.livello,id:s.id}; review=false; save(); renderAll(); window.scrollTo({top:0,behavior:"smooth"}); } return; }
   const t=e.target.closest("[data-liv]"); if(t){ sel={liv:+t.dataset.liv,id:null}; review=false; cur(); save(); renderAll(); }
 });
-document.getElementById("reset").addEventListener("click",()=>{ if(sel.id){ review=false; delete state[sel.id]; save(); renderAll(); } });
+document.getElementById("reset").addEventListener("click",()=>{ if(sel.id){ review=false; quitAsk=false; delete state[sel.id]; save(); renderAll(); } });
 
 /* ===== Caricamento dei fogli di calcolo ===== */
 let art=null, canPublish=false, pending=[], confirmId=null;
@@ -528,7 +556,7 @@ async function readFile(file){
   for(const k of ["codice","domanda","risposta_canonica"]) if(!keys.includes(k)) return {errors:[`Manca la colonna ${k.replace("_"," ")}.`]};
   const rows=aoa.slice(hi+1).map(r=>{ const o={}; keys.forEach((k,i)=>{ if(k) o[k]=txt(r[i]); }); return o; }).filter(o=>CODES.includes(txt(o.codice).toUpperCase()));
   const v=validate(rows);
-  if(!v.errors.length && catalog.some(s=>s.livello===v.livello && s.titolo.toLowerCase()===v.titolo.toLowerCase())) v.warn=`Esiste già un sondaggio “${v.titolo}” nel contenitore “${CATS[v.livello]}”: verrà aggiunto come nuovo.`;
+  if(!v.errors.length && catalog.some(s=>s.livello===v.livello && s.titolo.toLowerCase()===v.titolo.toLowerCase())) v.warn=`Esiste già un'indagine “${v.titolo}” nel contenitore “${CATS[v.livello]}”: verrà aggiunta come nuova.`;
   return {...v, rows};
 }
 function setStatus(msg,kind){ const el=document.getElementById("status"); el.textContent=msg||""; el.className="status"+(kind?" "+kind:""); }
@@ -556,15 +584,15 @@ function renderPending(){
   bind("doPreview",()=>addPreviews(IN_VIEWER?"anteprima":"locale"));
   bind("doSaveLocal",()=>addPreviews("locale"));
   bind("doPublish",async()=>{ const ok=pending.filter(p=>!p.errors.length); const items=ok.map(p=>({id:newId(), rows:p.rows}));
-    if(await publishList(published.concat(items), `Pubblicati ${items.length} sondaggi: ora li vede chiunque apra la pagina.`)){ pending=[]; renderPending(); selectFirst(items[0].id); } });
+    if(await publishList(published.concat(items), `Pubblicate ${items.length} indagini: ora le vede chiunque apra la pagina.`)){ pending=[]; renderPending(); selectFirst(items[0].id); } });
 }
 function addPreviews(origin){
   const ok=pending.filter(p=>!p.errors.length); const items=ok.map(p=>({id:newId(), rows:p.rows, origin}));
   previews=previews.concat(items); saveLocali(); rebuild(); pending=[]; renderPending();
-  setStatus(origin==="locale" ? `Aggiunti ${items.length} sondaggi: li trovi nel loro contenitore, solo in questo browser.` : `${items.length} sondaggi in anteprima: li vedi solo tu, fino alla chiusura della pagina.`, "ok");
+  setStatus(origin==="locale" ? `Aggiunte ${items.length} indagini: le trovi nel loro contenitore, solo in questo browser.` : `${items.length} indagini in anteprima: le vedi solo tu, fino alla chiusura della pagina.`, "ok");
   selectFirst(items[0].id);
 }
-function selectFirst(id){ rebuild(); const s=catalog.find(x=>x.id===id); if(s){ sel={liv:s.livello,id:s.id}; save(); } renderAll(); }
+function selectFirst(id){ if(locked()){ rebuild(); renderAll(); return; } rebuild(); const s=catalog.find(x=>x.id===id); if(s){ sel={liv:s.livello,id:s.id}; save(); } renderAll(); }
 
 async function publishList(list,okMsg){
   if(!art) return false;
@@ -578,7 +606,7 @@ async function publishList(list,okMsg){
     if(c==="conflict") setStatus("La pagina è appena stata aggiornata da qualcun altro e si sta ricaricando: ricarica poi il file.","no");
     else if(["not_writer","not_granted","not_declared","consent_required","capability_disabled","capability_removed"].includes(c)){ canPublish=false; renderPending(); renderManager(); setStatus("Da qui non puoi pubblicare: solo chi può modificare la pagina, aperta da claude.ai, può farlo. Usa l'anteprima.","no"); }
     else if(c==="rate_limited") setStatus("Troppe pubblicazioni ravvicinate: riprova tra qualche minuto.","no");
-    else if(c==="too_large") setStatus("I sondaggi sono troppi per una sola pagina: rimuovine qualcuno.","no");
+    else if(c==="too_large") setStatus("Le indagini sono troppe per una sola pagina: rimuovine qualcuna.","no");
     else setStatus("Pubblicazione non riuscita per un problema temporaneo. Riprova tra poco.","no");
     return false;
   }
@@ -586,26 +614,26 @@ async function publishList(list,okMsg){
 function downloadXlsx(id){
   const s=catalog.find(x=>x.id===id); if(!s) return;
   ensureXLSX().then(()=>{
-    const HEAD=["contenitore","sondaggio","codice","domanda","risposta canonica","risposte alternative","nota didattica","fonte"];
+    const HEAD=["contenitore","indagine","codice","domanda","risposta canonica","risposte alternative","nota didattica","fonte"];
     const K=["contenitore","sondaggio","codice","domanda","risposta_canonica","risposte_alternative","nota","fonte"];
     const rows=CODES.map(c=>s.rows.find(r=>txt(r.codice).toUpperCase()===c)||{codice:c});
     const ws=XLSX.utils.aoa_to_sheet([HEAD, ...rows.map(r=>K.map(k=>k==="contenitore"?CATS[s.livello]:txt(r[k])))]);
     ws["!cols"]=[16,24,9,60,22,30,55,40].map(w=>({wch:w}));
     const wb=XLSX.utils.book_new(); XLSX.utils.book_append_sheet(wb,ws,"Domande");
     const slug=slugify(s.titolo);
-    XLSX.writeFile(wb,`sondaggio-${slugify(CATS[s.livello])}-${slug}.xlsx`);
+    XLSX.writeFile(wb,`indagine-${slugify(CATS[s.livello])}-${slug}.xlsx`);
     setStatus(`Foglio di “${s.titolo}” scaricato.`,"ok");
   }).catch(()=>setStatus("Non riesco a preparare il foglio: serve la connessione a internet.","no"));
 }
 function renderManager(){
   document.getElementById("modeTxt").textContent =
-    !IN_VIEWER ? "Scarica il foglio di un sondaggio per correggerlo o usarlo come esempio. I sondaggi che carichi da qui restano salvati solo in questo browser."
-    : (art && canPublish) ? "I sondaggi pubblicati diventano visibili a chiunque apra questa pagina."
+    !IN_VIEWER ? "Scarica il foglio di un'indagine per correggerlo o usarlo come esempio. Le indagini che carichi da qui restano salvate solo in questo browser."
+    : (art && canPublish) ? "Le indagini pubblicate diventano visibili a chiunque apra questa pagina."
     : "Puoi provare i tuoi fogli in anteprima. Solo chi può modificare la pagina può pubblicarli per tutti.";
-  const rows=[`<li><span class="who"><small>Modello</small>Foglio vuoto da compilare</span><span><a class="mini go" href="fogli/modello-sondaggio.xlsx" download>Scarica .xlsx</a></span></li>`];
+  const rows=[`<li><span class="who"><small>Modello</small>Foglio vuoto da compilare</span><span><a class="mini go" href="fogli/modello-indagine.xlsx" download>Scarica .xlsx</a></span></li>`];
   for(const s of catalog){
     const n=inLevel(s.livello).findIndex(x=>x.id===s.id)+1;
-    const who=`<span class="who"><small>${esc(CATS[s.livello])} · S${n}${s.origin!=="pagina"?" · "+(s.origin==="locale"?"locale":"anteprima"):""}</small>${esc(s.titolo)}</span>`;
+    const who=`<span class="who"><small>${esc(CATS[s.livello])} · n. ${n}${s.origin!=="pagina"?" · "+(s.origin==="locale"?"locale":"anteprima"):""}</small>${esc(s.titolo)}</span>`;
     let btns=`<button class="mini go" type="button" data-xlsx="${s.id}">Scarica .xlsx</button>`;
     if(s.origin==="pagina"){ if(art&&canPublish) btns += confirmId===s.id ? `<button class="mini warn" type="button" data-del="${s.id}">Conferma rimozione</button><button class="mini" type="button" data-cancel="1">Annulla</button>` : `<button class="mini" type="button" data-ask="${s.id}">Rimuovi</button>`; }
     else { btns += (art&&canPublish?`<button class="mini go" type="button" data-pub="${s.id}">Pubblica</button>`:"") + (confirmId===s.id ? `<button class="mini warn" type="button" data-drop="${s.id}">Conferma</button>` : `<button class="mini" type="button" data-ask="${s.id}">Togli</button>`); }
@@ -618,9 +646,9 @@ document.getElementById("mgr").addEventListener("click",async e=>{
   if(b.dataset.xlsx){ downloadXlsx(b.dataset.xlsx); return; }
   if(b.dataset.ask){ confirmId=b.dataset.ask; renderManager(); return; }
   if(b.dataset.cancel){ confirmId=null; renderManager(); return; }
-  if(b.dataset.drop){ previews=previews.filter(p=>p.id!==b.dataset.drop); delete state[b.dataset.drop]; confirmId=null; saveLocali(); save(); rebuild(); renderAll(); setStatus("Sondaggio tolto.","ok"); return; }
-  if(b.dataset.del){ const id=b.dataset.del; confirmId=null; await publishList(published.filter(x=>x.id!==id),"Sondaggio rimosso dalla pagina."); return; }
-  if(b.dataset.pub){ const p=previews.find(x=>x.id===b.dataset.pub); if(p) await publishList(published.concat([{id:p.id,rows:p.rows}]),"Sondaggio pubblicato: ora lo vede chiunque apra la pagina."); }
+  if(b.dataset.drop){ previews=previews.filter(p=>p.id!==b.dataset.drop); delete state[b.dataset.drop]; confirmId=null; saveLocali(); save(); rebuild(); renderAll(); setStatus("Indagine tolta.","ok"); return; }
+  if(b.dataset.del){ const id=b.dataset.del; confirmId=null; await publishList(published.filter(x=>x.id!==id),"Indagine rimossa dalla pagina."); return; }
+  if(b.dataset.pub){ const p=previews.find(x=>x.id===b.dataset.pub); if(p) await publishList(published.concat([{id:p.id,rows:p.rows}]),"Indagine pubblicata: ora la vede chiunque apra la pagina."); }
 });
 const fileIn=document.getElementById("fileIn"), box=document.getElementById("filebox");
 fileIn.addEventListener("change",()=>{ handleFiles([...fileIn.files]); fileIn.value=""; });
