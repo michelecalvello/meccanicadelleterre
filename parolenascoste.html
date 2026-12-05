@@ -107,6 +107,15 @@ aside{display:grid;gap:16px;min-width:0}
 .s0{background:repeating-linear-gradient(0deg,transparent 0 14px,color-mix(in srgb,var(--line) 70%,transparent) 14px 15px),var(--bg)}
 .s1{background:radial-gradient(circle,color-mix(in srgb,var(--ink) 18%,transparent) 1px,transparent 1.6px) 0 0/8px 8px,var(--sand)}
 .s2{background:repeating-linear-gradient(135deg,transparent 0 6px,color-mix(in srgb,var(--ink) 14%,transparent) 6px 7px),var(--clay)}
+/* Prova: la scheda della domanda prende il colore dello strato (fascia in alto con la trama dello strato) */
+#card[data-strato]{transition:background-color .2s}
+#card[data-strato="0"]{background:linear-gradient(var(--bg),var(--bg)) 0 14px/100% 100% no-repeat,repeating-linear-gradient(0deg,transparent 0 6px,color-mix(in srgb,var(--line) 90%,transparent) 6px 7px),var(--bg)}
+#card[data-strato="1"]{background:linear-gradient(var(--sand),var(--sand)) 0 14px/100% 100% no-repeat,radial-gradient(circle,color-mix(in srgb,var(--ink) 22%,transparent) 1px,transparent 1.6px) 0 0/8px 8px,var(--sand);border-color:color-mix(in srgb,var(--sand) 70%,var(--ink))}
+#card[data-strato="2"]{background:linear-gradient(var(--clay),var(--clay)) 0 14px/100% 100% no-repeat,repeating-linear-gradient(135deg,transparent 0 6px,color-mix(in srgb,var(--ink) 18%,transparent) 6px 7px),var(--clay);border-color:color-mix(in srgb,var(--clay) 70%,var(--ink))}
+:root:not([data-theme="dark"]) #card[data-strato="2"]{--muted:#2A2C27}
+:root:not([data-theme="dark"]) #card[data-strato="2"] .crumbs button{color:var(--ink)}
+@media (prefers-color-scheme: dark){:root:not([data-theme="light"]) #card[data-strato="2"]{--muted:#C9C8BC}}
+:root[data-theme="dark"] #card[data-strato="2"]{--muted:#C9C8BC}
 .water{height:0;border-top:2px dashed var(--water);position:relative;margin:2px 0}
 .water span{position:absolute;right:0;top:-18px;color:var(--water);font-size:10.5px}
 .node{font:inherit;cursor:pointer;border:1.5px solid var(--ink);background:var(--paper);color:var(--ink);border-radius:6px;padding:6px 4px;font-family:var(--f-mono);font-size:12px;font-weight:600;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
@@ -527,6 +536,8 @@ function renderCard(){
   const s=S(), id=flat[s.cur]?s.cur:"root", f=flat[id], node=f.node, me=ns(id);
   me.seen=true;
   const chain=[]; let p=f.parent; while(p){ chain.unshift(p); p=flat[p].parent; }
+  /* Prova: sfondo della domanda del colore dello strato (solo Identificazione e classificazione · I1) */
+  if(sd.id==="ic1") card.dataset.strato=String(Math.min(chain.length,2)); else delete card.dataset.strato;
   const crumbs=chain.length?`<nav class="crumbs mono" aria-label="Percorso">${chain.map(c=>`<button type="button" data-go="${c}">${c==="root"?"Domanda principale":"Indizio "+flat[c].label}</button><span>›</span>`).join("")}<span>Indizio ${f.label}</span></nav>`:"";
   const eyebrowTxt=f.depth===0?`${esc(CATS[sd.livello])} · ${nameOf(sd)} · Domanda principale`:`Indizio ${f.label} · strato ${f.depth}`;
   const pill=me.st==="open"?`<span class="pill open">da risolvere</span>`:me.st==="solved"?`<span class="pill solved">risolta</span>`:me.st==="failed"?`<span class="pill revealed">non superata</span>`:`<span class="pill revealed">rivelata</span>`;
