@@ -21,8 +21,8 @@ Simulatori delle prove di laboratorio:
 | `prova-edometrica.html` | Simulatore della prova edometrica: curve di consolidazione (Casagrande e Taylor), curva di compressibilità e–log σ'<sub>v</sub>, isocrone, modulo edometrico |
 | `prova-taglio-diretto.html` | Simulatore della prova di taglio diretto: curve τ–δ<sub>h</sub> e dilatanza, inviluppo di Mohr-Coulomb, stima di Δu e cerchi di Mohr |
 | `prove-triassiali.html` | Simulatore delle prove triassiali (CD, CU, UU) con modelli Cam Clay (MCC e OCC): percorsi di sforzo p'–q, piano e–ln p', q–ε<sub>a</sub> e ε<sub>v</sub>–ε<sub>a</sub> |
-| `indagini/modello-indagine.txt` | Modello vuoto (testo) per scrivere una nuova indagine, con le istruzioni nei commenti |
-| `indagini/*.txt` | Le 18 indagini del gioco, una per file, intitolate `Categoria - Indagine N - Autore - aaaa.mm.dd` |
+| `indagini/modello-indagine.docx` | Modello Word vuoto per scrivere una nuova indagine, con le istruzioni |
+| `indagini/*.docx` | Le 18 indagini del gioco, un documento Word per indagine, intitolate `Categoria - Indagine N - Autore - aaaa.mm.dd` |
 
 ## Categorie
 
@@ -53,35 +53,20 @@ Le indagini delle categorie 1–5 si basano soprattutto su Berardi R., *Fondamen
 
 Nella pagina del gioco, il pannello **Scarica o aggiungi indagini**, in fondo alla schermata iniziale, permette di:
 
-- scaricare il modello vuoto e il file di testo (.txt) di ogni indagine presente, per correggerlo o usarlo come esempio;
-- caricare un file compilato: la pagina controlla le regole, segnala eventuali errori blocco per blocco e, se il file è valido, aggiunge l'indagine **solo nel browser** in cui è stato caricato.
+- scaricare il modello vuoto e il documento Word (.docx) di ogni indagine presente, per correggerlo o usarlo come esempio;
+- caricare un documento compilato: la pagina controlla le regole, segnala eventuali errori blocco per blocco e, se il file è valido, aggiunge l'indagine **solo nel browser** in cui è stato caricato.
 
-Per rendere un'indagine visibile a tutti va aggiunto il suo file in `indagini/` e il suo testo nei dati di `cheatsheet.html` (blocco `indagini-data`).
+Per rendere un'indagine visibile a tutti va aggiunto il suo documento in `indagini/` e il suo testo nei dati di `cheatsheet.html` (blocco `indagini-data`).
 
-### Formato del file
+### Formato del documento
 
-Un file di testo semplice (UTF-8) per indagine, chiamato come il suo titolo. Le righe che iniziano con `#` sono commenti.
+Un documento Word (.docx) per indagine, chiamato come il suo titolo:
 
-```
-Tensioni e deformazioni - Indagine 4 - Rossi - 2027.01.15
-
-[P] Domanda principale
-Domanda: … 3 indizi {{parola}} e 9 parole oscurate [[parola]] …
-Risposta: risposta canonica
-Alternative: altra risposta; un'altra ancora
-Nota: spiegazione mostrata dopo la risposta
-Fonte: riferimento bibliografico
-
-[A] Strato 1
-Domanda: … 2 indizi {{parola}} …
-…
-[A1] Strato 2
-…
-```
-
-- **Titolo** (prima riga): categoria, `Indagine N`, cognome dell'autore e data `aaaa.mm.dd`, separati da ` - `.
-- **Blocchi**: `[P]`, poi `[A]`, `[A1]`, `[A2]`, `[B]`, `[B1]`, `[B2]`, `[C]`, `[C1]`, `[C2]`, ciascuno con i campi `Domanda`, `Risposta`, `Alternative`, `Nota`, `Fonte`.
+- **Titolo** (prima riga, stile Titolo): categoria, `Indagine N`, cognome dell'autore e data `aaaa.mm.dd`, separati da ` - `, per esempio `Tensioni e deformazioni - Indagine 4 - Rossi - 2027.01.15`.
+- **Blocchi**: un titoletto che inizia con il codice tra parentesi quadre (`[P]`, `[A]`, `[A1]`, `[A2]`, `[B]` … `[C2]`) e una tabella con le righe `Domanda:`, `Risposta:`, `Alternative:`, `Nota:`, `Fonte:`.
+- **Indizi** `{{parola}}`, in arancione sottolineato; **parole nascoste** `[[parola]]`, in bianco su fondo scuro, solo nella domanda principale. Il gioco legge le parentesi: colori ed evidenziazioni servono solo a riconoscerle a colpo d'occhio.
 - La risposta di ogni blocco di strato 1 e 2 coincide con la parola-indizio corrispondente nella domanda superiore.
+- I paragrafi in stile **Istruzioni** (grigi, in corsivo) sono note per chi scrive e il gioco non li legge.
 
 ## Pubblicazione su GitHub Pages
 
