@@ -1,6 +1,6 @@
-# Gioco a indizi · Meccanica delle terre
+# Parole nascoste · Meccanica delle terre
 
-Gioco didattico a indizi annidati, creato dal prof. Michele Calvello (Università degli Studi di Salerno), sugli argomenti di meccanica delle terre, ispirato a *Cheat Sheet* di TED Games.
+*Parole nascoste* è un gioco didattico a indizi annidati, creato dal prof. Michele Calvello (Università degli Studi di Salerno), sugli argomenti di meccanica delle terre, ispirato a *Cheat Sheet* di TED Games.
 
 Pagina del gioco: https://michelecalvello.github.io/meccanicadelleterre/cheatsheet.html
 

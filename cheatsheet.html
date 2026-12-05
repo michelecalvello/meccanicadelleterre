@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<title>Gioco a indizi · Meccanica delle terre</title>
+<title>Parole nascoste · Meccanica delle terre</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Archivo:wdth,wght@112,500;125,800&family=Atkinson+Hyperlegible:ital,wght@0,400;0,700;1,400&family=JetBrains+Mono:wght@400;600&display=swap">
 <style>
@@ -248,7 +248,7 @@ body,.card,.bore,.tab,.node{transition:background-color .25s,color .25s,border-c
   </div>
   <header class="top">
     <div class="brand">
-      <h1><span class="l1">Gioco a indizi</span><span class="l2">Meccanica delle terre</span></h1>
+      <h1><span class="l1">Parole nascoste</span><span class="l2">Meccanica delle terre</span></h1>
       <p>Inizia una indagine. Scava negli indizi e vai sempre più in profondità per guadagnare bonus e svelare le parole nascoste.</p>
     </div>
   </header>
@@ -679,7 +679,7 @@ function renderManager(){
   document.getElementById("modeTxt").textContent = "Scarica il file Word di un'indagine per correggerlo o usarlo come esempio. Le indagini che carichi da qui restano salvate solo in questo browser.";
   const rows=[`<li><span class="who"><small>Modello</small>Documento Word vuoto da compilare</span><span><a class="mini go" href="indagini/modello-indagine.docx" download="modello-indagine.docx">Scarica .docx</a></span></li>`];
   for(const id of CAT_IDS) for(const s of inLevel(id)){
-    const who=`<span class="who"><small>${s.origin==="locale"?"Aggiunta in questo browser":"Indagine del gioco"}</small>${esc(s.titolo)}</span>`;
+    const who=`<span class="who">${s.origin==="locale"?"<small>Aggiunta in questo browser</small>":""}${esc(s.titolo)}</span>`;
     let btns = s.origin==="locale" ? `<button class="mini go" type="button" data-dl="${s.id}">Scarica</button>`
       : `<a class="mini go" href="indagini/${encodeURIComponent(fileName(s.titolo))}" download="${esc(fileName(s.titolo))}">Scarica .docx</a>`;
     if(s.origin==="locale") btns += confirmId===s.id ? `<button class="mini warn" type="button" data-drop="${s.id}">Conferma</button><button class="mini" type="button" data-cancel="1">Annulla</button>` : `<button class="mini" type="button" data-ask="${s.id}">Togli</button>`;
