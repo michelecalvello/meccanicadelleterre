@@ -64,7 +64,7 @@ Per rendere un'indagine visibile a tutti va aggiunto il suo documento in `indagi
 Un documento Word (.docx) per indagine, chiamato come il suo titolo:
 
 - **Titolo** (prima riga, stile Titolo): categoria, numero dell'indagine `Ix` (I1, I2, …), cognome dell'autore e data `aaaa.mm` (anno e mese), separati da ` - `, per esempio `Tensioni e deformazioni - I4 - Rossi - 2027.01`.
-- **Blocchi**: un titoletto che inizia con il codice tra parentesi quadre (`[P]`, `[A]`, `[A1]`, `[A2]`, `[B]` … `[C2]`) e una tabella con le righe `Domanda:`, `Risposta:`, `Alternative:`, `Nota:`, `Fonte:`.
+- **Blocchi**: un titoletto che inizia con il codice tra parentesi quadre (`[P]`, `[A]`, `[A1]`, `[A2]`, `[B]` … `[C2]`) e una tabella con le righe `Domanda:`, `Risposta:`, `Alternative:`, `Nota:`, `Fonte:`. Le domande di strato 2 (`[A1]` … `[C2]`) hanno solo `Domanda:`, `Risposta:` e `Alternative:`: non hanno nota e fonte.
 - **Indizi** `{{parola}}`, in arancione sottolineato; **parole nascoste** `[[parola]]`, in bianco su fondo scuro, solo nella domanda principale. Il gioco legge le parentesi: colori ed evidenziazioni servono solo a riconoscerle a colpo d'occhio.
 - La risposta di ogni blocco di strato 1 e 2 coincide con la parola-indizio corrispondente nella domanda superiore.
 - I paragrafi in stile **Istruzioni** (grigi, in corsivo) sono note per chi scrive e il gioco non li legge.
