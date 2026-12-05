@@ -97,6 +97,15 @@ form.ans input:focus{outline:2px solid var(--water);outline-offset:1px;border-co
 .result{display:grid;grid-template-columns:auto 1fr;gap:6px 20px;align-items:center;border:2px solid var(--water);border-radius:10px;padding:16px 20px}
 .result .grade{font-family:var(--f-display);font-stretch:125%;font-weight:800;font-size:64px;line-height:1;color:var(--water);grid-row:span 2}
 .result p{margin:0}
+/* Su schermi stretti nessun contenuto della scheda deve allargarla oltre lo schermo (nomi di categoria lunghi) */
+.card>*,.result>*{min-width:0}
+.result{grid-template-columns:auto minmax(0,1fr)}
+.card .eyebrow .mono,.result p{overflow-wrap:break-word}
+@media (max-width:520px){
+  .result{grid-template-columns:minmax(0,1fr);padding:14px 16px}
+  .result .grade{grid-row:auto;font-size:52px}
+  .card .eyebrow .mono{letter-spacing:.03em}
+}
 
 /* Sondaggio */
 aside{display:grid;gap:16px;min-width:0}
