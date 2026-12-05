@@ -2,7 +2,7 @@
 
 *Parole nascoste* è un gioco didattico a indizi annidati, creato dal prof. Michele Calvello (Università degli Studi di Salerno), sugli argomenti di meccanica delle terre, ispirato a *Cheat Sheet* di TED Games.
 
-Pagina del gioco: https://michelecalvello.github.io/meccanicadelleterre/cheatsheet.html
+Pagina del gioco: https://michelecalvello.github.io/meccanicadelleterre/parolenascoste.html
 
 Visualizzazioni interattive sulla consolidazione monodimensionale: https://michelecalvello.github.io/meccanicadelleterre/consolidazione1d.html
 
@@ -16,7 +16,8 @@ Simulatori delle prove di laboratorio:
 
 | Percorso | Descrizione |
 |---|---|
-| `cheatsheet.html` | Il gioco: una sola pagina HTML, senza dipendenze da installare |
+| `parolenascoste.html` | Il gioco: una sola pagina HTML, senza dipendenze da installare |
+| `cheatsheet.html` | Vecchio indirizzo del gioco: rimanda a `parolenascoste.html` |
 | `consolidazione1d.html` | Consolidazione monodimensionale di Terzaghi: isocrone, flusso, deformazioni e cedimenti; c<sub>v</sub> dalla prova edometrica (Casagrande e Taylor); carico graduale e terreno stratificato alle differenze finite |
 | `prova-edometrica.html` | Simulatore della prova edometrica: curve di consolidazione (Casagrande e Taylor), curva di compressibilità e–log σ'<sub>v</sub>, isocrone, modulo edometrico |
 | `prova-taglio-diretto.html` | Simulatore della prova di taglio diretto: curve τ–δ<sub>h</sub> e dilatanza, inviluppo di Mohr-Coulomb, stima di Δu e cerchi di Mohr |
@@ -56,7 +57,7 @@ Nella pagina del gioco, il pannello **Scarica o aggiungi indagini**, in fondo al
 - scaricare il modello vuoto e il documento Word (.docx) di ogni indagine presente, per correggerlo o usarlo come esempio;
 - caricare un documento compilato: la pagina controlla le regole, segnala eventuali errori blocco per blocco e, se il file è valido, aggiunge l'indagine **solo nel browser** in cui è stato caricato.
 
-Per rendere un'indagine visibile a tutti va aggiunto il suo documento in `indagini/` e il suo testo nei dati di `cheatsheet.html` (blocco `indagini-data`).
+Per rendere un'indagine visibile a tutti va aggiunto il suo documento in `indagini/` e il suo testo nei dati di `parolenascoste.html` (blocco `indagini-data`).
 
 ### Formato del documento
 
